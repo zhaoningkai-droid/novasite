@@ -34,7 +34,26 @@ export async function GET() {
       pool.query('SELECT id,tenant_id,kind,paid_at::text,amount_fen,reversal_of FROM platform_commercial.receipts ORDER BY paid_at DESC,created_at DESC'),
       pool.query('SELECT id,name,slug FROM public.tenants ORDER BY name')
     ])
-    return Response.json({ recipientReady:await recipientFieldsReady(pool), readiness:releaseReadiness(), companies:companies.rows, ledger:ledger.rows, settings: settings.rows[0], catalog: catalog.rows, clients: clients.rows, domains:domains.rows, submissions:submissions.rows, connections:connections.rows, summary: { ...summary.rows[0], ...receipts.rows[0] } }, { headers: { 'Cache-Control': 'no-store' } })
+    const usage: Record<number, { translationCalls: number; translationChars: number; geoArticles: number }> = {}
+    try {
+      const [tuRes, geoRes] = await Promise.all([
+        pool.query(`SELECT to_regclass('platform_jobs.translation_usage') AS t`),
+        pool.query(`SELECT to_regclass('platform_geo.articles') AS t`),
+      ])
+      if (tuRes.rows[0]?.t) {
+        const rows = await pool.query(`SELECT tenant_id, count(*)::int AS calls, coalesce(sum(characters),0)::int AS chars FROM platform_jobs.translation_usage GROUP BY tenant_id`)
+        for (const r of rows.rows) {
+          usage[r.tenant_id] = { translationCalls: r.calls || 0, translationChars: r.chars || 0, geoArticles: 0 }
+        }
+      }
+      if (geoRes.rows[0]?.t) {
+        const rows = await pool.query(`SELECT tenant_id, count(*)::int AS cnt FROM platform_geo.articles GROUP BY tenant_id`)
+        for (const r of rows.rows) {
+          usage[r.tenant_id] = { ...(usage[r.tenant_id] || { translationCalls: 0, translationChars: 0, geoArticles: 0 }), geoArticles: r.cnt || 0 }
+        }
+      }
+    } catch { /* Non-blocking if usage tables have different schema */ }
+    return Response.json({ recipientReady:await recipientFieldsReady(pool), readiness:releaseReadiness(), companies:companies.rows, ledger:ledger.rows, settings: settings.rows[0], catalog: catalog.rows, clients: clients.rows, domains:domains.rows, submissions:submissions.rows, connections:connections.rows, usage, summary: { ...summary.rows[0], ...receipts.rows[0] } }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (e) { return commercialResponse(e) }
 }
 export async function POST(request: Request) {

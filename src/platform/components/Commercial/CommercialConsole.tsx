@@ -754,6 +754,9 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                       <small>
                         {c.code ? '#' + c.code + ' ' + c.display_name : '未关联目录'} ·{' '}
                         {c.primary_domain || '待绑定域名'}
+                        {data.usage?.[c.tenant_id] ? (
+                          <> · AI翻译 {data.usage[c.tenant_id].translationCalls}次/{data.usage[c.tenant_id].translationChars}字 · GEO {data.usage[c.tenant_id].geoArticles}篇</>
+                        ) : null}
                       </small>
                     </div>
                     <div>
@@ -927,230 +930,246 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 ))}
               </div>
             ) : null}
-            {!data.recipientReady ? <p>收件地址暂不可保存。请先完成询盘收件字段迁移，网站公开邮箱保持不变。</p> : <>
-            <ConsoleForm key={'recipient-'+current?.revision} onSubmit={e=>{
-              const f=fields(e)
-              void save({action:'notification-recipient',tenantId:Number(selected),revision:current?.revision,email:f.get('recipient'),confirmed:f.has('confirmed')})
-            }}>
-              <input name="recipient" type="email" aria-label="询盘收件邮箱（超管确认）" required defaultValue={current?.notification_email || ''}/>
-              <label><input name="confirmed" type="checkbox" required/>已与客户核对该收件邮箱</label>
-              <button disabled={busy}>确认收件地址</button>
-            </ConsoleForm>
-            <p>{current?.notification_confirmed_at?'收件地址已由超管确认，客户修改网站公开邮箱不会改变通知收件人。':'询盘通知收件人待超管确认；确认地址不会立即发送邮件。'}</p></>}
-            <ConsoleForm
-              onSubmit={async (e) => {
-                const f = fields(e)
-                await readOutput('/api/platform/commercial', {
-                  action: 'invite',
-                  tenantId: Number(f.get('tenant')),
-                  email: f.get('email'),
-                })
-              }}
-            >
-              {tenantField}
-              <input
-                name="email"
-                type="email"
-                required
-                placeholder="登录邮箱"
-                defaultValue={current?.email}
-              />
-              <button disabled={busy}>生成或重发设密链接</button>
-            </ConsoleForm>
-            <ConsoleForm
-              onSubmit={(e) => {
-                const f = fields(e)
-                void save({
-                  action: f.get('action'),
-                  tenantId: Number(f.get('tenant')),
-                  hostname: f.get('host'),
-                  kind: f.get('kind'),
-                })
-              }}
-            >
-              {tenantField}
-              <input name="host" required placeholder="正式域名" />
-              <select name="kind">
-                <option value="primary">主域</option>
-                <option value="alias">别名</option>
-              </select>
-              <select name="action">
-                {[
-                  'domain-add',
-                  'domain-verify',
-                  'domain-publish',
-                  'domain-alias',
-                  'domain-disable',
-                ].map((a, i) => (
-                  <option key={a} value={a}>
-                    {['登记', '核验', '发布主域', '启用别名', '停用绑定'][i]}
-                  </option>
-                ))}
-              </select>
-              <button disabled={busy}>执行</button>
-            </ConsoleForm>
-            <ConsoleForm
-              onSubmit={(e) => {
-                const f = fields(e)
-                if (service === 'pause' && !confirm('确认暂停 ' + current.name + ' 的公开网站？'))
-                  return
-                void saveFinancial({
-                  action: f.get('action'),
-                  tenantId: Number(f.get('tenant')),
-                  endOn: f.get('end'),
-                  paidAt: f.get('paid'),
-                  amountFen: yuanToFen(f.get('amount')),
-                })
-              }}
-            >
-              {tenantField}
-              <select
-                required
-                name="action"
-                value={service}
-                onChange={(e) => setService(e.target.value)}
-              >
-                <option value="">选择服务操作</option>
-                <option value="pause">暂停</option>
-                <option value="resume">恢复</option>
-                <option value="renew">续费</option>
-              </select>
-              {service === 'renew' && (
-                <>
-                  <input required name="end" type="date" aria-label="新到期日" />
-                  <input name="paid" type="date" aria-label="收款日" required />
-                  <input name="amount" type="number" min="0" step="0.01" required placeholder="续费金额" />
-                </>
-              )}
-              <button disabled={busy}>执行</button>
-            </ConsoleForm>
-            <ConsoleForm
-              onSubmit={async (e) => {
-                const form = e.currentTarget
-                const f = new FormData(form)
-                setBusy(true)
-                setMessage('')
-                setOutput('')
-                try {
-                  const res = await fetch('/api/platform/commercial/import-workbook', {
-                    method: 'POST',
-                    body: f,
-                  })
-                  const d = await res.json().catch(() => ({}))
-                  if (res.ok) {
-                    setOutput(
-                      `导入完成：新建分类 ${d.createdCategories} 个，产品草稿 ${d.createdProducts} 个，FAQ ${d.createdFaqs} 条` +
-                        (d.warnings?.length ? `\n\n提示：\n${d.warnings.join('\n')}` : ''),
-                    )
-                    form.reset()
-                  } else {
-                    setMessage(d.message || 'Excel 导入失败')
-                  }
-                } catch {
-                  setMessage('导入请求失败，请检查网络或文件格式')
-                } finally {
-                  setBusy(false)
-                }
-              }}
-            >
-              <input type="hidden" name="tenantId" value={selected} />
-              <label>
-                一键导入《客户建站资料收集表.xlsx》
-                <input name="file" type="file" accept=".xlsx" required />
-              </label>
-              <button disabled={busy}>解析并导入产品与 FAQ 草稿</button>
-            </ConsoleForm>
-            <div className="console-export-box">
-              <div>
-                <strong>客户独立源码包导出（Static Bundle .zip）</strong>
-                <small>仅导出当前选中公司的品牌、产品、分类、案例、新闻与 FAQ 独立静态站点代码，不含平台密钥。</small>
+            <div className="console-card-grid">
+              <div className="console-subcard">
+                <h3>1. 账号与询盘收件</h3>
+                {!data.recipientReady ? <p className="console-subcard-note">收件地址暂不可保存。请先完成询盘收件字段迁移，网站公开邮箱保持不变。</p> : <>
+                <ConsoleForm key={'recipient-'+current?.revision} onSubmit={e=>{
+                  const f=fields(e)
+                  void save({action:'notification-recipient',tenantId:Number(selected),revision:current?.revision,email:f.get('recipient'),confirmed:f.has('confirmed')})
+                }}>
+                  <input name="recipient" type="email" aria-label="询盘收件邮箱（超管确认）" required defaultValue={current?.notification_email || ''}/>
+                  <label><input name="confirmed" type="checkbox" required/>已与客户核对该收件邮箱</label>
+                  <button disabled={busy}>确认收件地址</button>
+                </ConsoleForm>
+                <p className="console-subcard-note">{current?.notification_confirmed_at?'收件地址已由超管确认，客户修改网站公开邮箱不会改变通知收件人。':'询盘通知收件人待超管确认；确认地址不会立即发送邮件。'}</p></>}
+                <ConsoleForm
+                  onSubmit={async (e) => {
+                    const f = fields(e)
+                    await readOutput('/api/platform/commercial', {
+                      action: 'invite',
+                      tenantId: Number(f.get('tenant')),
+                      email: f.get('email'),
+                    })
+                  }}
+                >
+                  {tenantField}
+                  <input
+                    name="email"
+                    type="email"
+                    required
+                    placeholder="登录邮箱"
+                    defaultValue={current?.email}
+                  />
+                  <button disabled={busy}>生成或重发设密链接</button>
+                </ConsoleForm>
               </div>
-              <a
-                className="console-preview-link"
-                href={`/api/platform/commercial/export-source?tenant=${selected}`}
-              >
-                导出客户独立源码 (.zip)
-              </a>
-            </div>
-            <ConsoleForm
-              onSubmit={async (e) => {
-                const f = fields(e)
-                await readOutput('/api/platform/commercial/delivery?tenant=' + f.get('tenant'))
-              }}
-            >
-              {tenantField}
-              <button>预览交付信息</button>
-            </ConsoleForm>
-            <ConsoleForm
-              onSubmit={(e) => {
-                const f = fields(e)
-                const tenant = Number(f.get('tenant'))
-                if (f.get('action') === 'authorize') {
-                  location.assign('/api/platform/search/authorize?tenant=' + tenant)
-                  return
-                }
-                void save({
-                  action: String(f.get('action')).startsWith('index-')
-                    ? 'indexing'
-                    : f.get('action'),
-                  tenantId: tenant,
-                  enabled: f.get('action') === 'index-on',
-                  retryUnknown: f.has('retryUnknown'),
-                })
-              }}
-            >
-              {tenantField}
-              <select name="action">
-                <option value="index-on">开启收录</option>
-                <option value="index-off">关闭收录</option>
-                <option value="authorize">Google 授权</option>
-                <option value="google-submit">提交站点地图</option>
-              </select>
-              <label>
-                <input type="checkbox" name="retryUnknown" />
-                已核实未知结果，允许重试
-              </label>
-              <button disabled={busy}>执行 SEO 操作</button>
-            </ConsoleForm>
 
-            {data.domains
-              .filter((row: any) => String(row.tenant_id) === selected)
-              .map((d: any) => (
-                <p key={d.hostname}>
-                  {d.hostname} · {d.kind==='primary'?'主域名':'别名'} · {stateLabel(d.state)} {d.last_error}
-                  {d.txt && (
-                    <small>
-                      TXT　_novasite-verify.{d.hostname}　{d.txt}
-                    </small>
+              <div className="console-subcard">
+                <h3>2. 正式域名与 Google 收录</h3>
+                <ConsoleForm
+                  onSubmit={(e) => {
+                    const f = fields(e)
+                    void save({
+                      action: f.get('action'),
+                      tenantId: Number(f.get('tenant')),
+                      hostname: f.get('host'),
+                      kind: f.get('kind'),
+                    })
+                  }}
+                >
+                  {tenantField}
+                  <input name="host" required placeholder="正式域名" />
+                  <select name="kind">
+                    <option value="primary">主域</option>
+                    <option value="alias">别名</option>
+                  </select>
+                  <select name="action">
+                    {[
+                      'domain-add',
+                      'domain-verify',
+                      'domain-publish',
+                      'domain-alias',
+                      'domain-disable',
+                    ].map((a, i) => (
+                      <option key={a} value={a}>
+                        {['登记', '核验', '发布主域', '启用别名', '停用绑定'][i]}
+                      </option>
+                    ))}
+                  </select>
+                  <button disabled={busy}>执行</button>
+                </ConsoleForm>
+                <ConsoleForm
+                  onSubmit={(e) => {
+                    const f = fields(e)
+                    const tenant = Number(f.get('tenant'))
+                    if (f.get('action') === 'authorize') {
+                      location.assign('/api/platform/search/authorize?tenant=' + tenant)
+                      return
+                    }
+                    void save({
+                      action: String(f.get('action')).startsWith('index-')
+                        ? 'indexing'
+                        : f.get('action'),
+                      tenantId: tenant,
+                      enabled: f.get('action') === 'index-on',
+                      retryUnknown: f.has('retryUnknown'),
+                    })
+                  }}
+                >
+                  {tenantField}
+                  <select name="action">
+                    <option value="index-on">开启收录</option>
+                    <option value="index-off">关闭收录</option>
+                    <option value="authorize">Google 授权</option>
+                    <option value="google-submit">提交站点地图</option>
+                  </select>
+                  <label>
+                    <input type="checkbox" name="retryUnknown" />
+                    已核实未知结果，允许重试
+                  </label>
+                  <button disabled={busy}>执行 SEO 操作</button>
+                </ConsoleForm>
+                {data.domains
+                  .filter((row: any) => String(row.tenant_id) === selected)
+                  .map((d: any) => (
+                    <p className="console-subcard-note" key={d.hostname}>
+                      {d.hostname} · {d.kind==='primary'?'主域名':'别名'} · {stateLabel(d.state)} {d.last_error}
+                      {d.txt && (
+                        <small style={{ display: 'block' }}>
+                          TXT　_novasite-verify.{d.hostname}　{d.txt}
+                        </small>
+                      )}
+                    </p>
+                  ))}
+                {data.connections
+                  .filter((row: any) => String(row.tenant_id) === selected)
+                  .map((c: any) => (
+                    <p className="console-subcard-note" key={c.tenant_id}>
+                      GSC 公司 {c.tenant_id} · {c.property_url}
+                    </p>
+                  ))}
+                {data.submissions
+                  .filter((row: any) => String(row.tenant_id) === selected)
+                  .map((s: any, i: number) => (
+                    <p className="console-subcard-note" key={i}>
+                      地图 {s.sitemap_url} · {stateLabel(s.status)} · {String(s.submitted_at)} {s.error_summary}
+                    </p>
+                  ))}
+                {primary && current?.status==='published' && <div className="sitemap-tools">
+                  <h3>正式站点地图</h3>
+                  <p>{'https://'+primary.hostname+'/sitemap.xml'}</p>
+                  <button type="button" onClick={async()=>{
+                    const address='https://'+primary.hostname+'/sitemap.xml'
+                    try {await navigator.clipboard.writeText(address);setMessage('站点地图地址已复制')}
+                    catch {setOutput(address);setMessage('请选中上方地址手动复制')}
+                  }}>复制站点地图地址</button>
+                  <a href={'https://'+primary.hostname+'/sitemap.xml'} target="_blank" rel="noreferrer">查看站点地图</a>
+                  <p>开启收录后检查地图内容，再提交 Google。提交成功后，是否收录仍由 Google 决定。</p>
+                </div>}
+                {current && <p className="console-subcard-note">{current.seo_indexing_enabled ? '已允许搜索引擎收录' : '尚未允许搜索引擎收录'}</p>}
+              </div>
+
+              <div className="console-subcard">
+                <h3>3. 服务期限与续费</h3>
+                <ConsoleForm
+                  onSubmit={(e) => {
+                    const f = fields(e)
+                    if (service === 'pause' && !confirm('确认暂停 ' + current.name + ' 的公开网站？'))
+                      return
+                    void saveFinancial({
+                      action: f.get('action'),
+                      tenantId: Number(f.get('tenant')),
+                      endOn: f.get('end'),
+                      paidAt: f.get('paid'),
+                      amountFen: yuanToFen(f.get('amount')),
+                    })
+                  }}
+                >
+                  {tenantField}
+                  <select
+                    required
+                    name="action"
+                    value={service}
+                    onChange={(e) => setService(e.target.value)}
+                  >
+                    <option value="">选择服务操作</option>
+                    <option value="pause">暂停</option>
+                    <option value="resume">恢复</option>
+                    <option value="renew">续费</option>
+                  </select>
+                  {service === 'renew' && (
+                    <>
+                      <input required name="end" type="date" aria-label="新到期日" />
+                      <input name="paid" type="date" aria-label="收款日" required />
+                      <input name="amount" type="number" min="0" step="0.01" required placeholder="续费金额" />
+                    </>
                   )}
-                </p>
-              ))}
-            {data.connections
-              .filter((row: any) => String(row.tenant_id) === selected)
-              .map((c: any) => (
-                <p key={c.tenant_id}>
-                  GSC 公司 {c.tenant_id} · {c.property_url}
-                </p>
-              ))}
-            {data.submissions
-              .filter((row: any) => String(row.tenant_id) === selected)
-              .map((s: any, i: number) => (
-                <p key={i}>
-                  地图 {s.sitemap_url} · {stateLabel(s.status)} · {String(s.submitted_at)} {s.error_summary}
-                </p>
-              ))}
-            {primary && current?.status==='published' && <div className="sitemap-tools">
-              <h3>正式站点地图</h3>
-              <p>{'https://'+primary.hostname+'/sitemap.xml'}</p>
-              <button type="button" onClick={async()=>{
-                const address='https://'+primary.hostname+'/sitemap.xml'
-                try {await navigator.clipboard.writeText(address);setMessage('站点地图地址已复制')}
-                catch {setOutput(address);setMessage('请选中上方地址手动复制')}
-              }}>复制站点地图地址</button>
-              <a href={'https://'+primary.hostname+'/sitemap.xml'} target="_blank" rel="noreferrer">查看站点地图</a>
-              <p>开启收录后检查地图内容，再提交 Google。提交成功后，是否收录仍由 Google 决定。</p>
-            </div>}
-            {current && <p>{current.seo_indexing_enabled ? '已允许搜索引擎收录' : '尚未允许搜索引擎收录'}</p>}
+                  <button disabled={busy}>执行</button>
+                </ConsoleForm>
+              </div>
+
+              <div className="console-subcard">
+                <h3>4. 快速交付与资产工具</h3>
+                <ConsoleForm
+                  onSubmit={async (e) => {
+                    const form = e.currentTarget
+                    const f = new FormData(form)
+                    setBusy(true)
+                    setMessage('')
+                    setOutput('')
+                    try {
+                      const res = await fetch('/api/platform/commercial/import-workbook', {
+                        method: 'POST',
+                        body: f,
+                      })
+                      const d = await res.json().catch(() => ({}))
+                      if (res.ok) {
+                        setOutput(
+                          `导入完成：新建分类 ${d.createdCategories} 个，产品草稿 ${d.createdProducts} 个，FAQ ${d.createdFaqs} 条` +
+                            (d.warnings?.length ? `\n\n提示：\n${d.warnings.join('\n')}` : ''),
+                        )
+                        form.reset()
+                      } else {
+                        setMessage(d.message || 'Excel 导入失败')
+                      }
+                    } catch {
+                      setMessage('导入请求失败，请检查网络或文件格式')
+                    } finally {
+                      setBusy(false)
+                    }
+                  }}
+                >
+                  <input type="hidden" name="tenantId" value={selected} />
+                  <label>
+                    一键导入《客户建站资料收集表.xlsx》
+                    <input name="file" type="file" accept=".xlsx" required />
+                  </label>
+                  <button disabled={busy}>解析并导入产品与 FAQ 草稿</button>
+                </ConsoleForm>
+                <div className="console-export-box">
+                  <div>
+                    <strong>客户独立源码包导出（Static Bundle .zip）</strong>
+                    <small>仅导出当前选中公司的独立静态站点代码，不含平台密钥。</small>
+                  </div>
+                  <a
+                    className="console-preview-link"
+                    href={`/api/platform/commercial/export-source?tenant=${selected}`}
+                  >
+                    导出客户独立源码 (.zip)
+                  </a>
+                </div>
+                <ConsoleForm
+                  onSubmit={async (e) => {
+                    const f = fields(e)
+                    await readOutput('/api/platform/commercial/delivery?tenant=' + f.get('tenant'))
+                  }}
+                >
+                  {tenantField}
+                  <button>预览交付信息</button>
+                </ConsoleForm>
+              </div>
+            </div>
           </section>
           <section hidden={tab !== tabs[3] || !current} key={selected + '3' + revision}>
             <h2>登记收款</h2>

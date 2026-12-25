@@ -130,4 +130,11 @@ body:has(.account-security){margin:0;background:#f6f7fb;color:#202537}
 .console-export-box{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;margin:12px 0 6px;border:1px solid #e2dbf6;background:#f8f7fe;border-radius:10px}
 .console-export-box strong{display:block;font-size:13px;color:#252c40}
 .console-export-box small{display:block;font-size:12px;color:#667085;margin-top:2px}
+.console-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:8px}
+.console-subcard{border:1px solid #e5e8f1;border-radius:12px;padding:18px 20px;background:#fcfcfd}
+.console-subcard h3{margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #edf0f5;font-size:14px;color:#202537}
+.console-subcard form{padding:6px 0 10px}
+.console-subcard form+form{margin-top:12px;padding-top:14px}
+.console-subcard-note{font-size:12px;color:#667085;margin:6px 0 12px;line-height:1.6}
+@media(max-width:1050px){.console-card-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.account-security section{padding:26px 22px}.account-security h1{font-size:24px}.commercial-console .release-checklist>div{align-items:flex-start;flex-direction:column;gap:10px}}

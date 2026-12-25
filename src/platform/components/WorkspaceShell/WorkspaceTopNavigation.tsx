@@ -117,7 +117,7 @@ export function WorkspaceTopNavigation({
         {companySlug && websiteActive && showTranslation && (
           <WorkspaceTranslationAssistant companySlug={companySlug} />
         )}
-        <Link href="/workspace/account">账号安全</Link>
+        <Link href="/workspace/account">账号与服务</Link>
         <button
           aria-label="退出登录"
           className="workspace-top-navigation__logout"
