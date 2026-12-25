@@ -75,7 +75,7 @@ export async function handleGeoKeywords(request: Request, companySlug: string, i
   const requestId = randomUUID()
   try {
     if (request.method !== 'GET') assertGeoWriteRequest(request)
-    const scoped = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scoped = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'geo')
     if (scoped.error) {
       const body = (await scoped.error.json()) as { message?: string }
       return geoReply(

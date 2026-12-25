@@ -19,7 +19,7 @@ export async function handleKnowledge(request: Request, company: string, rawID?:
       if (!request.headers.get('content-type')?.startsWith('multipart/form-data'))
         assertGeoWriteRequest(request)
     }
-    const scope = await workspaceSettingsScope(company, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(company, settingsEditorRoles, 'knowledge')
     if (scope.error) return scope.error
     const pool = (scope.payload.db as unknown as PostgresAdapter).pool,
       store = createKnowledgeStore(pool, scope.company.id, scope.user.id)

@@ -611,6 +611,13 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 setBusy(true)
                 setOutput('')
                 try {
+                  const preset = String(f.get('modulePreset') || 'basic_site')
+                  const modules =
+                    preset === 'site_geo'
+                      ? ['website', 'geo', 'knowledge']
+                      : preset === 'site_video'
+                        ? ['website', 'video']
+                        : ['website']
                   const r = await fetch('/api/platform/commercial', {
                     method: 'POST',
                     headers: { 'content-type': 'application/json' },
@@ -619,14 +626,17 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                       requestId: id,
                       name: f.get('name'),
                       slug: f.get('slug'),
+                      customerAccount: f.get('customerAccount'),
+                      customerPassword: f.get('customerPassword'),
                       email: f.get('email'),
                       templateId: Number(f.get('template')),
-                      plan: f.get('plan'),
-                      dealFen: yuanToFen(f.get('deal')),
+                      plan: f.get('plan') || 'basic',
+                      modules,
+                      dealFen: yuanToFen(f.get('deal') || null),
                       contactName: f.get('contactName'),
                       contactMethod: f.get('contact'),
                       source: f.get('source'),
-                      locales: f.getAll('locale'),
+                      locales: f.getAll('locale').length ? f.getAll('locale') : ['zh'],
                       startOn: f.get('start'),
                       endOn: f.get('end'),
                     }),
@@ -636,12 +646,19 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                     form.reset()
                     request.current = { key: '', id: '' }
                     choose(String(d.tenantId))
-                    setOutput(d.invitation ? new URL(d.invitation.path, location.origin).href : '')
-                    setMessage(
-                      d.invitation
-                        ? '网站和账号已创建，网站仍在建设中。请单独复制设密链接，24 小时内有效'
-                        : '已开通过，如未收到链接请重发',
-                    )
+                    if (d.credentials) {
+                      setOutput(
+                        `后台地址：${location.origin}/login\n登录账号：${d.credentials.account}\n登录密码：已按您设置生效`,
+                      )
+                      setMessage('网站与客户账号已开通，可直接将后台地址和账号密码发给客户登录')
+                    } else {
+                      setOutput(d.invitation ? new URL(d.invitation.path, location.origin).href : '')
+                      setMessage(
+                        d.invitation
+                          ? '网站和账号已创建，网站仍在建设中。请单独复制设密链接，24 小时内有效'
+                          : '已开通过，如未收到链接请重发',
+                      )
+                    }
                     await load()
                   } else setMessage(d.message || '开通失败，可用同一请求重试')
                 } catch {
@@ -651,11 +668,10 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 }
               }}
             >
-              <input name="name" required placeholder="公司名称" />
-              <input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="站点标识" />
-              <input name="email" required type="email" placeholder="客户登录邮箱" />
+              <input name="name" required placeholder="公司名称（必填）" />
+              <input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="站点标识，如 dexin-gujian（必填）" />
               <select name="template" required>
-                <option value="">选择模板</option>
+                <option value="">选择模板（必填）</option>
                 {templates
                   .filter((t) =>
                     data.catalog.some(
@@ -668,32 +684,47 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                     </option>
                   ))}
               </select>
-              <select name="plan">
-                <option value="basic">基础启航版 (¥269)</option>
-                <option value="standard">中英双语标准版 (¥599)</option>
-                <option value="export">外贸多语获客版 (¥1280)</option>
-                <option value="growth">外贸全域增长版 (¥2680)</option>
-                <option value="custom">参考站定制版 (¥980起)</option>
+              <select name="modulePreset" defaultValue="basic_site">
+                <option value="basic_site">客户后台功能：仅独立站管理</option>
+                <option value="site_geo">客户后台功能：独立站 + GEO优化 + 企业知识库</option>
+                <option value="site_video">客户后台功能：独立站 + AI云剪辑</option>
               </select>
-              <input name="deal" type="number" min="0" step=".01" required placeholder="成交金额" />
-              <input name="contactName" placeholder="联系人" />
-              <input name="contact" placeholder="联系方式" />
-              <input name="source" placeholder="来源" />
-              {localeOptions.map(({ code: l, label }, i) => (
-                <label key={l}>
-                  <input name="locale" type="checkbox" value={l} defaultChecked={i === 0} />
-                  {label}
-                </label>
-              ))}
+              <input name="customerAccount" required placeholder="客户登录账号（用户名或邮箱，必填）" />
+              <input name="customerPassword" required minLength={6} placeholder="客户初始密码（至少6位，由您自定）" />
               <label>
-                开通日
-                <input name="start" type="date" />
-              </label>
-              <label>
-                到期日
+                到期日（默认可留空）
                 <input name="end" type="date" />
               </label>
-              <button disabled={busy}>创建并生成设密链接</button>
+              <details style={{ gridColumn: '1 / -1', marginTop: 4 }}>
+                <summary style={{ cursor: 'pointer', fontWeight: 600 }}>更多选填信息（语言版本 / 联系人 / 成交额 / 激活链接方式）</summary>
+                <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+                  <input name="email" type="email" placeholder="客户邮箱（仅用于发送设密链接时填写，可留空）" />
+                  <select name="plan" defaultValue="basic">
+                    <option value="basic">内部记录档：基础启航</option>
+                    <option value="standard">内部记录档：双语标准</option>
+                    <option value="export">内部记录档：多语获客</option>
+                    <option value="growth">内部记录档：全域增长</option>
+                    <option value="custom">内部记录档：定制</option>
+                  </select>
+                  <input name="deal" type="number" min="0" step=".01" placeholder="成交金额（元，选填）" />
+                  <input name="contactName" placeholder="联系人（选填）" />
+                  <input name="contact" placeholder="联系方式（选填）" />
+                  <input name="source" placeholder="来源，如 淘宝 / 微信（选填）" />
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                    {localeOptions.map(({ code: l, label }, i) => (
+                      <label key={l}>
+                        <input name="locale" type="checkbox" value={l} defaultChecked={i === 0} />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                  <label>
+                    开通日
+                    <input name="start" type="date" />
+                  </label>
+                </div>
+              </details>
+              <button disabled={busy}>一键开通客户网站与账号</button>
             </ConsoleForm>
           </section>
           <section hidden={tab !== tabs[0]}>
@@ -932,37 +963,108 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
             ) : null}
             <div className="console-card-grid">
               <div className="console-subcard">
-                <h3>1. 账号与询盘收件</h3>
-                {!data.recipientReady ? <p className="console-subcard-note">收件地址暂不可保存。请先完成询盘收件字段迁移，网站公开邮箱保持不变。</p> : <>
-                <ConsoleForm key={'recipient-'+current?.revision} onSubmit={e=>{
-                  const f=fields(e)
-                  void save({action:'notification-recipient',tenantId:Number(selected),revision:current?.revision,email:f.get('recipient'),confirmed:f.has('confirmed')})
-                }}>
-                  <input name="recipient" type="email" aria-label="询盘收件邮箱（超管确认）" required defaultValue={current?.notification_email || ''}/>
-                  <label><input name="confirmed" type="checkbox" required/>已与客户核对该收件邮箱</label>
-                  <button disabled={busy}>确认收件地址</button>
-                </ConsoleForm>
-                <p className="console-subcard-note">{current?.notification_confirmed_at?'收件地址已由超管确认，客户修改网站公开邮箱不会改变通知收件人。':'询盘通知收件人待超管确认；确认地址不会立即发送邮件。'}</p></>}
+                <h3>1. 客户账号密码与后台功能权限</h3>
                 <ConsoleForm
+                  key={'creds-' + selected}
                   onSubmit={async (e) => {
                     const f = fields(e)
-                    await readOutput('/api/platform/commercial', {
-                      action: 'invite',
+                    const account = String(f.get('account') || '').trim()
+                    const password = String(f.get('password') || '')
+                    const r = await fetch('/api/platform/commercial', {
+                      method: 'POST',
+                      headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify({
+                        action: 'set-credentials',
+                        tenantId: Number(f.get('tenant')),
+                        account,
+                        password,
+                      }),
+                    })
+                    const d = await r.json()
+                    if (r.ok) {
+                      setOutput(`后台地址：${location.origin}/login\n登录账号：${d.account}\n登录密码：已更新为您设置的值`)
+                      setMessage(`客户账号已${d.updated ? '更新' : '创建'}，可直接发给客户登录`)
+                      await load()
+                    } else {
+                      setMessage(d.message || '账号设置失败')
+                    }
+                  }}
+                >
+                  {tenantField}
+                  <input name="account" required placeholder="客户登录账号（用户名或邮箱）" defaultValue={current?.email || ''} />
+                  <input name="password" required minLength={6} placeholder="设置/重置密码（至少6位）" />
+                  <button disabled={busy}>保存客户账号与密码</button>
+                </ConsoleForm>
+                <ConsoleForm
+                  key={'mods-' + selected + '-' + JSON.stringify(current?.modules || [])}
+                  onSubmit={(e) => {
+                    const f = fields(e)
+                    const preset = String(f.get('modulePreset') || 'basic_site')
+                    const modules =
+                      preset === 'site_geo'
+                        ? ['website', 'geo', 'knowledge']
+                        : preset === 'site_video'
+                          ? ['website', 'video']
+                          : ['website']
+                    void save({
+                      action: 'update-modules',
                       tenantId: Number(f.get('tenant')),
-                      email: f.get('email'),
+                      modules,
                     })
                   }}
                 >
                   {tenantField}
-                  <input
-                    name="email"
-                    type="email"
-                    required
-                    placeholder="登录邮箱"
-                    defaultValue={current?.email}
-                  />
-                  <button disabled={busy}>生成或重发设密链接</button>
+                  <select
+                    name="modulePreset"
+                    defaultValue={
+                      Array.isArray(current?.modules) && current.modules.includes('video')
+                        ? 'site_video'
+                        : Array.isArray(current?.modules) && (current.modules.includes('geo') || current.modules.includes('knowledge'))
+                          ? 'site_geo'
+                          : 'basic_site'
+                    }
+                  >
+                    <option value="basic_site">仅独立站管理后台</option>
+                    <option value="site_geo">独立站 + GEO优化 + 企业知识库</option>
+                    <option value="site_video">独立站 + AI云剪辑</option>
+                  </select>
+                  <button disabled={busy}>保存后台功能档位</button>
                 </ConsoleForm>
+                <details style={{ marginTop: 10 }}>
+                  <summary style={{ cursor: 'pointer', fontSize: 13 }}>低频选项：询盘收件确认 / 24h 设密链接</summary>
+                  <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
+                    {!data.recipientReady ? <p className="console-subcard-note">收件地址暂不可保存。请先完成询盘收件字段迁移，网站公开邮箱保持不变。</p> : <>
+                    <ConsoleForm key={'recipient-'+current?.revision} onSubmit={e=>{
+                      const f=fields(e)
+                      void save({action:'notification-recipient',tenantId:Number(selected),revision:current?.revision,email:f.get('recipient'),confirmed:f.has('confirmed')})
+                    }}>
+                      <input name="recipient" type="email" aria-label="询盘收件邮箱（超管确认）" required defaultValue={current?.notification_email || ''}/>
+                      <label><input name="confirmed" type="checkbox" required/>已与客户核对该收件邮箱</label>
+                      <button disabled={busy}>确认收件地址</button>
+                    </ConsoleForm>
+                    <p className="console-subcard-note">{current?.notification_confirmed_at?'收件地址已由超管确认，客户修改网站公开邮箱不会改变通知收件人。':'询盘通知收件人待超管确认；确认地址不会立即发送邮件。'}</p></>}
+                    <ConsoleForm
+                      onSubmit={async (e) => {
+                        const f = fields(e)
+                        await readOutput('/api/platform/commercial', {
+                          action: 'invite',
+                          tenantId: Number(f.get('tenant')),
+                          email: f.get('email'),
+                        })
+                      }}
+                    >
+                      {tenantField}
+                      <input
+                        name="email"
+                        type="email"
+                        required
+                        placeholder="登录邮箱"
+                        defaultValue={current?.email}
+                      />
+                      <button disabled={busy}>生成或重发设密链接</button>
+                    </ConsoleForm>
+                  </div>
+                </details>
               </div>
 
               <div className="console-subcard">

@@ -7,7 +7,7 @@ import { GEMINI_TTS_MODEL, voiceConfigPatch } from './tts-config'
 import { readTtsKey, saveTtsKey } from './tts-secrets'
 
 export async function handleVideoTtsConfig(request: Request, companySlug: string) {
-  const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+  const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'video')
   if (scope.error) return scope.error
   const engineRoot = process.env.VIDEO_ENGINE_ROOT ||
     path.resolve(process.cwd(), '../../../../Video production/novasite-video-engine')

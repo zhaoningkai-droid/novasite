@@ -10,7 +10,7 @@ export default async function GeoMaterialDetail({ params }: { params: Promise<{ 
   const { company: slug, id } = await params
   try { geoID(id) } catch { notFound() }
   const { user } = await getMeUser({ nullUserRedirect: '/admin/login?redirect=/workspace/companies' })
-  if (!userHasRole(user, ['super-admin', 'site-admin', 'editor'])) notFound()
+  if (!userHasRole(user, ['super-admin', 'site-admin', 'editor', 'customer'])) notFound()
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
   if (!company) notFound()
   return <GeoMaterials company={company} recordId={id} key={`${company.id}-${id}`} />

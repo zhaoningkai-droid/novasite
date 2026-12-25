@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS platform_commercial.clients (
  internal_note text NOT NULL DEFAULT '', start_on date, end_on date, delivered_on date,
  lifecycle_enabled boolean NOT NULL DEFAULT false, pause_reason text, previous_status text,
  notification_email text, notification_confirmed_at timestamptz,
+ modules jsonb NOT NULL DEFAULT '["website"]'::jsonb,
  revision integer NOT NULL DEFAULT 1, created_at timestamptz NOT NULL DEFAULT now(),
  CHECK(end_on IS NULL OR start_on IS NULL OR end_on>=start_on)
 );

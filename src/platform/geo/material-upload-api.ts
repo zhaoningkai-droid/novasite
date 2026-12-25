@@ -52,7 +52,7 @@ export async function handleGeoMaterialUpload(
   let store: ReturnType<typeof createGeoMaterialStore> | null = null
   try {
     assertUploadRequest(request)
-    scoped = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    scoped = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'geo')
     if (scoped.error) {
       const body = (await scoped.error.json()) as { message?: string }
       return geoReply(

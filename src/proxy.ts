@@ -123,7 +123,13 @@ function hostedRequest(request: NextRequest, dynamicBinding: DynamicBinding = nu
   }
   if (entry.kind === 'root') {
     if (path !== '/') return unavailable()
-    return NextResponse.redirect(new URL(`https://${platformDomainSettings().admin}/login`))
+    return NextResponse.redirect(
+      new URL(
+        commercialEnabled()
+          ? `https://demo.${platformDomainSettings().root}/showcase`
+          : `https://${platformDomainSettings().admin}/login`,
+      ),
+    )
   }
   const mediaResponse = controlledMediaRouting(request, headers, entry.host)
   if (mediaResponse) return mediaResponse
@@ -141,7 +147,7 @@ function hostedRequest(request: NextRequest, dynamicBinding: DynamicBinding = nu
       destination.searchParams.set('redirect', value.startsWith('/') && !value.startsWith('//') ? value : '/workspace/companies')
       return NextResponse.redirect(destination)
     }
-    if (commercialEnabled() && (path === '/showcase' || path.startsWith('/showcase/'))) {
+    if (commercialEnabled() && (path === '/showcase' || (path.startsWith('/showcase/') && !path.startsWith('/showcase/assets/')))) {
       return NextResponse.redirect(new URL(path + request.nextUrl.search, 'https://demo.' + platformDomainSettings().root))
     }
     // Legacy shared /search, /posts and arbitrary /[slug] are not part of V1.

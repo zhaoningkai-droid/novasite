@@ -76,6 +76,7 @@ type Props = {
   canManageSite: boolean
   canManageInquiries?: boolean
   customerMode?: boolean
+  enabledModules?: string[]
   customerBrand?: { name: string; logoURL?: string }
   serviceNotice?: { level: 'warning' | 'danger'; text: string }
 }
@@ -89,6 +90,7 @@ export function WorkspaceFrame({
   canManageSite,
   canManageInquiries = false,
   customerMode = false,
+  enabledModules,
   customerBrand,
   serviceNotice,
 }: Props) {
@@ -173,7 +175,15 @@ export function WorkspaceFrame({
               <span><strong>NovaSite</strong></span>
             </Link>
           )}
-          <WorkspaceTopNavigation companySlug={currentCompany.slug} canUseGeo={canEditContent && !customerMode} showTranslation={!customerMode} canUseSocial={canViewSocial} socialReadOnly={!canEditContent} />
+          <WorkspaceTopNavigation
+            companySlug={currentCompany.slug}
+            canUseGeo={customerMode ? Boolean(enabledModules?.includes('geo')) : canEditContent}
+            canUseKnowledge={customerMode ? Boolean(enabledModules?.includes('knowledge')) : canEditContent}
+            canUseVideo={customerMode ? Boolean(enabledModules?.includes('video')) : canEditContent}
+            showTranslation={!customerMode}
+            canUseSocial={canViewSocial}
+            socialReadOnly={!canEditContent}
+          />
           <div className="workspace-shell__company">
             {!customerMode && <WorkspaceCompanySwitcher companies={companies} currentCompany={currentCompany} />}
           </div>

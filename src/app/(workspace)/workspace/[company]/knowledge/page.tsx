@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { userHasRole } from '@/access/roles'
+import { redirect } from 'next/navigation'
+import { canUserAccessWorkspaceModule } from '@/platform/commercial/modules'
 import { getMeUser } from '@/utilities/getMeUser'
 import { getAccessibleWorkspaceCompanyBySlug } from '@/platform/workspace'
 import { KnowledgeWorkspace } from '@/platform/components/KnowledgeWorkspace/KnowledgeWorkspace'
@@ -14,9 +15,11 @@ export default async function KnowledgePage({
 }) {
   const { company: slug } = await params
   const { user } = await getMeUser({ nullUserRedirect: '/login?redirect=/workspace/companies' })
-  if (!userHasRole(user, ['super-admin', 'site-admin', 'editor'])) notFound()
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
   if (!company) notFound()
+  if (!(await canUserAccessWorkspaceModule(user, company.id, 'knowledge'))) {
+    redirect(`/workspace/${encodeURIComponent(slug)}/website/analytics`)
+  }
   return (
     <KnowledgeWorkspace
       key={company.id}

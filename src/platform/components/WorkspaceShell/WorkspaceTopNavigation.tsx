@@ -17,12 +17,16 @@ import { WorkspaceTranslationAssistant } from './WorkspaceTranslationAssistant'
 export function WorkspaceTopNavigation({
   companySlug,
   canUseGeo = false,
+  canUseKnowledge = false,
+  canUseVideo = false,
   canUseSocial = false,
   socialReadOnly = false,
   showTranslation = true,
 }: {
   companySlug?: string
   canUseGeo?: boolean
+  canUseKnowledge?: boolean
+  canUseVideo?: boolean
   canUseSocial?: boolean
   socialReadOnly?: boolean
   showTranslation?: boolean
@@ -74,7 +78,7 @@ export function WorkspaceTopNavigation({
                 GEO优化
               </Link>
             )}
-            {canUseGeo && (
+            {canUseKnowledge && (
               <Link
                 aria-current={knowledgeActive ? 'page' : undefined}
                 className={`workspace-top-navigation__item ${knowledgeActive ? 'is-active' : ''}`}
@@ -83,7 +87,7 @@ export function WorkspaceTopNavigation({
                 企业知识库
               </Link>
             )}
-            {canUseGeo && (
+            {canUseVideo && (
               <Link
                 aria-current={videoActive ? 'page' : undefined}
                 className={`workspace-top-navigation__item ${videoActive ? 'is-active' : ''}`}

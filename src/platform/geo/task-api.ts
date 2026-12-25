@@ -10,7 +10,7 @@ export async function handleGeoTasks(request: Request, company: string, id?: str
   const requestId = randomUUID()
   try {
     if (request.method !== 'GET') assertGeoWriteRequest(request)
-    const scope = await workspaceSettingsScope(company, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(company, settingsEditorRoles, 'geo')
     if (scope.error)
       return geoReply({ ...(await scope.error.json()), requestId }, scope.error.status)
     const store = createGeoTaskStore(

@@ -17,7 +17,7 @@ export default async function GeoCreationPage({
   const { user } = await getMeUser({
     nullUserRedirect: '/admin/login?redirect=/workspace/companies',
   })
-  if (!userHasRole(user, ['super-admin', 'site-admin', 'editor'])) notFound()
+  if (!userHasRole(user, ['super-admin', 'site-admin', 'editor', 'customer'])) notFound()
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
   if (!company) notFound()
   return (

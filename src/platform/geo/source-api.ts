@@ -13,7 +13,7 @@ export async function handleGeoSources(request: Request, companySlug: string, id
   const requestId = randomUUID()
   try {
     if (request.method !== 'GET') assertGeoWriteRequest(request)
-    const scoped = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scoped = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'geo')
     if (scoped.error) {
       const error = await scoped.error.json()
       return geoReply(

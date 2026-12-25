@@ -2,11 +2,11 @@ import { demoLocales } from '@/platform/commercial/demo-capabilities'
 import { submitGoogle, activeProperty } from '@/platform/commercial/search-console'
 import { provisionClient } from '@/platform/commercial/provision'
 import { serviceAction, lifecycleRun } from '@/platform/commercial/lifecycle'
-import { issueInvite } from '@/platform/commercial/invites'
+import { issueInvite, setCustomerCredentials } from '@/platform/commercial/invites'
 import { domainAction } from '@/platform/commercial/domain-service'
 import { randomUUID } from 'node:crypto'
 import { commercialAdmin, commercialResponse, CommercialError, requiredText, optionalText, dateValue, money, uuid } from '@/platform/commercial/server'
-import { isCommercialPlan, isReceiptKind, validCode } from '@/platform/commercial/rules'
+import { isCommercialPlan, isReceiptKind, normalizeClientModules, validCode } from '@/platform/commercial/rules'
 import { getLegacyTemplate } from '@/platform/legacy-template-catalog'
 import { getNewTemplate } from '@/platform/new-templates/registry'
 import { requireSameOrigin } from '@/platform/commercial/validation'
@@ -84,6 +84,18 @@ export async function POST(request: Request) {
     if (['pause','resume','renew'].includes(b.action)) return Response.json(await serviceAction(pool,b,user.id))
     if (b.action === 'lifecycle-preview') return Response.json({ rows:await lifecycleRun(pool) })
     if (b.action === 'invite') return Response.json(await issueInvite(Number(b.tenantId), b.email))
+    if (b.action === 'set-credentials') return Response.json(await setCustomerCredentials(Number(b.tenantId), b.account, b.password))
+    if (b.action === 'update-modules') {
+      const tenant = Number(b.tenantId)
+      if (!Number.isSafeInteger(tenant) || tenant < 1) throw new CommercialError('公司无效')
+      const modules = normalizeClientModules(b.modules)
+      const r = await pool.query(
+        `UPDATE platform_commercial.clients SET modules=$2::jsonb, revision=revision+1 WHERE tenant_id=$1 RETURNING tenant_id, modules`,
+        [tenant, JSON.stringify(modules)],
+      )
+      if (!r.rowCount) throw new CommercialError('客户档案不存在', 404)
+      return Response.json(r.rows[0])
+    }
     if (typeof b.action === 'string' && b.action.startsWith('domain-')) return Response.json(await domainAction(b))
     if (b.action === 'catalog') {
       const template = await payload.findByID({ collection: 'templates', id: Number(b.templateId), depth: 0 })

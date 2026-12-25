@@ -89,7 +89,7 @@ export async function handleGeoPublishing(request: Request, company: string, id?
   const requestId = randomUUID()
   try {
     if (request.method !== 'GET') assertGeoWriteRequest(request)
-    const scope = await workspaceSettingsScope(company, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(company, settingsEditorRoles, 'geo')
     if (scope.error)
       return geoReply({ ...(await scope.error.json()), requestId }, scope.error.status)
     const pool = (scope.payload.db as unknown as PostgresAdapter).pool,

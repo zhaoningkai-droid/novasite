@@ -11,7 +11,7 @@ export async function handleGeoMaterials(request: Request, companySlug: string, 
   const requestId = randomUUID()
   try {
     if (request.method !== 'GET') assertGeoWriteRequest(request)
-    const scoped = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scoped = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'geo')
     if (scoped.error) {
       const body = await scoped.error.json()
       return geoReply(

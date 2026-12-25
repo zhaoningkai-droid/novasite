@@ -19,7 +19,7 @@ export default async function VideoProjectDetailPage({
 }) {
   const { company: slug, id } = await params
   const { user } = await getMeUser({ nullUserRedirect: '/login?redirect=/workspace/companies' })
-  if (!user || !userHasRole(user, ['super-admin', 'site-admin', 'editor'])) notFound()
+  if (!user || !userHasRole(user, ['super-admin', 'site-admin', 'editor', 'customer'])) notFound()
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
   if (!company || !/^[0-9a-f-]{36}$/i.test(id)) notFound()
 

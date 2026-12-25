@@ -13,6 +13,7 @@ type Props = {
   canManageSite: boolean
   canManageInquiries?: boolean
   customerMode?: boolean
+  enabledModules?: string[]
   customerBrand?: { name: string; logoURL?: string }
   serviceNotice?: { level: 'warning' | 'danger'; text: string }
 }

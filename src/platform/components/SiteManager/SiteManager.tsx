@@ -388,7 +388,7 @@ export function SiteManager({
                 </div>
                 <div>
                   <dt>站点创建时间</dt>
-                  <dd>{new Date(createdAt).toLocaleDateString('zh-CN')}</dd>
+                  <dd>{new Date(createdAt).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })}</dd>
                 </div>
               </dl>
               <section className="site-manager__settings-panel">
@@ -520,7 +520,7 @@ export function SiteManager({
                           </span>
                           <small>
                             修订 {change.fromRevision} → {change.toRevision} ·{' '}
-                            {new Date(change.createdAt).toLocaleString('zh-CN')}
+                            {new Date(change.createdAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}
                           </small>
                         </div>
                         {change.canRollback ? (

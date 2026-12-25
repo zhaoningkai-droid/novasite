@@ -10,7 +10,7 @@ import { createGeoDetectionStore } from './detection-store'
 export async function handleGeoDetection(request: Request, company: string, artifactID?: string) {
   const requestId = randomUUID()
   try {
-    const scope = await workspaceSettingsScope(company, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(company, settingsEditorRoles, 'geo')
     if (scope.error)
       return geoReply({ ...(await scope.error.json()), requestId }, scope.error.status)
     assertLocalDetectionStorage()

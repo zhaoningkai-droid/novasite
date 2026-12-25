@@ -35,6 +35,34 @@ export const isReceiptKind = (value: unknown): value is CommercialReceiptKind =>
 export const receiptKindLabel = (kind: string | null | undefined) =>
   ({ build: '建站款', renewal: '续费款', addon: '加项款', reversal: '冲正' } as Record<string, string>)[kind || ''] || '其他'
 
+export const COMMERCIAL_CLIENT_MODULES = ['website', 'geo', 'knowledge', 'video'] as const
+export type CommercialClientModule = (typeof COMMERCIAL_CLIENT_MODULES)[number]
+
+export const CLIENT_MODULE_PRESETS = {
+  basic_site: ['website'],
+  site_geo: ['website', 'geo', 'knowledge'],
+  site_video: ['website', 'video'],
+} as const satisfies Record<string, readonly CommercialClientModule[]>
+
+export type ClientModulePreset = keyof typeof CLIENT_MODULE_PRESETS
+
+export function normalizeClientModules(input: unknown): CommercialClientModule[] {
+  const list = Array.isArray(input) ? input : []
+  const set = new Set<CommercialClientModule>(['website'])
+  for (const item of list) {
+    if (typeof item === 'string' && (COMMERCIAL_CLIENT_MODULES as readonly string[]).includes(item)) {
+      set.add(item as CommercialClientModule)
+    }
+  }
+  return Array.from(set)
+}
+
+export function modulePresetFromModules(modules: readonly string[]): ClientModulePreset {
+  if (modules.includes('video')) return 'site_video'
+  if (modules.includes('geo') || modules.includes('knowledge')) return 'site_geo'
+  return 'basic_site'
+}
+
 export const commercialEnabled = () => process.env.NOVASITE_COMMERCIAL_V1 === 'true'
 export const isCustomer = (user: { roles?: string[] | null } | null | undefined) => Boolean(user?.roles?.includes('customer'))
 export const isSuper = (user: { roles?: string[] | null } | null | undefined) => Boolean(user?.roles?.includes('super-admin') && !isCustomer(user))

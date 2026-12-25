@@ -15,7 +15,7 @@ export default async function GeoVisibilityPage({
   const { user } = await getMeUser({
     nullUserRedirect: '/admin/login?redirect=/workspace/companies',
   })
-  if (!userHasRole(user, ['super-admin', 'site-admin', 'editor'])) notFound()
+  if (!userHasRole(user, ['super-admin', 'site-admin', 'editor', 'customer'])) notFound()
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
   if (!company) notFound()
   return <GeoVisibility company={company} key={company.id} />

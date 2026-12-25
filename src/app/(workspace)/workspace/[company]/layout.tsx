@@ -8,6 +8,7 @@ import config from '@payload-config'
 import { userHasRole } from '@/access/roles'
 import { businessDate, commercialEnabled, dayDifference } from '@/platform/commercial/rules'
 import { WorkspaceShell } from '@/platform/components/WorkspaceShell/WorkspaceShell'
+import { getTenantEnabledModules } from '@/platform/commercial/modules'
 import { getAccessibleWorkspaceCompanies } from '@/platform/workspace'
 import { getMeUser } from '@/utilities/getMeUser'
 
@@ -30,6 +31,7 @@ export default async function CompanyWorkspaceLayout({ children, params }: Props
   if (selectedCompanyID !== company.id) redirect('/workspace/companies')
 
   const customerMode = userHasRole(user, ['customer'])
+  const enabledModules = customerMode ? await getTenantEnabledModules(company.id) : undefined
   let customerBrand: { name: string; logoURL?: string } | undefined
   let serviceNotice: { level: 'warning' | 'danger'; text: string } | undefined
   if (customerMode) {
@@ -63,7 +65,7 @@ export default async function CompanyWorkspaceLayout({ children, params }: Props
       } catch { /* Non-blocking if commercial table is absent */ }
     }
   }
-  return <WorkspaceShell customerMode={customerMode} customerBrand={customerBrand} serviceNotice={serviceNotice} companies={companies} currentCompany={company}
+  return <WorkspaceShell customerMode={customerMode} enabledModules={enabledModules} customerBrand={customerBrand} serviceNotice={serviceNotice} companies={companies} currentCompany={company}
     canEditContent={userHasRole(user, ['super-admin', 'site-admin', 'editor', 'customer'])}
     canViewSocial={!userHasRole(user, ['customer']) && userHasRole(user, ['super-admin','site-admin','editor','viewer'])}
     canManageSite={userHasRole(user, ['super-admin', 'site-admin'])}

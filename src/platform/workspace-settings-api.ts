@@ -7,27 +7,37 @@ import config from '@payload-config'
 import { userHasRole, type PlatformRole } from '@/access/roles'
 import { getMeUser } from '@/utilities/getMeUser'
 import { getAccessibleWorkspaceCompanyBySlug } from './workspace'
+import { canUserAccessWorkspaceModule } from './commercial/modules'
+import type { CommercialClientModule } from './commercial/rules'
 import { SettingsInputError } from './workspace-settings-validation'
 import { locales } from './site-locales'
 
 export const settingsAdminRoles: PlatformRole[] = ['super-admin', 'site-admin']
 export const settingsEditorRoles: PlatformRole[] = ['super-admin', 'site-admin', 'editor']
 
-export async function workspaceSettingsScope(slug: string, roles?: PlatformRole[]) {
+export async function workspaceSettingsScope(
+  slug: string,
+  roles?: PlatformRole[],
+  moduleName?: CommercialClientModule,
+) {
   const store = await cookies()
   if (!store.get('payload-token')?.value) {
     return { error: NextResponse.json({ message: '登录已失效，请重新登录。' }, { status: 401 }) }
   }
   const { user } = await getMeUser()
   if (!user) return { error: NextResponse.json({ message: '登录已失效，请重新登录。' }, { status: 401 }) }
-  if (userHasRole(user, ['customer']) && (!roles || !roles.includes('customer'))) {
+  const isCust = userHasRole(user, ['customer'])
+  if (isCust && !moduleName && (!roles || !roles.includes('customer'))) {
     return { error: NextResponse.json({ message: '当前账号没有执行此操作的权限。' }, { status: 403 }) }
   }
-  if (roles && !userHasRole(user, roles)) {
+  if (!isCust && roles && !userHasRole(user, roles)) {
     return { error: NextResponse.json({ message: '当前账号没有执行此操作的权限。' }, { status: 403 }) }
   }
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
   if (!company) return { error: NextResponse.json({ message: '没有当前公司的管理权限。' }, { status: 403 }) }
+  if (isCust && moduleName && !(await canUserAccessWorkspaceModule(user, company.id, moduleName))) {
+    return { error: NextResponse.json({ message: '当前账号未开通此功能模块。' }, { status: 403 }) }
+  }
   if (store.get('payload-tenant')?.value !== String(company.id)) {
     return { error: NextResponse.json({ message: '当前工作公司已切换，请刷新后重试。' }, { status: 409 }) }
   }

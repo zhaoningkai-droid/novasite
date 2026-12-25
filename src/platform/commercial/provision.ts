@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { commercialAdmin, CommercialError, requiredText, optionalText, money, uuid, dateValue } from './server'
-import { isCommercialPlan } from './rules'
+import { isCommercialPlan, normalizeClientModules } from './rules'
 import { isSiteLocale } from '@/platform/site-locales'
-import { issueInvite } from './invites'
+import { issueInvite, setCustomerCredentials } from './invites'
 import { POST as createCompany } from '@/app/(workspace)/api/workspace/companies/route'
 
 export async function provisionClient(b: any) {
@@ -15,8 +15,15 @@ export async function provisionClient(b: any) {
   const reserved=['www','admin','demo','api','assets','cdn','mail','preview','localhost','app']
   if (root && admin?.endsWith('.'+root)) reserved.push(admin.slice(0,-root.length-1))
   if (reserved.includes(slug)) throw new CommercialError('此站点标识由平台保留，请换一个')
-  const email=requiredText(b.email,254).toLowerCase()
+  const customerAccount = optionalText(b.customerAccount, 120)
+  const customerPassword = optionalText(b.customerPassword, 120)
+  const rawEmail = optionalText(b.email, 254).toLowerCase()
+  if (!rawEmail && !(customerAccount && customerPassword)) {
+    throw new CommercialError('请填写客户账号和密码（或客户邮箱）')
+  }
+  const email = rawEmail || `${(customerAccount || slug).toLowerCase().replace(/[^a-z0-9._-]/g, '') || slug}@client.novasite`
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new CommercialError('邮箱无效')
+  const modules = normalizeClientModules(b.modules)
   const templateId=Number(b.templateId)
   if (b.locales !== undefined && (!Array.isArray(b.locales) || b.locales.some((v:unknown)=>typeof v!=='string' || !isSiteLocale(v))))
     throw new CommercialError('请选择支持的网站语言')
@@ -61,9 +68,14 @@ export async function provisionClient(b: any) {
       await conn.query("UPDATE platform_commercial.provision SET stage='navigation-pending' WHERE request_id=$1",[b.requestId])
       throw new CommercialError('公司已保留，但导航初始化未完成。请在公司工作台补齐所选语言导航，再使用同一表单重试；不会重复创建公司',409)
     }
-    await conn.query(`INSERT INTO platform_commercial.clients(tenant_id,contact_name,contact_method,source,plan,deal_fen,start_on,end_on,lifecycle_enabled)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,false) ON CONFLICT(tenant_id) DO NOTHING`,
-      [tenant,contactName,contactMethod,source,b.plan,b.dealFen,start,end])
+    await conn.query(`INSERT INTO platform_commercial.clients(tenant_id,contact_name,contact_method,source,plan,deal_fen,start_on,end_on,lifecycle_enabled,modules)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,false,$9::jsonb) ON CONFLICT(tenant_id) DO NOTHING`,
+      [tenant,contactName,contactMethod,source,b.plan,money(b.dealFen),start,end,JSON.stringify(modules)])
+    if (customerAccount && customerPassword) {
+      const credentials = await setCustomerCredentials(tenant!, customerAccount, customerPassword)
+      await conn.query("UPDATE platform_commercial.provision SET stage='complete' WHERE request_id=$1",[b.requestId])
+      return { tenantId: tenant, credentials }
+    }
     // Account creation is independently recoverable by reissuing an invitation.
     const invitation=await issueInvite(tenant!,email)
     await conn.query("UPDATE platform_commercial.provision SET stage='complete' WHERE request_id=$1",[b.requestId])

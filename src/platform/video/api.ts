@@ -811,7 +811,7 @@ async function listTenantUploadedFootage(
  */
 export async function handleVideoProjects(request: Request, companySlug: string) {
   try {
-    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'video')
     if (scope.error) return scope.error
 
     const pool = (scope.payload.db as unknown as PostgresAdapter).pool
@@ -926,7 +926,7 @@ export async function handleVideoProjects(request: Request, companySlug: string)
  */
 export async function handleVideoProjectItem(request: Request, companySlug: string, id: string) {
   try {
-    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'video')
     if (scope.error) return scope.error
 
     const pool = (scope.payload.db as unknown as PostgresAdapter).pool
@@ -1269,7 +1269,7 @@ export async function handleVideoProjectItem(request: Request, companySlug: stri
  */
 export async function handleVideoSettingsAndUpload(request: Request, companySlug: string) {
   try {
-    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'video')
     if (scope.error) return scope.error
 
     const pool = (scope.payload.db as unknown as PostgresAdapter).pool
@@ -1521,7 +1521,7 @@ export async function handleVideoSettingsAndUpload(request: Request, companySlug
  */
 export async function handleVideoAudioAPI(request: Request, companySlug: string) {
   try {
-    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'video')
     if (scope.error) return scope.error
 
     const pool = (scope.payload.db as unknown as PostgresAdapter).pool
@@ -1791,7 +1791,7 @@ export async function handleVideoAudioAPI(request: Request, companySlug: string)
  */
 export async function handleVideoImageAIAPI(request: Request, companySlug: string) {
   try {
-    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'video')
     if (scope.error) return scope.error
 
     const pool = (scope.payload.db as unknown as PostgresAdapter).pool
@@ -1997,7 +1997,7 @@ export async function handleVideoImageAIAPI(request: Request, companySlug: strin
  */
 export async function handleVideoDownload(request: Request, companySlug: string, id: string) {
   try {
-    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'video')
     if (scope.error) return scope.error
 
     const pool = (scope.payload.db as unknown as PostgresAdapter).pool
@@ -2212,7 +2212,7 @@ export async function handleVideoWorkerAPI(request: Request, action: string) {
  */
 export async function handleVideoMaterialThumbnail(request: Request, companySlug: string) {
   try {
-    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'video')
     if (scope.error) return scope.error
 
     const url = new URL(request.url)
@@ -2333,7 +2333,7 @@ export async function handleVideoMaterialCollect(request: Request, companySlug: 
     if (request.method !== 'POST') {
       return NextResponse.json({ message: '仅允许 POST 请求。' }, { status: 405 })
     }
-    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'video')
     if (scope.error) return scope.error
 
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
@@ -2442,7 +2442,7 @@ export async function handleVideoCopyDraftAPI(request: Request, companySlug: str
       return NextResponse.json({ message: '不支持的请求方法。' }, { status: 405 })
     }
 
-    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles)
+    const scope = await workspaceSettingsScope(companySlug, settingsEditorRoles, 'video')
     if (scope.error) return scope.error
 
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
