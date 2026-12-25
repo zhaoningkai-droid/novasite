@@ -1,3 +1,8 @@
+import * as migration_customer_role from './20261220_020000_customer_role'
+import * as migration_commercial_recipient from './20261221_010000_commercial_notification_recipient'
+import * as migration_commercial from './20261220_010000_commercial_v1'
+import * as migration_social_integrity from './20261216_020000_social_asset_integrity'
+import * as migration_social_center from './20261216_010000_social_center'
 import * as migration_geo_detection_storage from './20261023_010000_geo_detection_storage'
 import * as migration_enterprise_knowledge from './20261022_010000_enterprise_knowledge'
 import * as migration_geo_publishing from './20261017_040000_geo_publishing'
@@ -42,6 +47,16 @@ import * as migration_20260908_144543_homepage_management_fields from './2026090
 import * as migration_20260909_010000_strength_item_images from './20260909_010000_strength_item_images'
 import * as migration_20260927_010000_template_catalog_and_history from './20260927_010000_template_catalog_and_history'
 import * as migration_20260927_010001_template_history_locked_document_relations from './20260927_010001_template_history_locked_document_relations'
+
+import * as migration_partial_tenant_locales from './20261108_010000_partial_tenant_locales'
+
+import * as migration_translation_retry_schedule from './20261108_020000_translation_retry_schedule'
+
+import * as migration_field_translation_previews from './20261108_030000_field_translation_previews'
+import * as migration_translation_assistant from './20261109_010000_translation_assistant'
+
+import * as migration_geo_generation_recovery from './20261108_040000_geo_generation_recovery'
+import * as migration_platform_video_module from './20261201_010000_platform_video_module'
 
 export const migrations = [
   {
@@ -264,4 +279,47 @@ export const migrations = [
     down: migration_geo_detection_storage.down,
     name: '20261023_010000_geo_detection_storage',
   },
+  {
+    up: migration_partial_tenant_locales.up,
+    down: migration_partial_tenant_locales.down,
+    name: '20261108_010000_partial_tenant_locales',
+  },
+  {
+    up: migration_translation_retry_schedule.up,
+    down: migration_translation_retry_schedule.down,
+    name: '20261108_020000_translation_retry_schedule',
+  },
+  {
+    up: migration_field_translation_previews.up,
+    down: migration_field_translation_previews.down,
+    name: '20261108_030000_field_translation_previews',
+  },
+  {
+    up: migration_geo_generation_recovery.up,
+    down: migration_geo_generation_recovery.down,
+    name: '20261108_040000_geo_generation_recovery',
+  },
+  {
+    up: migration_translation_assistant.up,
+    down: migration_translation_assistant.down,
+    name: '20261109_010000_translation_assistant',
+  },
+  {
+    up: migration_platform_video_module.up,
+    down: migration_platform_video_module.down,
+    name: '20261201_010000_platform_video_module',
+  },
+  {
+    up: migration_social_center.up,
+    down: migration_social_center.down,
+    name: '20261216_010000_social_center',
+  },
+  {
+    up: migration_social_integrity.up,
+    down: migration_social_integrity.down,
+    name: '20261216_020000_social_asset_integrity',
+  },
+  { up: migration_commercial.up, down: migration_commercial.down, name: '20261220_010000_commercial_v1' },
+  { up: migration_customer_role.up, down: migration_customer_role.down, name: '20261220_020000_customer_role' },
+  { up: migration_commercial_recipient.up, down: migration_commercial_recipient.down, name: '20261221_010000_commercial_notification_recipient' },
 ]

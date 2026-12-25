@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "model": "gemini-4-hydrogen",
+  "direction": "lead_generation",
+  "targetDurationSec": 25,
+  "shotCount": 4,
+  "elapsedSec": 29.18,
+  "usage": {
+    "promptTokens": 2608,
+    "completionTokens": 828,
+    "reasoningTokens": 5236
+  },
+  "variants": [
+    {
+      "id": "copy_a4ec44bdb7",
+      "archetypeId": "lead_photo_plan",
+      "angleLabel": "拍墙照配全套清单",
+      "shortTitle": "拍张墙照配齐三位数影壁全套",
+      "hookLine": "买影壁最头疼，不是款式挑花眼，是料拉到工地装不上。",
+      "paragraphs": [
+        "买影壁最头疼，不是款式挑花眼，是料拉到工地装不上。",
+        "别自己瞎估算，手机拍张现场墙照，量下大概长宽就行。",
+        "两米四配一米八，圆福角花加整圈回纹，连额枋莲花座整套七百八。",
+        "厂里免费出图先看效果，拿不准怎么搭配，拍张墙照发来核一核。"
+      ],
+      "fullText": "买影壁最头疼，不是款式挑花眼，是料拉到工地装不上。\n别自己瞎估算，手机拍张现场墙照，量下大概长宽就行。\n两米四配一米八，圆福角花加整圈回纹，连额枋莲花座整套七百八。\n厂里免费出图先看效果，拿不准怎么搭配，拍张墙照发来核一核。",
+      "charCount": 97,
+      "shotCount": 4,
+      "estimatedSec": 21.1,
+      "recommendedStylePreset": "lead_marketing",
+      "cover": {
+        "headlineTop": "影壁配单实操",
+        "headlineMain": "三位数配齐大影壁",
+        "subTag": "拍张墙面照免费出图核尺寸"
+      },
+      "publishSummary": "给小院做进门影壁，最怕算错尺寸装不上。两米四宽一米八高整套才七百八，圆福回纹额枋全配齐。拍张墙照就能免费出图核对，省心不返工。#中式影壁墙 #自建房小院 #青砖砖雕"
+    },
+    {
+      "id": "copy_2a79c5939a",
+      "archetypeId": "lead_verify_first",
+      "angleLabel": "先看实拍细节再定",
+      "shortTitle": "进门影壁选对真青砖实拍很关键",
+      "hookLine": "网上修图个个漂亮，砖雕扎不扎实，得看车间无滤镜实拍。",
+      "paragraphs": [
+        "网上修图个个漂亮，砖雕扎不扎实，得看车间无滤镜实拍。",
+        "真青砖看刀工立体感，青灰本色经风吹日晒，每道纹路都利落干脆。",
+        "两米四宽一米八高，圆福角花配整圈回纹，连额枋莲花座才七百八。",
+        "选对不选贵的才是实在，细节经得住放大看，拿墙面尺寸先对套效果图。"
+      ],
+      "fullText": "网上修图个个漂亮，砖雕扎不扎实，得看车间无滤镜实拍。\n真青砖看刀工立体感，青灰本色经风吹日晒，每道纹路都利落干脆。\n两米四宽一米八高，圆福角花配整圈回纹，连额枋莲花座才七百八。\n选对不选贵的才是实在，细节经得住放大看，拿墙面尺寸先对套效果图。",
+      "charCount": 106,
+      "shotCount": 4,
+      "estimatedSec": 23.0,
+      "recommendedStylePreset": "feed_stream",
+      "cover": {
+        "headlineTop": "车间原拍揭秘",
+        "headlineMain": "没滤镜才敢晒细节",
+        "subTag": "七百八搞定真青砖影壁全套"
+      },
+      "publishSummary": "买砖雕别光盯着精修效果图，车间没滤镜的刀工和青灰本色才见真章。两米四配一米八全套七百八，带莲花座和回纹边框，报墙面尺寸先免费出图对一对。#青砖砖雕 #中式庭院 #影壁墙搭配"
+    },
+    {
+      "id": "copy_5e321f4d12",
+      "archetypeId": "lead_urgent_stock",
+      "angleLabel": "工期救急现货直发",
+      "shortTitle": "工地急等影壁墙现货直发不耽误",
+      "hookLine": "瓦工在现场等料上墙，影壁还得排队生产，每天窝工都是在烧钱。",
+      "paragraphs": [
+        "瓦工在现场等料上墙，影壁还得排队生产，每天窝工都是在烧钱。",
+        "源头厂常备百款现货，一米圆福配角花回纹，全套配齐随时能发。",
+        "两米四配一米八整套七百八，加额枋莲花座，防损木架直发工地。",
+        "先免费出图核准尺寸，不耽误瓦工干活，急用料的直接挑现货。"
+      ],
+      "fullText": "瓦工在现场等料上墙，影壁还得排队生产，每天窝工都是在烧钱。\n源头厂常备百款现货，一米圆福配角花回纹，全套配齐随时能发。\n两米四配一米八整套七百八，加额枋莲花座，防损木架直发工地。\n先免费出图核准尺寸，不耽误瓦工干活，急用料的直接挑现货。",
+      "charCount": 103,
+      "shotCount": 4,
+      "estimatedSec": 22.4,
+      "recommendedStylePreset": "lead_marketing",
+      "cover": {
+        "headlineTop": "现货直发工地",
+        "headlineMain": "瓦工等料不用干等",
+        "subTag": "百款现货七百八配齐直接发"
+      },
+      "publishSummary": "院子收尾最怕瓦工现场等料，厂里常备百款砖雕现货。两米四配一米八全套七百八，带额枋莲花座钉木架直发，先免费出图核好尺寸不窝工。#新中式庭院 #自建房装修 #砖雕工厂"
+    }
+  ]
+}

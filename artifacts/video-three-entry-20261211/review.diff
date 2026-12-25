@@ -1,0 +1,525 @@
+--- before/engine/scripts/planner.py
++++ after/engine/scripts/planner.py
+@@ -226,7 +226,7 @@
+             + mix_hint
+             + "   - 凡是展示具体产品细节、纹样工艺、施工过程、装车发货、展厅现货的分镜，必须使用候选库中的真实 `asset_id`（`sourceKind: \"real_video\"`），严禁重复使用同一个 `asset_id`。\n"
+             "   - 仅当选题确实需要展示“建筑整体落地环境远景”（如整面庭院影壁墙落地全景、门楼整体外观）而素材库缺少对应镜头时，才允许安排 **至少 1 个** `ai_image` 场景补缺镜头（仅在确需强烈改造对比且允许 before_after_wipe 时才用 `before_after_pair`）。非纯实拍任务必须至少安排一个 AI 场景效果镜头；缺少匹配实拍时可增加，不得为凑实拍使用不相关画面。\n"
+-            "   - 严禁把其他主题的元素（例如选题讲影壁墙时，绝不要莫名其妙写镂空花窗！）塞进提示词或角标。AI 生图 `prompt` 必须紧扣本条选题的真实建筑场景，写明 9:16 竖屏写实建筑摄影、自然光影，且严禁出现文字、汉字、牌匾书法、水印。"
++            "   - 严禁把其他主题的元素（例如选题讲影壁墙时，绝不要莫名其妙写镂空花窗！）塞进提示词或角标。AI 生图 `prompt` 必须紧扣本条选题的真实业务场景，写明 9:16 竖屏写实摄影、自然光影，且严禁出现文字、汉字、牌匾书法、水印。"
+         )
+     else:
+         ai_image_rule = (
+@@ -281,7 +281,7 @@
+    - 每个分镜必须提取 2~3 个出现在该镜 `narrationText` 原文中的核心短词放入 `highlightKeywords`（每词 2~5 个字，严禁截断半个词，用于画面重点高亮）。
+    - 允许使用的 `overlay.type` 仅限：{json.dumps(allowed_overlays)}。所有角标、对比签（beforeLabel/afterLabel）、VS对撞词（vsLeft/vsRight/stampText）、计价框（priceTarget/priceUnit/inquiryText）、二选一条（choiceA/choiceB）、SVG指示点（callouts）、片尾总结卡（checklistTitle/checklistItems）必须 100% 紧扣本镜台词！{approved_copy_rule}
+ 
+-创作方向要求：{DIRECTION_GUIDES.get(direction, DIRECTION_GUIDES['industry_science'])}
++创作方向要求：{ {"feed_stream": "信息流文案：根据当前选题自主选择吸引力与信息结构，不强制促销。", "product_intro": "产品介绍：根据本公司的真实产品，选择适合的展示与说明方式。", "industry_science": "行业科普：依据本公司所在行业解释有用知识，不套用其他行业案例。"}.get(direction, "根据当前公司与选题自主选择表达角度。") }
+ 文案语气与开头：{voice_guide}
+ 
+ 请严格按以下 JSON 结构输出：
+--- before/engine/scripts/copywriter.py
++++ after/engine/scripts/copywriter.py
+@@ -411,7 +411,8 @@
+         cat_candidates: List[Path] = []
+         if tenant_id is not None and str(tenant_id).strip() != "":
+             cat_candidates.append(ENGINE_ROOT / "catalogs" / f"tenant_{tenant_id}" / "catalog.json")
+-        cat_candidates.append(ENGINE_ROOT / "catalog" / "brick_carving_catalog.json")
++        else:
++            cat_candidates.append(ENGINE_ROOT / "catalog" / "brick_carving_catalog.json")
+         for cp in cat_candidates:
+             if cp.exists():
+                 try:
+@@ -466,45 +467,12 @@
+     seed_salt: Optional[str] = None,
+ ) -> List[Dict[str, str]]:
+     """为当前方向挑选 count 套互不重复的叙事骨架；必要时跨相邻高相关方向补齐新视角"""
+-    pool = list(ARCHETYPE_POOL.get(direction) or ARCHETYPE_POOL["industry_science"])
+-    avoid_set = set(avoid_labels or [])
+-
+-    # 根据选题关键词给天然契合的骨架微调优先级，同时加入随机扰动确保每次刷出新组合
+-    rng = random.Random(seed_salt or f"{time.time_ns()}-{os.getpid()}")
+-    rng.shuffle(pool)
+-
+-    def relevance_boost(arch: Dict[str, str]) -> float:
+-        score = rng.uniform(0.0, 1.15)
+-        if arch["label"] in avoid_set or arch["id"] in avoid_set:
+-            score -= 3.0
+-        if any(k in topic for k in ("多少钱", "价格", "报价", "预算", "贵", "便宜", "成本")) and any(
+-            k in arch["id"] for k in ("quote", "price", "cheap", "direct")
+-        ):
+-            score += 1.4
+-        if any(k in topic for k in ("智商税", "像祠堂", "暴发户", "太满", "留白", "俗", "土")) and any(
+-            k in arch["id"] for k in ("less_is_more", "dissuade", "style", "flop")
+-        ):
+-            score += 1.4
+-        if any(k in topic for k in ("改造", "白墙", "前后", "落地", "院子")) and any(
+-            k in arch["id"] for k in ("before_after", "small_change", "mood")
+-        ):
+-            score += 1.2
+-        return score
+-
+-    pool.sort(key=relevance_boost, reverse=True)
+-    chosen = pool[:count]
+-
+-    if len(chosen) < count:
+-        other_all = [
+-            a
+-            for d_key, arr in ARCHETYPE_POOL.items()
+-            if d_key != direction
+-            for a in arr
+-            if a not in chosen
+-        ]
+-        rng.shuffle(other_all)
+-        chosen.extend(other_all[: count - len(chosen)])
+-    return chosen
++    # Broad intent only: Gemini chooses topic-specific angles instead of reusing building-industry stories.
++    style = 'premium_product' if direction == 'product_intro' else 'knowledge_science' if direction == 'industry_science' else 'feed_stream'
++    return [{"id": f"ai_{direction}_{i+1}", "label": f"自主切入角度{i+1}",
++             "recommendedStyle": style,
++             "structure": "结合当前公司的行业、已核实资料与本条视频选题，自主设计一个独立且具体的表达视角；与其他方案的开场、论据组织和收尾均不同，不套用固定行业案例。"}
++            for i in range(max(1, min(3, count)))]
+ 
+ 
+ def _clean_line(s: str) -> str:
+@@ -673,7 +641,7 @@
+     )
+ 
+     archetype_specs_text = "\n".join(
+-        f"- **方案{i + 1}（必须采用视角：【{a['label']}】）**：{a['structure']}"
++        f"- 方案{i + 1}：{a['structure']} 请自行命名这一方案的具体视角。"
+         for i, a in enumerate(archetypes)
+     )
+ 
+@@ -684,12 +652,12 @@
+         else ""
+     )
+ 
+-    system_prompt = f"""你是抖音/视频号千万级播放量的实体行业金牌短视频主笔（擅长把传统建材、制造业、工程选材写成让人一秒停住、一口气听完的大白话爆款口播）。
+-
+-你的唯一任务：抛开一切AI书面腔，像一个在工地和车间摸爬滚打了十五年的实在内行，围绕用户选题写出 **{len(archetypes)} 套切入角度截然不同** 的高留存短视频口播文案。
+-
+-【好文案的黄金呼吸感标尺（请学习这种敢说实在话的短句节奏，绝不照抄字词）】：
+-- 好的口语节奏是：“说句实在话，不是每面墙都值得做，也不是花纹越多越好。” / “只问一句总价，谁也给不了你准数。尺寸一样，做法不同，价格能差出一大截。” / “单看每一套都漂亮，全堆在一面墙上反而互相抢戏。”
++    system_prompt = f"""你是跨行业短视频文案编导。只根据当前公司的行业资料、产品、受众与本条选题进行创作，不预设公司属于建材、工厂或任何固定行业。
++
++你的唯一任务：抛开一切AI书面腔，像一个了解当前行业与目标受众的实在内行，围绕用户选题写出 **{len(archetypes)} 套切入角度截然不同** 的高留存短视频口播文案。
++
++【表达要求】：
++- 根据当前行业和本条视频的具体内容，自主选择语言、论据、结构和叙事节奏，不仿写固定行业示例。
+ - 每一小拍控制在 **6~13 个汉字**（用逗号隔开，方便剪辑成单行短字幕和利落气口），绝不写二三十字不喘气的长难句！
+ - 全片共 **{shot_count} 镜**（即【分镜口播】严格写 **{shot_count} 行**，每行对应 1 个镜头的台词，单行字数约 {per_shot_min}~{per_shot_max} 字，全篇总字数控制在 **{min_chars}~{max_chars} 字**，适配约 {target_dur} 秒视频）。
+ 
+@@ -721,7 +689,7 @@
+         f"【本次视频选题】：{topic}",
+         f"【目标时长与结构】：约 {target_dur} 秒 / 严格拆分为 {shot_count} 镜（总字数 {min_chars}~{max_chars} 字）",
+         f"【目标受众】：{audience}",
+-        f"【企业已核实事实依据】：\n" + ("\n".join(f"- {f}" for f in facts_list) if facts_list else "- 源头实体厂家，实物实拍品质交付"),
++        f"【企业已核实事实依据】：\n" + ("\n".join(f"- {f}" for f in facts_list) if facts_list else "- 暂无已核实企业事实，不得虚构公司资质、价格、参数或交付承诺"),
+         f"【本企业实拍素材库真实画面支撑（写词时尽量贴合这些能拍到的真实画面，不悬空想象）】：\n{catalog_ammo}",
+         f"【本次必须分别执行的 {len(archetypes)} 套差异化切入视角】：\n{archetype_specs_text}",
+     ]
+--- before/web/src/platform/video/types.ts
++++ after/web/src/platform/video/types.ts
+@@ -47,6 +47,7 @@
+ 
+ export interface VideoCreativeBrief {
+   creationDirection:
++    | 'feed_stream'
+     | 'industry_science'
+     | 'pitfall_guide'
+     | 'product_intro'
+--- before/web/src/platform/video/presets.ts
++++ after/web/src/platform/video/presets.ts
+@@ -12,36 +12,9 @@
+ } from './types'
+ 
+ export const CREATION_DIRECTIONS = [
+-  {
+-    id: 'industry_science',
+-    label: '行业科普',
+-    desc: '拆解材料结构、比例口诀与工艺门道，建立行业专业信任感',
+-  },
+-  {
+-    id: 'pitfall_guide',
+-    label: '采购避坑',
+-    desc: '直击选型误区、尺寸错配与施工常见踩坑点，吸引精准准买家',
+-  },
+-  {
+-    id: 'product_intro',
+-    label: '产品介绍',
+-    desc: '聚焦产品纹样细节、规格搭配与核心优势，展示实物品质',
+-  },
+-  {
+-    id: 'factory_strength',
+-    label: '工厂实力',
+-    desc: '突出源头实体厂生产经验、展厅现货储备与一站式交付能力',
+-  },
+-  {
+-    id: 'case_showcase',
+-    label: '案例展示',
+-    desc: '围绕落地建筑空间、改造前后视觉对比与整体意境做场景种草',
+-  },
+-  {
+-    id: 'lead_generation',
+-    label: '营销获客',
+-    desc: '强痛点切入 + 明确选配方案 + 源头现货行动引导，提升询盘转化',
+-  },
++  { id: 'feed_stream', label: '信息流文案', desc: '' },
++  { id: 'product_intro', label: '产品介绍', desc: '' },
++  { id: 'industry_science', label: '行业科普', desc: '' },
+ ] as const
+ 
+ export const COPY_STYLES = [
+@@ -89,6 +62,7 @@
+   VideoCreativeBrief['creationDirection'],
+   25 | 40 | 60
+ > = {
++  feed_stream: 25,
+   industry_science: 40,
+   pitfall_guide: 40,
+   product_intro: 25,
+@@ -374,10 +348,10 @@
+ 
+ export function getDefaultCreativeBrief(): VideoCreativeBrief {
+   return {
+-    creationDirection: 'industry_science',
++    creationDirection: 'feed_stream',
+     copyStyle: 'feed_stream',
+     hookType: 'auto',
+-    targetDurationSec: 40,
++    targetDurationSec: 25,
+     durationMode: 'auto',
+     customInstructions: '',
+     referenceCopy: '',
+@@ -433,3 +407,9 @@
+   return durations[style.presetId || 'feed_stream']
+     ?? (style.pacing === 'fast' ? 25 : String(style.pacing) === 'slow' ? 60 : 40)
+ }
++
++export function getEditingStyleForDirection(direction: VideoCreativeBrief['creationDirection']): VideoStyleSpec {
++  const preset = direction === 'product_intro' ? 'premium_product'
++    : direction === 'industry_science' ? 'knowledge_science' : 'feed_stream'
++  return structuredClone(EDITING_STYLE_PRESETS[preset].spec)
++}
+--- before/web/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
+@@ -5,7 +5,6 @@
+ import { useRouter } from 'next/navigation'
+ import { useCallback, useEffect, useState } from 'react'
+ import {
+-  BookmarkPlus,
+   Clapperboard,
+   Download,
+   ExternalLink,
+@@ -25,6 +24,7 @@
+   getDefaultAudioSpec,
+   getDefaultCreativeBrief,
+   getDefaultStyleSpec,
++  getEditingStyleForDirection,
+ } from '@/platform/video/presets'
+ import type {
+   VideoApprovedCopy,
+@@ -32,13 +32,12 @@
+   VideoBgmTrack,
+   VideoCreativeBrief,
+   VideoProjectRecord,
+-  VideoSavedPreset,
+   VideoStyleSpec,
+   VideoTenantSettings,
+   VideoWorkerHealth,
+ } from '@/platform/video/types'
+ import { showWorkspaceError } from '../TransientNotice/WorkspaceFeedback'
+-import { VideoAudioConfigPanel, VideoStyleConfigPanel } from './StyleAndAudioControls'
++import { VideoAudioConfigPanel } from './StyleAndAudioControls'
+ import { fetchVideoJSON, formatDateTime, getStatusMeta, useVideoNotice } from './status-helpers'
+ import './video-workspace.css'
+ 
+@@ -80,7 +79,6 @@
+   const [creatorOpen, setCreatorOpen] = useState(false)
+   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(1)
+   const [creating, setCreating] = useState(false)
+-  const [presetNameInput, setPresetNameInput] = useState('')
+ 
+   const [topicPrompt, setTopicPrompt] = useState('')
+   const targetAudience = '由 AI 根据选题与企业资料判断适合的受众'
+@@ -145,52 +143,12 @@
+   const openCreator = () => {
+     setCopyConfirmed(false)
+     if (settings) {
+-      setStyleSpec(structuredClone(settings.defaultStyleSpec || getDefaultStyleSpec()))
++      setStyleSpec(getEditingStyleForDirection(creativeBrief.creationDirection))
+       setAudioSpec(structuredClone(settings.defaultAudioSpec || getDefaultAudioSpec()))
+       setAllowPaidImages(Boolean(settings.allowPaidImageFallback))
+     }
+     setWizardStep(1)
+     setCreatorOpen(true)
+-  }
+-
+-  const applySavedPreset = (presetId: string) => {
+-    const found = settings?.savedPresets?.find((p) => p.id === presetId)
+-    if (!found) return
+-    setCopyConfirmed(false)
+-    setCreativeBrief(structuredClone(found.creativeBrief))
+-    setStyleSpec(structuredClone(found.styleSpec))
+-    setAudioSpec(structuredClone(found.audioSpec))
+-    showSuccess(`已一键套用常用创作模板「${found.name}」`)
+-  }
+-
+-  const saveCurrentAsPreset = async () => {
+-    const name = presetNameInput.trim()
+-    if (!name) {
+-      showWorkspaceError('请输入要保存的常用配置模板名称（如：行业科普干货模板）。')
+-      return
+-    }
+-    try {
+-      const nextPreset: VideoSavedPreset = {
+-        id: `preset_${Date.now()}`,
+-        name,
+-        createdAt: new Date().toISOString(),
+-        creativeBrief,
+-        styleSpec,
+-        audioSpec,
+-        targetAudience,
+-      }
+-      const nextList = [nextPreset, ...(settings?.savedPresets || [])].slice(0, 20)
+-      const res = await fetchVideoJSON<{ settings: VideoTenantSettings }>(`${baseApi}/settings`, {
+-        method: 'PUT',
+-        headers: { 'Content-Type': 'application/json' },
+-        body: JSON.stringify({ savedPresets: nextList }),
+-      })
+-      setSettings(res.settings)
+-      setPresetNameInput('')
+-      showSuccess(`已保存为本企业常用模板「${name}」，下次新建可直接套用`)
+-    } catch (err) {
+-      showWorkspaceError(err instanceof Error ? err.message : '保存模板失败')
+-    }
+   }
+ 
+   const toggleProduct = (id: number) => {
+@@ -384,9 +342,7 @@
+             <Clapperboard size={22} />
+             AI 云剪 · {company.name}
+           </h1>
+-          <p>
+-            可配置行业文案创作 · 6 套真实剪辑风格预设 · 男女音色与免版税音乐库 · 自动 AI 生图补缺与租户隔离
+-          </p>
++
+         </div>
+         <div className="video-workspace__actions">
+           {workerStatus && (
+@@ -448,71 +404,12 @@
+       {/* 全宽分步视频创作工作台（替代原狭小弹窗，完整覆盖 10 步闭环与常用模板套用） */}
+       {creatorOpen && (
+         <div className="vw-card" style={{ border: '1.5px solid #9bb5ff', background: '#fcfdff' }}>
+-          <div className="vw-card__header">
+-            <div>
+-              <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+-                <Sparkles size={18} color="#2860ed" />
+-                新建 AI 视频任务向导（Gemini 4 Hydrogen 文案与编导）
+-              </h2>
+-              <span style={{ fontSize: 12, color: '#687385' }}>
+-                第 ① 步定选题、方向与剪辑风格 → 第 ② 步用 Gemini 4 Hydrogen 生成多角度鲜活文案并确认 → 第 ③ 步微调画面与背景音乐 → 第 ④ 步由 Gemini 4 Hydrogen 生成分镜预览，审核后再出片
+-              </span>
+-            </div>
+-
+-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+-              {(settings?.savedPresets?.length || 0) > 0 && (
+-                <select
+-                  defaultValue=""
+-                  onChange={(e) => {
+-                    if (e.target.value) applySavedPreset(e.target.value)
+-                  }}
+-                  style={{
+-                    border: '1px solid #cbd5e1',
+-                    borderRadius: 8,
+-                    padding: '6px 10px',
+-                    fontSize: 12.5,
+-                    background: '#fff',
+-                  }}
+-                >
+-                  <option value="">⚡ 套用已保存常用配置模板…</option>
+-                  {settings!.savedPresets.map((pr) => (
+-                    <option key={pr.id} value={pr.id}>
+-                      {pr.name}
+-                    </option>
+-                  ))}
+-                </select>
+-              )}
+-
+-              <input
+-                type="text"
+-                placeholder="输入名称保存当前参数…"
+-                value={presetNameInput}
+-                onChange={(e) => setPresetNameInput(e.target.value)}
+-                style={{
+-                  border: '1px solid #cbd5e1',
+-                  borderRadius: 8,
+-                  padding: '6px 10px',
+-                  fontSize: 12,
+-                  width: 155,
+-                }}
+-              />
+-              <button
+-                type="button"
+-                className="vw-btn vw-btn--sm"
+-                onClick={() => void saveCurrentAsPreset()}
+-              >
+-                <BookmarkPlus size={13} />
+-                存为常用模板
+-              </button>
+-            </div>
+-          </div>
+-
+           <div className="vw-wizard-steps">
+             {(
+               [
+-                [1, '① 选题与文案方向'],
+-                [2, `② 生成与确认文案${copyConfirmed ? '（已确认）' : '（Gemini 4 Hydrogen）'}`],
+-                [3, `③ 剪辑风格与背景音乐（${EDITING_STYLE_PRESETS[styleSpec.presetId]?.name || '自定义'}）`],
++                [1, '① 视频内容'],
++                [2, `② 确认文案${copyConfirmed ? '（已确认）' : ''}`],
++                [3, '③ 背景音乐'],
+                 [4, '④ 生成分镜预览'],
+               ] as const
+             ).map(([num, label]) => (
+@@ -545,12 +442,12 @@
+                   id="vw-topic-main"
+                   value={topicPrompt}
+                   onChange={(e) => setTopicPrompt(e.target.value)}
+-                  placeholder="例如：为什么很多中式别墅花几百万，装完却像祠堂或暴发户？ / 一面砖雕影壁墙到底多少钱？"
++                  
+                 />
+               </div>
+ 
+               <div className="vw-field">
+-                <label>文案创作方向（决定切入视角骨架与收尾方式）</label>
++                <label>视频类型</label>
+                 <div className="vw-preset-grid">
+                   {CREATION_DIRECTIONS.map((d) => (
+                     <button
+@@ -559,40 +456,22 @@
+                       className={`vw-preset-card ${
+                         creativeBrief.creationDirection === d.id ? 'is-selected' : ''
+                       }`}
+-                      onClick={() =>
+-                        setCreativeBrief((prev) => ({
+-                          ...prev,
+-                          creationDirection: d.id,
+-
+-                        }))
+-                      }
++                      aria-pressed={creativeBrief.creationDirection === d.id}
++                      onClick={() => {
++                        setCreativeBrief((prev) => ({ ...prev, creationDirection: d.id }))
++                        setStyleSpec(getEditingStyleForDirection(d.id))
++                        setCopyConfirmed(false)
++                      }}
+                     >
+                       <strong>{d.label}</strong>
+-                      <p>{d.desc}</p>
+                     </button>
+                   ))}
+                 </div>
+               </div>
+ 
+-              <div className="vw-field">
+-                <label>剪辑风格</label>
+-                <div className="vw-preset-grid">
+-                  {Object.entries(EDITING_STYLE_PRESETS).map(([key, preset]) => (
+-                    <button key={key} type="button" aria-pressed={styleSpec.presetId === key}
+-                      className={`vw-preset-card ${styleSpec.presetId === key ? 'is-selected' : ''}`}
+-                      onClick={() => {
+-                        setStyleSpec(structuredClone(preset.spec))
+-                        setCopyConfirmed(false)
+-                      }}>
+-                      <strong>{preset.name}</strong><p>{preset.badge}</p>
+-                    </button>
+-                  ))}
+-                </div>
+-              </div>
+-
+               <div className="vw-field-grid">
+                 <div className="vw-field">
+-                  <label>自定义创作要求（选填：指定必须聊到的痛点、禁忌词或收尾方式）</label>
++                  <label>补充要求（选填）</label>
+                   <textarea
+                     style={{ minHeight: 58 }}
+                     value={creativeBrief.customInstructions}
+@@ -602,7 +481,7 @@
+                         customInstructions: e.target.value,
+                       }))
+                     }
+-                    placeholder="例如：站在十五年老师傅角度说大实话，重点拆穿假水泥砖雕和真青砖深浮雕的区别…"
++                    
+                   />
+                 </div>
+ 
+@@ -959,13 +838,7 @@
+                         .filter(Boolean).length
+                     }{' '}
+                     镜 / {(draftCopyText.match(/[\u4e00-\u9fa5a-zA-Z0-9]/g) || []).length} 字。
+-                    <span style={{ marginLeft: 8 }}>
+-                      系统建议适配风格：
+-                      <strong>
+-                        {EDITING_STYLE_PRESETS[draftRecommendedStyle]?.name || '信息流剪辑'}
+-                      </strong>
+-                      （剪辑风格在第一步选择）
+-                    </span>
++
+                   </div>
+                   <button
+                     type="button"
+@@ -1005,14 +878,6 @@
+                 </div>
+               )}
+ 
+-              <VideoStyleConfigPanel
+-                hidePresets
+-                value={styleSpec}
+-                onChange={(next) => {
+-                  setStyleSpec({ ...next, presetId: styleSpec.presetId })
+-                }}
+-                compact
+-              />
+               <div style={{ marginTop: 16 }}>
+                 <VideoAudioConfigPanel
+                   section="music"
+--- before/web/tests/int/video-tts.int.spec.ts
++++ after/web/tests/int/video-tts.int.spec.ts
+@@ -118,8 +118,8 @@
+     const creator = buttons.find((button) => /新建/.test(button.textContent || ''))
+     expect(creator).toBeDefined()
+     await act(async () => { fireEvent.click(creator!) })
+-    const step3 = screen.getByRole('button', { name: /③ 剪辑风格与背景音乐/ })
+-    fireEvent.click(screen.getByRole('button', { name: /② 生成与确认文案/ }))
++    const step3 = screen.getByRole('button', { name: /③ 背景音乐/ })
++    fireEvent.click(screen.getByRole('button', { name: /② 确认文案/ }))
+     fireEvent.change(screen.getByLabelText('口播文案（可直接修改，编导会按画面需要拆镜）'), { target: { value: '这是确认后的文案。' } })
+     fireEvent.click(screen.getByRole('button', { name: /确认这版文案，下一步/ }))
+     fireEvent.click(step3)
+@@ -143,14 +143,22 @@
+     expect(screen.queryByRole('button', { name: /直接全自动成片/ })).toBeNull()
+     expect(screen.queryByText(/目标时长（/)).toBeNull()
+     expect(screen.queryByText('文案口语调性')).toBeNull()
++    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1)
++    expect(screen.queryByText('存为常用模板')).toBeNull()
++    expect(screen.queryByText('剪辑风格')).toBeNull()
++    expect(screen.getByRole('button', { name: '信息流文案' })).toBeDefined()
++    expect(screen.getByRole('button', { name: '行业科普' })).toBeDefined()
++    expect(screen.queryByRole('button', { name: /采购避坑/ })).toBeNull()
++    expect(screen.queryByText(/拆解材料结构/)).toBeNull()
++    expect(screen.getByLabelText('视频选题 / 核心表达（必填）').getAttribute('placeholder')).toBeNull()
+     expect(screen.queryByText('前 3 秒开头钩子策略')).toBeNull()
+     expect(screen.queryByLabelText('目标受众人群')).toBeNull()
+     expect(screen.queryByText(/实拍素材池（可用镜头/)).toBeNull()
+-    fireEvent.click(screen.getByRole('button', { name: /自然实拍/ }))
++    fireEvent.click(screen.getByRole('button', { name: '产品介绍' }))
+     fireEvent.click(screen.getByRole('button', { name: /按此方向生成 Gemini 4 Hydrogen/ }))
+     const editor = await screen.findByLabelText('口播文案（可直接修改，编导会按画面需要拆镜）')
+     const copyCall = fetcher.mock.calls.find(([url]) => url.endsWith('/copy-draft'))!
+-    expect(JSON.parse(String(copyCall[1]?.body)).styleSpec.presetId).toBe('natural_real_shot')
++    expect(JSON.parse(String(copyCall[1]?.body)).styleSpec.presetId).toBe('premium_product')
+     await waitFor(() => expect((editor as HTMLTextAreaElement).value).toContain('原始第一句'))
+     fireEvent.change(editor, { target: { value: '这是我修改后的第一句。\n这是我修改后的第二句。\n这是我修改后的第三句。' } })
+     fireEvent.change(screen.getByLabelText('视频短标题（可修改）'), { target: { value: '我修改的标题' } })

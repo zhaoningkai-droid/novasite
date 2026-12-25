@@ -1,0 +1,26 @@
+--- before/scripts/transcode_avconvert.py
++++ after/scripts/transcode_avconvert.py
+@@ -72,12 +72,15 @@
+     orientation: str = "portrait",
+     landscape_mode: str = "pan_scan",
+     tenant_id: Optional[str | int] = None,
++    source_duration_sec: Optional[float] = None,
+ ) -> None:
+     out_mp4.parent.mkdir(parents=True, exist_ok=True)
+     sdr_src = ensure_sdr_master(read_only_path, is_hdr=is_hdr, tenant_id=tenant_id)
+ 
+     rate = max(0.50, min(1.25, playback_rate))
+     src_read_dur = target_out_dur_sec * rate + 0.15
++    if source_duration_sec is not None:
++        src_read_dur = min(src_read_dur, source_duration_sec)
+     pts_expr = f"setpts={1.0 / rate:.4f}*PTS," if abs(rate - 1.0) > 0.02 else ""
+ 
+     if orientation == "landscape" and landscape_mode == "pan_scan":
+@@ -102,6 +105,7 @@
+             "crop=1080:1920,fps=30,format=yuv420p"
+         )
+ 
++    vf += f",tpad=stop_mode=clone:stop_duration={target_out_dur_sec:.3f}"
+     cmd = [
+         "ffmpeg", "-y",
+         "-ss", f"{max(0.0, start_sec):.3f}",

@@ -1,3 +1,5 @@
+import { commercialEnabled } from './platform/commercial/rules'
+import { resolveCommercialDomain, resolveCommercialDomainForSlug } from './platform/commercial/domain-resolver.server'
 import { NextRequest, NextResponse } from 'next/server'
 import { classifyPlatformHost, configuredCustomerDomains, isCustomerPagePath, platformDomainsEnabled, platformDomainSettings } from './platform/platform-hosts'
 import { isSiteLocale } from './platform/site-locales'
@@ -13,7 +15,7 @@ const previewLocale = process.env.NOVASITE_TUNNEL_LOCALE || 'zh'
  * trycloudflare.com hostname check.
  */
 export function proxy(request: NextRequest) {
-  if (platformDomainsEnabled()) return hostedRequest(request)
+  if (platformDomainsEnabled()) return commercialEnabled() ? commercialHostedRequest(request) : hostedRequest(request)
   const mediaResponse = controlledMediaRouting(request)
   if (mediaResponse) return mediaResponse
 
@@ -67,9 +69,20 @@ function controlledMediaRouting(request: NextRequest, headers = request.headers,
   return response
 }
 
-function hostedRequest(request: NextRequest) {
+type DynamicBinding = Awaited<ReturnType<typeof resolveCommercialDomain>>
+async function commercialHostedRequest(request: NextRequest) {
   let entry: ReturnType<typeof classifyPlatformHost>
   try { entry = classifyPlatformHost(request.headers.get('host')) } catch { return unavailable(503) }
+  const binding = entry.kind === 'unknown' && entry.host ? await resolveCommercialDomain(entry.host) : null
+  const slug = binding?.slug || (entry.kind === 'tenant' ? entry.slug : null)
+  const primary = !binding && slug ? await resolveCommercialDomainForSlug(slug) : null
+  return hostedRequest(request, binding, primary)
+}
+
+function hostedRequest(request: NextRequest, dynamicBinding: DynamicBinding = null, commercialPrimary: string | null = null) {
+  let entry: ReturnType<typeof classifyPlatformHost>
+  try { entry = classifyPlatformHost(request.headers.get('host')) } catch { return unavailable(503) }
+  if (dynamicBinding) entry = { kind: 'tenant', host: entry.host!, slug: dynamicBinding.slug }
   const path = request.nextUrl.pathname
   const headers = new Headers(request.headers)
   headers.delete('x-novasite-site-slug')
@@ -90,6 +103,24 @@ function hostedRequest(request: NextRequest) {
   if (entry.kind === 'internal') return path === '/health' || path === '/api/platform/tls-authorization' ? next() : unavailable()
   if (entry.kind === 'unknown') return unavailable()
   if (path === '/api/platform/tls-authorization' || atPath(path, '/site-entry')) return unavailable()
+  if (entry.kind === 'showcase') {
+    if (!['GET','HEAD'].includes(request.method)) return unavailable(405)
+    if (path === '/') {
+      // Keep the public authority even when Next sees an internal proxy origin.
+      const response = redirect('/showcase')
+      response.headers.set('X-Robots-Tag','noindex, nofollow')
+      return response
+    }
+    if (atPath(path, '/showcase') || atPath(path, '/template-demo') || atPath(path, '/_next') ||
+      atPath(path, '/template-demos') || atPath(path, '/images') || atPath(path, '/fonts') ||
+      atPath(path, '/assets') || ['/favicon.ico','/favicon.svg','/logo.svg','/logo.png'].includes(path)) {
+      const response = next()
+      response.headers.set('X-Robots-Tag','noindex, nofollow')
+      return response
+    }
+    if (path === '/robots.txt') return new NextResponse('User-agent: *\nDisallow: /\n')
+    return unavailable()
+  }
   if (entry.kind === 'root') {
     if (path !== '/') return unavailable()
     return NextResponse.redirect(new URL(`https://${platformDomainSettings().admin}/login`))
@@ -110,14 +141,30 @@ function hostedRequest(request: NextRequest) {
       destination.searchParams.set('redirect', value.startsWith('/') && !value.startsWith('//') ? value : '/workspace/companies')
       return NextResponse.redirect(destination)
     }
+    if (commercialEnabled() && (path === '/showcase' || path.startsWith('/showcase/'))) {
+      return NextResponse.redirect(new URL(path + request.nextUrl.search, 'https://demo.' + platformDomainSettings().root))
+    }
     // Legacy shared /search, /posts and arbitrary /[slug] are not part of V1.
-    const allowed = ['/login', '/logout', '/workspace', '/api', '/health', '/_next', '/s', '/template-demo', '/template-preview', '/template-demos', '/images', '/fonts', '/assets']
+    const allowed = ['/activate', '/showcase', '/showcase-admin', '/login', '/logout', '/workspace', '/api', '/health', '/_next', '/s', '/template-demo', '/template-preview', '/template-demos', '/sites', '/images', '/fonts', '/assets']
     if (!allowed.some((prefix) => atPath(path, prefix)) && !['/favicon.ico', '/favicon.svg', '/logo.svg', '/logo.png', '/robots.txt'].includes(path)) return unavailable()
     const response = next()
     response.headers.set('X-Robots-Tag', 'noindex, nofollow')
     return response
   }
 
+  if (dynamicBinding?.kind === 'alias' && ['GET','HEAD'].includes(request.method)) {
+    const destination = new URL('https://' + dynamicBinding.primary_host + path)
+    destination.search = request.nextUrl.search
+    return NextResponse.redirect(destination, 308)
+  }
+  if (!dynamicBinding && entry.host.endsWith('.' + platformDomainSettings().root) && ['GET','HEAD'].includes(request.method) && path !== '/robots.txt' && path !== '/sitemap.xml') {
+    const bound = commercialPrimary
+    if (bound) {
+      const destination = new URL('https://' + bound + path)
+      destination.search = request.nextUrl.search
+      return NextResponse.redirect(destination, 308)
+    }
+  }
   const binding = configuredCustomerDomains()[entry.slug]
   if (binding?.aliases.includes(entry.host) && ['GET', 'HEAD'].includes(request.method)) {
     const destination = new URL(`https://${binding.primary}${path}`)
@@ -131,7 +178,7 @@ function hostedRequest(request: NextRequest) {
     if ((origin && origin !== `https://${entry.host}`) || !['POST', 'OPTIONS'].includes(request.method)) return unavailable(403)
     return next()
   }
-  if (readOnly && (atPath(path, '/_next/static') || path === '/_next/image' || atPath(path, '/api/media/file') || ['/template-demos', '/images', '/fonts', '/assets'].some((prefix) => atPath(path, prefix)) || ['/favicon.ico', '/favicon.svg', '/logo.svg', '/logo.png'].includes(path))) return next()
+  if (readOnly && (atPath(path, '/_next/static') || path === '/_next/image' || atPath(path, '/api/media/file') || ['/template-demos', '/sites', '/images', '/fonts', '/assets'].some((prefix) => atPath(path, prefix)) || ['/favicon.ico', '/favicon.svg', '/logo.svg', '/logo.png'].includes(path))) return next()
   if (!readOnly || /%(?:2f|5c)/i.test(path) || path.includes('\\')) return unavailable()
   if (path === '/sitemap.xml') return rewrite(`/s/${entry.slug}/sitemap.xml`)
   if (path === '/robots.txt') return rewrite(`/s/${entry.slug}/robots.txt`)
@@ -150,10 +197,10 @@ function hostedRequest(request: NextRequest) {
   const segments = path.split('/')
   if (isSiteLocale(segments[1])) {
     const rest = segments.slice(2).join('/')
-    if (!isCustomerPagePath(rest ? `/${rest}` : '')) return unavailable()
+    if (!isCustomerPagePath(rest ? `/${rest}` : '') && !(entry.slug === 'sinotile-sourcing' && /^(materials|solutions|specs|guides)(?:\/[a-zA-Z0-9._~-]+)?\/?$/.test(rest))) return unavailable()
     return rewrite(`/s/${entry.slug}${path}`)
   }
-  if (!isCustomerPagePath(path)) return unavailable()
+  if (!isCustomerPagePath(path) && !(entry.slug === 'sinotile-sourcing' && /^\/(materials|solutions|specs|guides)(?:\/[a-zA-Z0-9._~-]+)?\/?$/.test(path))) return unavailable()
   // Default language is resolved by a server route, not a DB fetch in Proxy.
   return rewrite(`/site-entry/${entry.slug}${path === '/' ? '' : path}`)
 }

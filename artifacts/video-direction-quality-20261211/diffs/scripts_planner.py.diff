@@ -1,0 +1,114 @@
+--- before/scripts/planner.py
++++ after/scripts/planner.py
+@@ -87,39 +87,33 @@
+     if not usable:
+         return []
+ 
+-    topic_clean = topic.lower()
+-    # 动态提取所有分类名与主题词重合度
+-    boost_cats = set()
+-    keyword_map = {
+-        "漏窗花窗": ["花窗", "漏窗", "镂空", "透景", "白墙", "框景"],
+-        "山水壁画": ["影壁", "照壁", "山水", "壁画", "主画", "迎门墙", "玄关"],
+-        "人物故事壁画": ["人物", "故事", "典故", "文化墙", "祠堂"],
+-        "花鸟壁画": ["花鸟", "荷花", "梅兰竹菊", "吉祥", "庭院", "挂件"],
+-        "龙凤瑞兽": ["龙", "凤", "麒麟", "瑞兽", "门楼", "气场", "镇宅"],
+-        "文字牌匾": ["牌匾", "门头", "题字", "匾额", "家风"],
+-        "装饰构件": ["边框", "角花", "线条", "收边", "线脚", "构件", "尺寸", "搭配"],
+-        "青瓦屋面": ["青瓦", "瓦", "屋面", "压顶", "滴水", "檐"],
+-        "工厂生产": ["工厂", "源头", "车间", "生产", "实力", "工艺"],
+-        "综合展厅": ["展厅", "现货", "一站式", "款式", "选型", "采购"],
+-    }
+-    for cat_name, kws in keyword_map.items():
+-        if cat_name.lower() in topic_clean or any(k in topic_clean for k in kws):
+-            boost_cats.add(cat_name)
+-
+-    def rank_key(item: Dict[str, Any]):
+-        cat = item.get("category_dir", "")
+-        motif = (item.get("tags") or {}).get("motif_summary", "")
+-        ptype = item.get("product_type", "")
+-        cat_bonus = 3.5 if cat in boost_cats else 0.0
+-        # 文本直接命中加分
+-        text_hit = sum(1.2 for tok in re.findall(r"[\u4e00-\u9fa5]{2,4}", topic) if tok in motif or tok in ptype)
+-        portrait_bonus = 1.0 if (item.get("metadata") or {}).get("orientation") == "portrait" else 0.0
+-        dur_bonus = min(2.0, float(item.get("clean_duration_sec", 0.0)) / 5.0)
+-        rel_p = str(item.get("rel_path") or "")
+-        net_bonus = 1.2 if any(k in rel_p for k in ("net_dy_", "net_bili_", "net_web_", "网络实景", "施工实拍")) else 0.0
+-        return cat_bonus + min(3.6, text_hit) + float(item.get("quality_score", 5)) + portrait_bonus + dur_bonus + net_bonus
+-
+-    ranked = sorted(usable, key=rank_key, reverse=True)[:max_candidates]
++    # Cross-industry retrieval: use the approved narration as well as the topic.
++    terms = set(re.findall(r"[a-z0-9]{2,}", topic.lower()))
++    for phrase in re.findall(r"[\u4e00-\u9fff]+", topic):
++        terms.update(phrase[i:i+2] for i in range(len(phrase)-1))
++    def tokens_for(item):
++        tags = item.get("tags") or {}
++        return " ".join(str(x or "") for x in (
++            item.get("category_dir"), item.get("product_type"), tags.get("motif_summary"),
++            tags.get("visual_highlights"), tags.get("carving_craft_type"))).lower()
++    frequency = {term: sum(term in tokens_for(a) for a in usable) for term in terms}
++    def rank_key(item):
++        text = tokens_for(item)
++        relevance = sum(1 / max(1, frequency[t]) ** 0.5 for t in terms if t in text)
++        quality = float(item.get("quality_score") or 5)
++        return relevance * 4 + quality + min(1, float(item.get("clean_duration_sec") or 0) / 8)
++    # Greedy coverage keeps complementary subjects from being squeezed out by one category.
++    remaining, ranked, covered, categories = list(usable), [], set(), {}
++    while remaining and len(ranked) < max_candidates:
++        def diversity_score(item):
++            text = tokens_for(item)
++            novel = sum(1 / max(1, frequency[t]) ** 0.5 for t in terms - covered if t in text)
++            return rank_key(item) + novel * 3 - categories.get(item.get("category_dir", ""), 0) * 0.6
++        chosen = max(remaining, key=diversity_score)
++        ranked.append(chosen); remaining.remove(chosen)
++        covered.update(t for t in terms if t in tokens_for(chosen))
++        category = chosen.get("category_dir", "")
++        categories[category] = categories.get(category, 0) + 1
+     compact: List[Dict[str, Any]] = []
+     for a in ranked:
+         meta = a.get("metadata") or {}
+@@ -304,6 +298,9 @@
+       "narrationText": "自然有信息量的本镜口播台词",
+       "highlightKeywords": ["原文核心词1", "原文核心词2"],
+       "selectedAssetId": "若为 real_video 必填候选库 asset_id，否则填 null",
++      "selectedStartSec": 1.2,
++      "selectedEndSec": 7.2,
++      "selectionReason": "该段实际画面与口播的对应关系",
+       "preferredDurationSec": 6.0,
+       "aiImageSpec": {{
+         "role": "architectural_context | courtyard_scene | before_plain_wall",
+@@ -446,14 +443,24 @@
+ 
+             used_assets.add(aid)
+             c_start, c_end = chosen["clean_window_sec"]
+-            avail = max(1.5, float(c_end) - float(c_start))
++            import math
++            start = s.get("selectedStartSec", c_start)
++            end = s.get("selectedEndSec", c_end)
++            if (isinstance(start, bool) or isinstance(end, bool)
++                or not isinstance(start, (int, float)) or not isinstance(end, (int, float))
++                or not math.isfinite(start) or not math.isfinite(end)
++                or not float(c_start) <= start < end <= float(c_end)):
++                raise ValueError("实拍选段超出素材可用区间。")
++            avail = float(end) - float(start)
+             needed = est_dur + 0.6
+             rate = 1.0 if avail >= needed else round(max(0.62, avail / needed), 2)
+ 
+             shot_entry["realAsset"] = {
+                 "assetId": aid,
+                 "readOnlyPath": chosen["read_only_path"],
+-                "trimStartSec": float(c_start),
++                "trimStartSec": float(start),
++                "selectedEndSec": float(end),
++                "selectionReason": str(s.get("selectionReason") or ""),
+                 "trimDurationSec": round(min(avail, needed), 2),
+                 "playbackRate": rate,
+                 "isHdr": bool((chosen.get("metadata") or {}).get("is_hdr", True)),
+@@ -601,6 +608,7 @@
+                 "subTag": cover_obj.get("subTag", short_title),
+             },
+         },
++        "speechDirection": plan_obj.get("speechDirection") or {},
+         "audioSpec": default_audio,
+         "shots": shots_out,
+     }

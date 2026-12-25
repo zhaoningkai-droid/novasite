@@ -1,3 +1,4 @@
+import { sectionMetadata } from '@/platform/commercial/section-seo'
 import { renderSelectedTemplate } from '@/platform/new-templates/selected'
 import configPromise from '@payload-config'
 import type { Metadata } from 'next'
@@ -19,7 +20,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params
-  return isSiteLocale(lang) ? { title: copy[lang].cases } : {}
+  return sectionMetadata((await params).site, lang, '/cases', 'cases')
 }
 
 export default async function CasesPage({ params, searchParams }: Props) {
@@ -47,11 +48,13 @@ export default async function CasesPage({ params, searchParams }: Props) {
         ...(rawIndustry ? [{ industry: { equals: rawIndustry } }] : []),
       ],
     }
+    const pageSize = 6
     const count = await payload.find({
       collection: 'cases',
       locale: lang,
       depth: 0,
-      limit: 1,
+      limit: pageSize,
+      select: { id: true } as never,
       overrideAccess: true,
       where,
     })
@@ -62,9 +65,9 @@ export default async function CasesPage({ params, searchParams }: Props) {
           collection: 'cases',
           locale: lang,
           depth: 1,
-          limit: 6,
+          limit: pageSize,
           page,
-          sort: 'sortOrder,-publishedAt',
+          sort: ['sortOrder', '-publishedAt', 'id'],
           overrideAccess: true,
           where,
         })

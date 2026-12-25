@@ -9,8 +9,11 @@ type Props = {
   companies: WorkspaceCompany[]
   currentCompany: WorkspaceCompany
   canEditContent: boolean
+  canViewSocial: boolean
   canManageSite: boolean
   canManageInquiries?: boolean
+  customerMode?: boolean
+  customerBrand?: { name: string; logoURL?: string }
 }
 
 export function WorkspaceShell(props: Props) {

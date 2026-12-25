@@ -1,3 +1,4 @@
+import { contentDeleters } from '@/access/roles'
 import type { CollectionConfig } from 'payload'
 
 import { contentEditors, siteAdmins } from '../access/roles'
@@ -7,7 +8,7 @@ import { localeOptions } from '../platform/site-locales'
 export const SiteNavigation: CollectionConfig = {
   slug: 'site-navigation',
   labels: { singular: '网站导航', plural: '网站导航' },
-  access: { create: contentEditors, delete: siteAdmins, read: contentEditors, update: contentEditors },
+  access: { create: contentEditors, delete: contentDeleters, read: contentEditors, update: contentEditors },
   admin: { group: '建站与发布', useAsTitle: 'title', defaultColumns: ['title', 'localeCode', 'updatedAt'] },
   hooks: { beforeChange: [prepareNavigationItems] },
   fields: [

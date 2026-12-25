@@ -4,8 +4,10 @@ import { Languages, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useWorkspaceUnsaved } from '../WorkspaceEditor/useWorkspaceUnsaved'
 import { useWorkspacePermissions } from '../WorkspaceShell/WorkspacePermissions'
+import { TranslationReviewAction } from '../WorkspaceTranslations/TranslationReviewAction'
 import { useContentTranslation } from '../WorkspaceTranslations/useContentTranslation'
 import { translationViewLabel } from '@/platform/product-translation/job-view'
+import { safeNavigationHref } from '@/platform/workspace-settings-validation'
 import { isDefaultNavigation, type NavigationItem, type NavigationValue } from '@/platform/navigation-model'
 import './navigation-editor.scss'
 
@@ -19,7 +21,7 @@ const newID = () => `nav-${crypto.randomUUID()}`
 type PreviousNavigation = Omit<NavigationValue, 'items'> & { items: Array<Omit<NavigationItem, 'sortOrder'> & { sortOrder?: number }> }
 
 export function NavigationEditor({ companySlug, initial }: { companySlug: string; companyID?: number; initial: NavigationValue | PreviousNavigation[] }) {
-  const { canManageSite } = useWorkspacePermissions()
+  const { canEditSiteContent: canManageSite, customerMode } = useWorkspacePermissions()
   const [starting] = useState<NavigationValue>(() => {
     if (!Array.isArray(initial)) return initial
     const chinese = initial.find((item) => item.localeCode === 'zh') || { localeCode: 'zh', footerIntro: '', items: [], quickLinks: [] }
@@ -41,7 +43,7 @@ export function NavigationEditor({ companySlug, initial }: { companySlug: string
   const dirty = editable(value) !== editable(saved)
   useWorkspaceUnsaved(dirty, saving)
   const ids = saved.items.map((item) => Number(item.translationKey)).filter((id) => Number.isSafeInteger(id) && id > 0)
-  const translation = useContentTranslation(companySlug, 'navigation-items', ids, editable(saved))
+  const translation = useContentTranslation(companySlug, 'navigation-items', customerMode ? [] : ids, editable(saved))
   const eligible = ids.filter((id) => !translation.locked(id) && translation.views[id]?.canTranslate)
   const current = value.items.find((item) => item.id === editing)
 
@@ -54,6 +56,11 @@ export function NavigationEditor({ companySlug, initial }: { companySlug: string
     const submitted = latest.current
     if (submitted.items.some((item) => !item.label.trim()) || submitted.quickLinks.some((item) => !item.label.trim())
       || submitted.items.some((item) => item.children.some((child) => !child.label.trim()))) { setError('栏目名称不能为空，请补充名称。'); return }
+    const links = [...submitted.items, ...submitted.quickLinks, ...submitted.items.flatMap(item => item.children)]
+    if (links.some(item => item.href.trim() && !safeNavigationHref(item.href))) {
+      setError('链接地址无效，请使用站内路径或 HTTP、HTTPS 地址。')
+      return
+    }
     inFlight.current = true; setSaving(true); setError('')
     try {
       const response = await fetch(`/api/workspace/${companySlug}/navigation`, { method: 'PATCH',
@@ -93,27 +100,30 @@ export function NavigationEditor({ companySlug, initial }: { companySlug: string
     <div className="nav-editor__panel">
       <div className="nav-editor__toolbar">
         <span role="status">{saving ? '保存中…' : dirty ? '待保存' : ''}</span>
-        <button className="nav-editor__primary" disabled={!canManageSite || dirty || saving || !translation.ready || translation.submitting || !selected.some((id) => eligible.includes(id))}
-          onClick={() => { void translation.translate(selected); setSelected([]) }} type="button"><Languages size={19} />翻译</button>
+        {!customerMode && <button className="nav-editor__primary" disabled={!canManageSite || dirty || saving || !translation.ready || translation.submitting || !selected.some((id) => eligible.includes(id))}
+          onClick={() => { void translation.translate(selected).then((confirmed) => {
+            if (confirmed) setSelected((current) => current.filter((id) => !selected.includes(id)))
+          }) }} type="button"><Languages size={19} />{translation.submitting ? '提交中…' : '翻译'}</button>}
         <button className="nav-editor__primary" disabled={!canManageSite || saving} onClick={() => { setNewItem({ label: '', href: '', sortOrder: 0 }); setAdding(true) }} type="button"><Plus size={19} />添加</button>
       </div>
       {(error || translation.error) && <p className="nav-editor__error" role="alert">{error || translation.error}
         {error && <button onClick={() => { setError(''); void persist() }} type="button">重新保存</button>}</p>}
+      {translation.notice && <p role="status">{translation.notice}</p>}
       <div className="nav-editor__table-wrap"><table><thead><tr>
-        <th><input type="checkbox" aria-label="选择可翻译的全部栏目" checked={eligible.length > 0 && eligible.every((id) => selected.includes(id))}
-          disabled={!canManageSite || !eligible.length || dirty || saving} onChange={(event) => setSelected(event.target.checked ? eligible : [])} /></th>
-        <th scope="col">排序</th><th scope="col">目录名称</th><th scope="col">类型</th><th scope="col">更新时间</th><th scope="col">翻译状态</th><th scope="col">操作</th>
+        {!customerMode && <th><input type="checkbox" aria-label="选择可翻译的全部栏目" checked={eligible.length > 0 && eligible.every((id) => selected.includes(id))}
+          disabled={!canManageSite || !eligible.length || dirty || saving} onChange={(event) => setSelected(event.target.checked ? eligible : [])} /></th>}
+        <th scope="col">排序</th><th scope="col">目录名称</th><th scope="col">类型</th><th scope="col">更新时间</th>{!customerMode && <th scope="col">翻译状态</th>}<th scope="col">操作</th>
       </tr></thead><tbody>{value.items.map((item) => {
         const key = Number(item.translationKey)
         const locked = translation.locked(key)
-        return <tr key={item.id}><td><input type="checkbox" aria-label={`选择${item.label}`} checked={selected.includes(key)}
-          disabled={!canManageSite || !eligible.includes(key) || dirty || saving} onChange={(event) => setSelected((old) => event.target.checked ? [...old, key] : old.filter((id) => id !== key))} /></td>
+        return <tr key={item.id}>{!customerMode && <td><input type="checkbox" aria-label={`选择${item.label}`} checked={selected.includes(key)}
+          disabled={!canManageSite || !eligible.includes(key) || dirty || saving} onChange={(event) => setSelected((old) => event.target.checked ? [...old, key] : old.filter((id) => id !== key))} /></td>}
           <td><input className="nav-editor__inline nav-editor__order" type="number" aria-label={`${item.label}网站排序`} title="数字越大，网站导航越靠前；后台列表位置不变。" value={item.sortOrder}
             disabled={!canManageSite || locked} onChange={(event) => updateItem(item.id, { sortOrder: Number(event.target.value) || 0 })} /></td>
           <td><input className="nav-editor__inline nav-editor__name" aria-label={`${item.label}中文名称`} maxLength={80} required value={item.label}
             disabled={!canManageSite || locked} onChange={(event) => updateItem(item.id, { label: event.target.value })} /></td>
           <td>默认</td><td className="nav-editor__time">{time(item.modifiedAt || saved.updatedAt)}</td>
-          <td><span className="nav-editor__status" data-state={locked ? 'running' : translation.views[key]?.status || 'pending'}><i aria-hidden="true" />{translationViewLabel(translation.views[key])}</span></td>
+          {!customerMode && <td><span className="nav-editor__status" data-state={locked ? 'running' : translation.views[key]?.status || 'pending'}><i aria-hidden="true" />{translationViewLabel(translation.views[key])}</span><TranslationReviewAction companySlug={companySlug} resource={'navigation-items'} documentID={key} review={translation.views[key]?.review} disabled={dirty || saving || locked} onQueued={translation.markReviewed} /></td>}
           <td><div className="nav-editor__actions"><button type="button" disabled={!canManageSite || locked} onClick={() => setEditing(item.id || null)}>编辑</button>
             <button type="button" disabled={!canManageSite || locked || isDefaultNavigation(item.href)} onClick={() => remove(item)}>删除</button></div></td>
         </tr>

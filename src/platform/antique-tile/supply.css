@@ -1,0 +1,800 @@
+@import './zh.css';
+.site-shell.sts-supply,
+.sts-supply .sts {
+  --ink: #17191c;
+  --muted: #565858;
+  --accent: #a23d13;
+  --line: #dedcd4;
+  --ed-green: #163e35;
+  --gutter: max(5%, calc((100% - 1216px) / 2));
+  font-family: Inter, Arial, sans-serif;
+  color: var(--ink);
+}
+.sts-supply .sts-site-header {
+  position: sticky;
+  top: 0;
+  background: #faf9f5fa;
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+  z-index: 90;
+}
+.sts-supply .sts-site-header .ed-header__inner {
+  display: flex;
+  max-width: 1280px;
+  padding: 0 32px;
+  gap: 14px;
+  height: 72px;
+  margin: auto;
+  align-items: center;
+  justify-content: space-between;
+}
+.sts-supply .su-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.sts-supply .su-brand small {
+  display: block;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-top: 4px;
+  opacity: 0.76;
+}
+.sts-supply .ed-nav {
+  gap: 0;
+  flex: none;
+}
+.sts-supply .sts-site-header .ed-nav > a,
+.sts-supply .sts-site-header .ed-nav-group > button {
+  display: flex;
+  gap: 4px;
+  padding: 0 clamp(6px, 0.66vw, 11px);
+  font: 600 13px Arial;
+  color: #222;
+  background: none;
+  border: none;
+  height: 72px;
+  align-items: center;
+}
+.sts-supply .sts-site-header .ed-nav :is(a, button):hover,
+.sts-supply .sts-site-header .ed-nav .is-current,
+.sts-supply .ed-mega-menu__intro .sts-all-link {
+  color: #ae4015;
+}
+.sts-supply .ed-mega-menu {
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+.sts-supply .ed-mega-menu__items a:hover {
+  background: #f5f2ea;
+}
+.sts-supply :is(.ed-header__inner, .su-footer, .sts-index__intro) > .sts-button,
+.sts-supply .su-chat,
+.sts-supply .su-intro aside .sts-button,
+.sts-supply .su-reading .sts-button,
+.sts-supply .sts-about .sts-actions a:first-child {
+  background: #f16b34;
+  color: #151617 !important;
+  border: 0;
+  font: 700 14px Arial;
+  min-height: 44px;
+  border-radius: 4px;
+  cursor: pointer;
+  gap: 7px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sts-supply .sts-button:hover,
+.sts-supply .su-chat:hover {
+  filter: brightness(1.09);
+}
+.sts-supply .ed-header__inner > .sts-button b {
+  display: none;
+}
+.sts-supply .sts-float-whatsapp {
+  display: grid;
+  place-items: center;
+  background: #118745;
+  padding: 0;
+  width: 52px;
+  height: 52px;
+  min-height: 0;
+  box-shadow: 0 4px 14px #0002;
+}
+.sts-supply .su-footer {
+  padding: 60px var(--gutter) 24px;
+  background: #17191c;
+  color: #eee;
+  border-top: 1px solid #ffffff21;
+}
+.sts-supply .su-footer > div {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 6vw;
+}
+.sts-supply .su-footer section {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
+}
+.sts-supply .su-footer h2,
+.sts-supply .su-footer small {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin: 0 0 10px;
+  color: #ccc;
+}
+.sts-supply .su-footer h2:not(:first-child) {
+  margin-top: 20px;
+}
+.sts-supply .su-footer p,
+.sts-supply .su-footer section > a:not(.su-brand) {
+  color: #c9c9c7;
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.sts-supply .su-footer section > a:hover,
+.sts-supply .su-footer small {
+  color: #ff9564;
+}
+.sts-supply .su-footer > p {
+  border-top: 1px solid #ffffff24;
+  padding-top: 22px;
+  margin: 44px 0 0;
+  font-size: 12px;
+}
+.sts-supply .su-footer section > .sts-button,
+.sts-supply .su-chat {
+  width: 100%;
+}
+.sts-supply .su-footer section > .sts-button,
+.sts-supply .sts #request-quote button {
+  background: transparent;
+  border: 1px solid #ffffff70;
+  color: white !important;
+  border-radius: 4px;
+}
+.sts-supply .sts #request-quote {
+  background: #17191c;
+  padding: 76px var(--gutter);
+  gap: 6vw;
+  align-items: center;
+}
+.sts-supply .sts #request-quote h2 {
+  color: white;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+.sts-supply .sts #request-quote :is(.sts-kicker, a) {
+  color: #ff9465;
+}
+.sts-supply .sts #request-quote form {
+  background: #24262a;
+  border: 1px solid #ffffff24;
+  color: white;
+  border-radius: 6px;
+}
+.sts-supply .sts #request-quote form [role='status'] {
+  color: #fff;
+}
+.sts-supply .sts-rfq summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+.sts-supply .sts-rfq details[open] > * {
+  margin-bottom: 10px;
+}
+.sts-supply .sts-rfq :is(textarea, input) {
+  border-radius: 4px;
+  font: 400 16px Arial;
+  box-sizing: border-box;
+}
+.sts-supply .sts-dialog {
+  color: #17191c;
+  font: 400 15px Arial;
+  letter-spacing: normal;
+  white-space: normal;
+}
+.sts-supply .sts-dialog header h2 {
+  font: 700 24px Arial;
+  color: #17191c;
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.sts-supply .sts-dialog header + p {
+  color: #565858;
+  font-size: 14px;
+  margin: 10px 0 18px;
+}
+.sts-supply .sts-dialog .sts-rfq button {
+  background: #f16b34;
+  color: #17191c;
+  border-radius: 4px;
+}
+.sts-supply .sts-dialog .sts-rfq [role='status'] {
+  color: #163e35;
+  margin: 0;
+}
+.sts-supply :is(.sts-index, .sts-about, .su-guides, .su-reading) {
+  background: #fcfbf7;
+}
+.sts-supply :is(.sts-index, .sts-about, .su-guides, .su-reading) > .sts-section,
+.sts-supply .sts-index__intro {
+  max-width: none;
+  padding: clamp(42px, 6vw, 92px) var(--gutter);
+}
+.sts-supply .sts-index__intro {
+  background: #f4f2eb;
+}
+.sts-supply .sts-index__intro h1 {
+  font-size: clamp(40px, 4.3vw, 64px);
+  font-weight: 800;
+  letter-spacing: -0.056em;
+  line-height: 1.02;
+}
+.sts-supply .su-intro {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 6vw;
+  align-items: center;
+}
+.sts-supply .su-intro aside {
+  padding: 32px;
+  background: #fffefa;
+  border: 1px solid var(--line);
+}
+.sts-supply .su-intro aside p {
+  font-size: 16px;
+}
+.sts-supply .su-intro aside .sts-button {
+  width: 100%;
+  background: #17191c;
+  color: white !important;
+}
+.sts-supply .sts-about .sts-index__intro {
+  background:
+    linear-gradient(90deg, #101214fa, #101214a8 55%, #10121435),
+    url('/sites/sinotile/solutions/chinese-garden.webp') center/cover;
+  color: white;
+}
+.sts-supply .sts-about .sts-index__intro p {
+  color: #eee;
+}
+.sts-supply .sts-about .sts-index__intro span {
+  color: #ff9564;
+}
+.sts-supply :is(.sts-about, .su-guides) .sts-card-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+}
+.sts-supply :is(.sts-about, .su-guides) .sts-card {
+  background: #fcfbf7;
+  border-color: var(--line);
+  color: #17191c;
+}
+.sts-supply .su-guides .sts-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.8;
+  object-fit: cover;
+}
+.sts-supply .su-guides .sts-card:hover {
+  background: #f4f2eb;
+}
+.sts-supply .sts-about .sts-section--soft {
+  background: #163e35;
+  color: white;
+}
+.sts-supply .sts-about .sts-section--soft .sts-kicker {
+  color: #fff;
+}
+.sts-supply .su-reading .sts-breadcrumb {
+  padding: 22px var(--gutter);
+  background: #17191c;
+  color: #ccc;
+}
+.sts-supply .su-reading .sts-breadcrumb a {
+  color: white;
+}
+.sts-supply .su-reading .sts-quick {
+  padding-block: 36px;
+}
+.sts-supply .su-reading thead th {
+  background: #163e35;
+  color: white;
+}
+.sts-supply .su-columns {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  gap: 5vw;
+  padding: 40px var(--gutter);
+  align-items: start;
+}
+.sts-supply .su-columns aside {
+  position: sticky;
+  top: 100px;
+  display: grid;
+  gap: 16px;
+  line-height: 1.5;
+  padding: 22px;
+  background: #f4f2eb;
+}
+.sts-supply .su-columns aside a {
+  color: #333;
+  font-size: 14px;
+}
+.sts-supply .su-columns aside a:hover {
+  color: #a23d13;
+}
+.sts-supply .su-columns article {
+  padding: 0;
+  font-size: 17px;
+  line-height: 1.65;
+}
+.sts-supply .su-columns section {
+  scroll-margin-top: 100px;
+}
+.sts-supply .ed-contact-page,
+.sts-supply .ed-faq-page {
+  background: #f5f2ea;
+  --ed-green: #163e35;
+}
+.sts-supply .ed-contact-card,
+.sts-supply .ed-faq-page__item {
+  border-radius: 3px;
+}
+@media (max-width: 1100px) {
+  .sts-supply .sts-site-header .ed-nav {
+    display: none;
+  }
+  .sts-supply .sts-site-header .ed-mobile-menu {
+    display: block;
+    order: -1;
+    margin: 0;
+  }
+  .sts-supply .ed-mobile-menu > summary {
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    width: 34px;
+    height: 40px;
+    list-style: none;
+  }
+  .sts-supply .ed-mobile-menu__panel {
+    position: absolute;
+    inset: 100% 0 auto;
+    width: 100%;
+    background: #fffefa;
+    max-height: calc(100dvh - 74px);
+    overflow: auto;
+    padding: 18px;
+    box-sizing: border-box;
+  }
+  .sts-supply .ed-mobile-menu__panel > a,
+  .sts-supply .ed-mobile-menu__panel summary {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px;
+    color: #17191c;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .sts-supply .ed-header__inner .su-brand {
+    margin-right: auto;
+  }
+  .sts-supply .su-columns {
+    display: block;
+  }
+  .sts-supply .su-columns aside {
+    position: static;
+    margin-bottom: 32px;
+  }
+}
+@media (max-width: 760px) {
+  .sts-supply .sts-site-header .ed-header__inner {
+    padding: 0 14px;
+    gap: 8px;
+  }
+  .sts-supply .su-brand {
+    font-size: 16px;
+    gap: 7px;
+  }
+  .sts-supply .su-brand small {
+    font-size: 7px;
+  }
+  .sts-supply .ed-header__inner > .sts-button {
+    padding: 0 10px;
+    min-height: 40px;
+  }
+  .sts-supply .ed-header__inner > .sts-button span {
+    display: none;
+  }
+  .sts-supply .ed-header__inner > .sts-button b {
+    display: inline;
+  }
+  .sts-supply .su-footer > div,
+  .sts-supply .su-intro,
+  .sts-supply :is(.sts-about, .su-guides) .sts-card-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .sts-supply .sts #request-quote {
+    padding-block: 48px;
+  }
+  .sts-supply .sts #request-quote form {
+    padding: 16px;
+  }
+  .sts-supply .sts-float-whatsapp {
+    width: 44px;
+    height: 44px;
+  }
+}
+.sts-supply .sts-site-header .ed-header__inner > .sts-button {
+  flex: none;
+  white-space: nowrap;
+}
+.sts-supply .sts-site-header .ed-nav {
+  gap: 0;
+  justify-content: center;
+  min-width: 0;
+}
+.sts-supply .sts-site-header .ed-nav-group {
+  margin: 0;
+}
+.sts-supply .su-footer .su-brand svg {
+  color: #141617;
+  background: #141617;
+}
+.sts-supply .ed-contact-page .ed-contact-page__backdrop {
+  background: #17191c;
+  padding-inline: var(--gutter);
+}
+.sts-supply .ed-contact-page .ed-contact-info {
+  background: #163e35;
+  color: #fff;
+}
+.sts-supply .ed-contact-page .ed-contact-info :is(h1, dt, dd, p, a:not(.ed-contact-whatsapp)) {
+  color: #fff;
+}
+.sts-supply .ed-contact-page .ed-contact-info .ed-eyebrow {
+  color: #ff9b6e;
+}
+.sts-supply .ed-contact-page .ed-contact-info dl > div {
+  border-color: #ffffff36;
+}
+.sts-supply .ed-contact-page .ed-contact-info h1,
+.sts-supply .ed-faq-page .ed-faq-page__intro h1 {
+  font:
+    800 clamp(36px, 4vw, 58px)/1.04 Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+.sts-supply .ed-faq-page .ed-faq-page__intro {
+  padding-block: 64px 40px;
+}
+.sts-supply .ed-faq-page .ed-faq-page__item summary {
+  color: #17191c;
+  font-size: clamp(15px, 1.3vw, 18px);
+}
+.sts-supply .ed-faq-page .ed-faq-page__item[open] summary {
+  color: #9b3914;
+}
+.sts-supply .ed-contact-page .ed-contact-form-wrap {
+  background: #faf9f5;
+}
+.sts-supply .ed-contact-page .ed-contact-form-wrap > h2 {
+  color: #17191c;
+  font:
+    800 30px/1.1 Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.sts-supply .ed-contact-page .ed-contact-form label > span {
+  font-size: 13px;
+  color: #353735;
+}
+.sts-supply .ed-contact-page .ed-contact-form :is(input, textarea) {
+  font-size: 16px;
+  border-color: #dcdad3;
+}
+.sts-supply .ed-contact-page .ed-contact-form > button {
+  background: #f16b34;
+  border: 0;
+  color: #17191c;
+  font-weight: 750;
+  border-radius: 4px;
+}
+.sts-supply .ed-contact-page .ed-contact-form > button:hover {
+  background: #ff8855;
+}
+.sts-supply .sts-dialog .su-help {
+  color: #555;
+  font: 400 13px/1.5 Arial;
+  margin: 0;
+}
+.sts-supply .sts-dialog .su-help a {
+  color: #943606;
+  text-decoration: underline;
+}
+@media (min-width: 1101px) and (max-width: 1250px) {
+  .sts-supply .sts-site-header .ed-header__inner {
+    padding-inline: 16px;
+    gap: 6px;
+  }
+  .sts-supply .sts-site-header .ed-nav > a,
+  .sts-supply .sts-site-header .ed-nav-group > button {
+    padding-inline: 5px;
+  }
+}
+.sts-supply .ed-contact-page .ed-contact-info dd a.ed-contact-whatsapp,
+.sts-supply .ed-contact-page .ed-contact-info dd a.ed-contact-whatsapp * {
+  background: #e9f6ef;
+  color: #133e34 !important;
+}
+.sts-supply .ed-contact-page .ed-contact-form > button {
+  color: #17191c !important;
+}
+.sts-supply .sts-site-header .ed-nav > a,
+.sts-supply .sts-site-header .ed-nav-group > button {
+  min-width: 0;
+}
+
+/* Keep contact actions clear of long product lists and the inquiry form. */
+.sts-supply .su-footer {
+  padding-block: 36px 16px;
+}
+.sts-supply .su-footer > div {
+  grid-template-columns: 1.15fr 1.1fr 0.8fr 1fr;
+  gap: 3vw;
+}
+.sts-supply .su-footer section {
+  min-width: 0;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.sts-supply .su-footer .su-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  column-gap: 14px;
+}
+.sts-supply .su-links h2 {
+  grid-column: 1/-1;
+}
+.sts-supply .su-footer section > details a {
+  display: block;
+  color: #c9c9c7;
+  font-size: 14px;
+  margin-top: 8px;
+  text-decoration: none;
+}
+.sts-supply .su-footer section > details > summary,
+.sts-supply .su-footer section > details a:hover {
+  color: #ff9564;
+  cursor: pointer;
+  font-size: 14px;
+}
+.sts-supply .su-footer > p {
+  margin-top: 24px;
+  padding-top: 15px;
+}
+.sts-supply .su-footer section > :is(.su-chat, .sts-button) {
+  min-height: 42px;
+  padding: 8px 10px;
+}
+.sts-supply .sts #request-quote {
+  padding-block: clamp(32px, 3.4vw, 52px);
+  scroll-margin-top: 86px;
+}
+@media (max-width: 1150px) {
+  .sts-supply .su-footer > div {
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+  }
+}
+@media (max-width: 650px) {
+  .sts-supply .su-footer > div {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .sts-supply .su-footer {
+    padding-block: 26px 14px;
+  }
+  .sts-supply .su-footer h2 {
+    margin-bottom: 4px;
+  }
+  .sts-supply .su-footer section {
+    gap: 6px;
+  }
+  .sts-supply .su-footer .su-links {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .sts-supply .su-footer section > a:not(.su-brand) {
+    line-height: 1.7;
+  }
+}
+@media (max-width: 650px) {
+  .sts-supply .su-footer {
+    padding-right: 38px;
+  }
+  .sts-supply .su-footer section:first-child small {
+    display: none;
+  }
+  .sts-supply .su-footer section:first-child p {
+    margin: 4px 0;
+  }
+  .sts-supply .su-footer .su-links {
+    column-gap: 6px;
+  }
+}
+
+/* Shared interior typography and navigation rhythm */
+.sts-supply .sts .sts-index__intro h1,
+.sts-supply .sts.sts-detail .stp-hero-copy h1,
+.sts-supply .ed-contact-page .ed-contact-info h1,
+.sts-supply .ed-faq-page .ed-faq-page__intro h1 {
+  font:
+    400 clamp(34px, 4.1vw, 62px)/1.08 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.034em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.sts-supply .sts-index .su-intro,
+.sts-supply .su-guides .sts-index__intro {
+  --scene: url('/sites/sinotile/products/courtyard-roof.webp');
+  padding-block: clamp(36px, 4.3vw, 68px);
+  background:
+    linear-gradient(95deg, #101920fa, #101920bb 52%, #10192066),
+    var(--scene) center/cover;
+  color: white;
+}
+.sts-supply .sts-index .su-intro[data-family='materials'] {
+  --scene: url('/sites/sinotile/products/traditional-chinese-grey-bricks.webp');
+}
+.sts-supply .sts-index .su-intro[data-family='solutions'] {
+  --scene: url('/sites/sinotile/solutions/chinese-garden.webp');
+}
+.sts-supply .sts-index .su-intro[data-family='specs'] {
+  --scene: url('/sites/sinotile/products/pan-lap.webp');
+}
+.sts-supply .su-guides .sts-index__intro {
+  --scene: url('/sites/sinotile/solutions/temple-roof.webp');
+}
+.sts-supply .sts-index .su-intro > div p,
+.sts-supply .su-guides .sts-index__intro p {
+  color: #edf1f3;
+  max-width: 62ch;
+  margin-bottom: 0;
+}
+.sts-supply .su-intro > div .sts-kicker,
+.sts-supply .su-guides .sts-index__intro .sts-kicker {
+  color: #ffba90;
+}
+.sts-supply .su-intro aside {
+  border-radius: 12px;
+  padding: 24px;
+  color: #17191c;
+  max-width: 410px;
+  justify-self: end;
+}
+.sts-supply .su-intro aside .sts-button {
+  background: #ff8049;
+  color: #17191c !important;
+  border-radius: 6px;
+}
+.sts-supply .sts-index > .sts-section {
+  padding-block: 42px;
+}
+.sts-supply .sts-index .sts-catalog-item,
+.sts-supply .sts .sts-card,
+.sts-supply .ed-contact-card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.sts-supply .sts-index .sts-filters button {
+  border-radius: 22px;
+}
+.sts-supply .sts.sts-detail .sts-detail__hero {
+  background: radial-gradient(ellipse at 84% 20%, #354650, #111a21 68%);
+  padding-block: clamp(38px, 5vw, 76px);
+}
+.sts-supply .sts-detail .stp-table tbody tr:hover,
+.sts-supply .su-reading tbody tr:hover {
+  background: #fff1e2;
+}
+.sts-supply .sts-detail .stp-band[id],
+.sts-supply .su-reading [id] {
+  scroll-margin-top: 86px;
+}
+.sts-supply :is(.su-guides, .sts-about) .sts-card-grid {
+  gap: 20px;
+}
+.sts-supply :is(.su-guides, .sts-about) .sts-card {
+  background: white;
+  box-shadow: 0 6px 22px #29231808;
+}
+.sts-supply .su-guides .sts-card img {
+  border-radius: 7px;
+}
+.sts-supply .su-guides .sts-card em {
+  margin-top: auto;
+  color: #9c3d17;
+  font-style: normal;
+  font-weight: 600;
+}
+.sts-supply .su-reading .sts-guide-article p {
+  max-width: 73ch;
+  line-height: 1.8;
+}
+.sts-supply .su-reading .sts-guide-article h2 {
+  border-top: 1px solid #d7d6cf;
+  padding-top: 28px;
+  font:
+    400 clamp(28px, 2.6vw, 40px)/1.13 Georgia,
+    serif;
+  letter-spacing: -0.02em;
+}
+.sts-supply .ed-contact-page .ed-contact-info {
+  background:
+    linear-gradient(#0c2026e6, #102022bc),
+    url('/sites/sinotile/solutions/courtyard-wall.webp') center/cover;
+}
+.sts-supply .ed-contact-page .ed-contact-form :is(input, textarea):focus {
+  outline: 2px solid #be501e;
+  outline-offset: 2px;
+}
+.sts-supply .ed-faq-page .ed-faq-page__item {
+  border-radius: 10px;
+  border: 1px solid #dedbd4;
+  padding-inline: 20px;
+  margin-block: 10px;
+}
+.sts-supply .ed-faq-page .ed-faq-page__item[open] {
+  border-color: #c47750;
+  background: #fffaf4;
+}
+@media (max-width: 760px) {
+  .sts-supply .su-intro aside {
+    max-width: none;
+    justify-self: stretch;
+    padding: 18px;
+  }
+  .sts-supply .sts-index .su-intro,
+  .sts-supply .su-guides .sts-index__intro {
+    padding-right: 42px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sts-supply :is(.sts-index__intro, .stp-hero-copy, .ed-faq-page__intro, .ed-contact-card) {
+    animation: supply-enter 0.34s ease-out;
+  }
+  .sts-supply .sts-faqs details[open] > p,
+  .sts-supply .ed-faq-page__item[open] > :not(summary) {
+    animation: supply-enter 0.22s ease-out;
+  }
+}
+@media(max-width: 420px){
+ .sts-supply .sts-site-header .ed-header__inner{gap:6px;padding-inline:9px}
+ .sts-supply .sts-site-header .su-brand small{display:none}
+ .sts-supply .sts-site-header .su-brand{font-size:14px;gap:5px}
+ .sts-supply .sts-site-header .su-brand svg{width:26px;height:26px}
+ .sts-supply .sts-site-header .ed-header__inner>.sts-button{padding-inline:7px;font-size:12px}
+}

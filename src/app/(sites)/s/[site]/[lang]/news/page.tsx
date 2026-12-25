@@ -1,3 +1,4 @@
+import { sectionMetadata } from '@/platform/commercial/section-seo'
 import { renderSelectedTemplate } from '@/platform/new-templates/selected'
 import configPromise from '@payload-config'
 import type { Metadata } from 'next'
@@ -15,7 +16,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params
-  return isSiteLocale(lang) ? { title: copy[lang].news } : {}
+  return sectionMetadata((await params).site, lang, '/news', 'news')
 }
 
 export default async function NewsPage({ params, searchParams }: Props) {
@@ -69,11 +70,13 @@ export default async function NewsPage({ params, searchParams }: Props) {
         ...(category ? [{ category: { equals: category.id } }] : []),
       ],
     }
+    const pageSize = 9
     const count = await payload.find({
       collection: 'news',
       locale: lang,
       depth: 0,
-      limit: 1,
+      limit: pageSize,
+      select: { id: true } as never,
       overrideAccess: true,
       where,
     })
@@ -84,9 +87,9 @@ export default async function NewsPage({ params, searchParams }: Props) {
           collection: 'news',
           locale: lang,
           depth: 1,
-          limit: 9,
+          limit: pageSize,
           page,
-          sort: 'sortOrder,-publishedAt',
+          sort: ['sortOrder', '-publishedAt', 'id'],
           overrideAccess: true,
           where,
         })

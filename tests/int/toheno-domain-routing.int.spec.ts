@@ -5,6 +5,8 @@ import { classifyPlatformHost, configuredCustomerDomains, configuredCustomerOrig
 import { proxy } from '../../src/proxy'
 const binding = JSON.stringify({ 'huadong-fasteners': { primary: 'www.toheno.com', aliases: ['toheno.com'] } })
 beforeEach(() => {
+  // This suite covers pre-existing static bindings; commercial routing has separate tests.
+  vi.stubEnv('NOVASITE_COMMERCIAL_V1', 'false')
   vi.stubEnv('PLATFORM_DOMAINS_ENABLED', 'true')
   vi.stubEnv('PLATFORM_ROOT_DOMAIN', 'o669.com')
   vi.stubEnv('PLATFORM_ADMIN_HOST', 'admin.o669.com')
@@ -60,3 +62,9 @@ describe('operator-approved customer domains: requested Toheno binding and tenan
     expect(configuredCustomerOrigin('huadong-fasteners')).toBeNull()
   })
 })
+
+it.each(["admin.o669.com", "www.toheno.com", "huadong-fasteners.o669.com"])("serves bundled template assets on %s", (host) => {
+ for (const path of ["/sites/k607/banner.jpg", "/sites/k712/banner.webp", "/sites/allynav/product-steer.png"]) {
+ const response=proxy(request(host,path)); expect(response.headers.get("x-middleware-next")).toBe("1"); expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+ }
+});

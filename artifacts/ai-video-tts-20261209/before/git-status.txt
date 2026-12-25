@@ -1,0 +1,178 @@
+ M AGENTS.md
+ M Dockerfile
+ M deploy/Caddyfile
+ M deploy/Caddyfile.platform
+ M deploy/README.md
+ M deploy/docker-compose.test.yml
+ M design-system/MASTER.md
+ M docs/RELEASES/v1.3.1.md
+ M next.config.ts
+ M scripts/install-geo-articles.mts
+ M scripts/install-product-translation-jobs.mts
+ M scripts/novasite-local.sh
+ M scripts/platform-preflight.mjs
+ M scripts/platform-translation-usage.mjs
+ M scripts/register-reference-templates.mts
+ M scripts/run-geo-articles.mts
+ M scripts/run-geo-publishing.mts
+ M scripts/run-product-translations.mts
+ M scripts/verify-geo-articles.mts
+ M scripts/verify-geo-publishing.mts
+ M scripts/verify-product-translation-jobs.mts
+ M src/access/roles.ts
+ M src/app/(sites)/template-demo/[key]/[lang]/[...path]/page.tsx
+ M src/app/(sites)/template-demo/[key]/[lang]/layout.tsx
+ M src/app/(sites)/template-demo/[key]/[lang]/page.tsx
+ M src/app/(workspace)/api/login/route.ts
+ M src/app/(workspace)/api/workspace/[company]/ai/translate/route.ts
+ M src/app/(workspace)/api/workspace/[company]/products/bulk-translate/[productID]/route.ts
+ M src/app/(workspace)/api/workspace/[company]/products/bulk-translate/route.ts
+ M src/app/(workspace)/api/workspace/[company]/translations/[resource]/route.ts
+ M src/app/(workspace)/workspace/[company]/website/content/[productID]/translations/page.tsx
+ M src/app/(workspace)/workspace/[company]/website/content/page.tsx
+ M src/app/(workspace)/workspace/companies/page.tsx
+ M src/collections/Tenants.ts
+ M src/migrations/index.ts
+ M src/payload-types.ts
+ M src/platform/adapters/database.ts
+ M src/platform/components/CompanySelection/CompanySelection.tsx
+ M src/platform/components/FAQManager/FAQManager.tsx
+ M src/platform/components/GeoWorkspace/GeoArticles.tsx
+ M src/platform/components/GeoWorkspace/GeoCreation.tsx
+ M src/platform/components/NavigationEditor/NavigationEditor.tsx
+ M src/platform/components/SiteManager/SiteManager.tsx
+ M src/platform/components/WorkspaceCategories/WorkspaceCategories.tsx
+ M src/platform/components/WorkspaceShell/WorkspaceFrame.tsx
+ M src/platform/components/WorkspaceShell/WorkspaceSideNavigation.tsx
+ M src/platform/components/WorkspaceShell/WorkspaceTopNavigation.tsx
+ M src/platform/components/WorkspaceShell/WorkspaceTranslationAssistant.tsx
+ M src/platform/components/WorkspaceShell/workspace-translation-assistant.scss
+ M src/platform/components/WorkspaceTable/WorkspaceRowActions.tsx
+ M src/platform/components/WorkspaceTable/WorkspaceTable.tsx
+ M src/platform/components/WorkspaceTranslations/AITranslateField.tsx
+ M src/platform/components/WorkspaceTranslations/ContentTranslationAction.tsx
+ M src/platform/components/WorkspaceTranslations/WorkspaceTranslations.tsx
+ M src/platform/components/WorkspaceTranslations/ai-translate-field.scss
+ M src/platform/components/WorkspaceTranslations/useContentTranslation.ts
+ M src/platform/content-translation/content.ts
+ M src/platform/content-translation/jobs.ts
+ M src/platform/geo/article-api.ts
+ M src/platform/geo/article-context.ts
+ M src/platform/geo/article-provider.ts
+ M src/platform/geo/article-runner.ts
+ M src/platform/geo/article-schema.ts
+ M src/platform/geo/article-store.ts
+ M src/platform/geo/articles.ts
+ M src/platform/geo/generation-queue.ts
+ M src/platform/geo/navigation.ts
+ M src/platform/geo/task-store.ts
+ M src/platform/new-templates/Shell.tsx
+ M src/platform/new-templates/registry.ts
+ M src/platform/new-templates/render.tsx
+ M src/platform/new-templates/templates.css
+ M src/platform/product-translation/job-view.ts
+ M src/platform/product-translation/jobs.ts
+ M src/platform/product-translation/provider.ts
+ M src/platform/site.ts
+ M src/platform/translation-usage/budget.ts
+ M src/proxy.ts
+ M tests/int/geo-articles.int.spec.ts
+ M tests/int/geo-creation-ui.int.spec.ts
+ M tests/int/geo-list-metadata.int.spec.ts
+ M tests/int/geo-task-api.int.spec.ts
+ M tests/int/product-background-translation.int.spec.ts
+ M tests/int/toheno-domain-routing.int.spec.ts
+ M tsconfig.json
+?? artifacts/
+?? deploy/Dockerfile.node-loader-compat
+?? deploy/Dockerfile.single-tools
+?? deploy/backup-single-ecs.sh
+?? deploy/docker-compose.platform.yml
+?? deploy/docker-compose.single-ecs.yml
+?? deploy/novasite-backup.service
+?? deploy/novasite-backup.timer
+?? deploy/pg_hba.single-ecs.conf
+?? deploy/platform.sh
+?? deploy/prepare-single-ecs.sh
+?? deploy/pull-single-ecs-backup.sh
+?? deploy/single-ecs.sh
+?? deploy/systemd/
+?? design-system/pages/geo-detection.md
+?? design-system/pages/geo-reference.md
+?? design-system/pages/inquiry-inbox.md
+?? design-system/pages/navigation.md
+?? design-system/pages/product-datasheet.md
+?? docs/admin-redesign/PRIORITY-ISSUES-THREE-STEPS-20260929.md
+?? docs/admin-redesign/PRODUCT-BACKGROUND-TRANSLATION-THREE-STEPS-20260930.md
+?? docs/admin-redesign/REBUILD-AI-THREE-STEPS.md
+?? docs/admin-redesign/THREE-STEP-DOCUMENT-AUDIT.md
+?? docs/admin-redesign/URGENT-FIXES-EXECUTION-REPORT-20260929.md
+?? docs/admin-redesign/V3-STEP-01-EXECUTION-REPORT.md
+?? docs/admin-redesign/references/
+?? docs/geo/AUTO-DETECTION-PROGRESS.md
+?? docs/geo/GEO-REPORT-AND-DISCOVERY-ANALYSIS-20261019.md
+?? docs/research/
+?? docs/stability-20261107/
+?? docs/template-upgrade/executive-pro-home/
+?? docs/translation-geo-reliability-20261108/
+?? docs/v1/AUTOMATIC-BACKUP-HANDBOOK-20261001.md
+?? docs/v1/BACKUP-RETRIEVAL-HANDBOOK-20261001.md
+?? docs/v1/BUILD-CLOSEOUT-20261001.md
+?? docs/v1/DATABASE-BACKUP-RESTORE-HANDBOOK-20261001.md
+?? docs/v1/ECS-CONNECTION-STEPS-20261003.md
+?? docs/v1/FILE-STORAGE-HANDBOOK-20261001.md
+?? docs/v1/GA4-INTEGRATION-20261016.md
+?? docs/v1/GENERAL-TRANSLATION-FIELD-PLAN-20260930.md
+?? docs/v1/GO-LIVE-ACTION-PLAN-20261002.md
+?? docs/v1/INQUIRY-DELIVERY-HANDBOOK-20261001.md
+?? docs/v1/LOCAL-RECOVERY-RUNBOOK-20261002.md
+?? docs/v1/MEDIA-ACCESS-HANDBOOK-20261001.md
+?? docs/v1/MEDIA-BACKUP-RESTORE-HANDBOOK-20261001.md
+?? docs/v1/O669-DOMAIN-SETUP-20261003.md
+?? docs/v1/O669-SERVER-OPERATIONS-20261003.md
+?? docs/v1/PLATFORM-DEPLOYMENT-HANDBOOK-20261001.md
+?? docs/v1/PROGRESS.md
+?? docs/v1/RELEASE-CANDIDATE-HANDBOOK-20261002.md
+?? docs/v1/RUNTIME-DATABASE-CONNECTION-HANDBOOK-20261001.md
+?? docs/v1/SINGLE-ECS-STARTER-PLAN-20261003.md
+?? docs/v1/STEP-01-EXECUTION-REPORT-20260930.md
+?? docs/v1/STEP-01-TEMPLATE-IMPLEMENTATION-20260930.md
+?? docs/v1/TRANSLATION-TASK-RECOVERY-20261001.md
+?? docs/v1/TRANSLATION-USAGE-HANDBOOK-20261001.md
+?? docs/v1/V1-COMPLETION-AND-HOSTING-PLAN-20260930.md
+?? public/sites/trinasolar/
+?? scripts/install-video-module.mts
+?? scripts/report-translation-recovery.mts
+?? scripts/sync-initial-video-demo.mts
+?? scripts/verify-content-translation-save.mts
+?? scripts/verify-translation-geo-readiness.mts
+?? src/app/(workspace)/api/video-worker/
+?? src/app/(workspace)/api/workspace/[company]/ai/translate/preview/
+?? src/app/(workspace)/api/workspace/[company]/translations/recovery/
+?? src/app/(workspace)/api/workspace/[company]/video/
+?? src/app/(workspace)/workspace/[company]/video/
+?? src/migrations/20261108_010000_partial_tenant_locales.ts
+?? src/migrations/20261108_020000_translation_retry_schedule.ts
+?? src/migrations/20261108_030000_field_translation_previews.ts
+?? src/migrations/20261108_040000_geo_generation_recovery.ts
+?? src/migrations/20261109_010000_translation_assistant.ts
+?? src/migrations/20261201_010000_platform_video_module.ts
+?? src/platform/components/VideoWorkspace/
+?? src/platform/components/WorkspaceTranslations/TranslationReviewAction.tsx
+?? src/platform/content-translation/tenant-validation.ts
+?? src/platform/geo/generation-health.ts
+?? src/platform/geo/generation-retry.ts
+?? src/platform/geo/publish-authorization.ts
+?? src/platform/product-translation/field-preview.ts
+?? src/platform/product-translation/recovery.ts
+?? src/platform/product-translation/review.ts
+?? src/platform/product-translation/submission.ts
+?? src/platform/trinasolar-demo/
+?? src/platform/video/
+?? tests/int/field-translation-preview-ui.int.spec.ts
+?? tests/int/geo-publish-authorization.int.spec.ts
+?? tests/int/translation-batch-ui.int.spec.ts
+?? tests/int/translation-review-ui.int.spec.ts
+?? tests/int/workspace-translation-assistant.int.spec.ts
+?? tsconfig.ally-check.json
+?? tsconfig.reference-check.json

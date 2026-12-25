@@ -1,3 +1,4 @@
+import { contentDeleters } from '@/access/roles'
 import type { CollectionConfig } from 'payload'
 
 import {
@@ -33,7 +34,7 @@ export const Posts: CollectionConfig<'posts'> = {
   labels: { singular: '博客文章', plural: '博客' },
   access: {
     create: contentEditors,
-    delete: siteAdmins,
+    delete: contentDeleters,
     read: authenticatedOrPublished,
     update: contentEditors,
   },

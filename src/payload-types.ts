@@ -687,7 +687,7 @@ export interface SiteTemplateChange {
 export interface User {
   id: number;
   name?: string | null;
-  roles?: ('super-admin' | 'site-admin' | 'editor' | 'sales' | 'viewer')[] | null;
+  roles?: ('super-admin' | 'site-admin' | 'editor' | 'sales' | 'viewer' | 'customer')[] | null;
   /**
    * 留空表示长期有效。到期后账号将无法继续登录或访问工作台。
    */

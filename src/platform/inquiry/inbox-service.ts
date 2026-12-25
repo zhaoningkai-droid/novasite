@@ -4,7 +4,7 @@ import type { Tenant, User } from '@/payload-types'
 import { inquiryNotificationsEnabled, inquiryPersistenceEnabled, inquiryPool } from './persist'
 import type { InquiryDetail, InquiryNotification, InquiryStatus } from './inbox-model'
 
-export const inquiryReaderRoles = ['super-admin', 'site-admin', 'sales'] as const
+export const inquiryReaderRoles = ['super-admin', 'site-admin', 'sales', 'customer'] as const
 export const inquiryOperatorRoles = ['super-admin', 'site-admin'] as const
 type Scope = { payload: Payload; user: User; company: Pick<Tenant, 'id' | 'defaultLocale'> }
 

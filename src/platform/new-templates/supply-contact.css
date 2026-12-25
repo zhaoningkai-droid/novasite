@@ -1,0 +1,228 @@
+:is(.sts-supply, .nt-supply) .su-rail {
+  position: fixed;
+  top: 50%;
+  right: max(10px, env(safe-area-inset-right));
+  transform: translateY(-50%);
+  z-index: 80;
+  font:
+    500 13px/1.2 Arial,
+    sans-serif;
+}
+.su-rail > div,
+.su-rail > button {
+  background: white;
+  border: 1px solid #18252e18;
+  box-shadow:
+    0 6px 26px #101c2824,
+    0 1px 4px #101c2810;
+  border-radius: 16px;
+  padding: 3px;
+}
+.su-rail > button {
+  display: none;
+}
+:is(.sts-supply, .nt-supply) .su-rail > div > a {
+  position: relative;
+  inset: auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  background: white;
+  box-shadow: none;
+  border: none;
+  border-radius: 12px;
+  color: #23303b !important;
+  outline-offset: 2px;
+  transition: background 0.18s;
+}
+:is(.sts-supply, .nt-supply) .su-rail > div > a.sts-float-whatsapp {
+  color: #07854b !important;
+}
+.su-rail a + a:before {
+  content: '';
+  position: absolute;
+  inset: 0 8px auto;
+  height: 1px;
+  background: #e6e9eb;
+}
+.su-rail a span {
+  position: absolute;
+  right: calc(100% + 12px);
+  background: #17202a;
+  color: white;
+  padding: 9px 13px;
+  border-radius: 8px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.16s;
+  font: 500 13px Arial;
+}
+.su-rail a:is(:hover, :focus-visible) span {
+  visibility: visible;
+  opacity: 1;
+}
+:is(.sts-supply, .nt-supply) .su-rail > div > a:is(:hover, :focus-visible) {
+  background: #eff3f5;
+}
+:is(.sts-supply, .nt-supply) .su-rail > div > a.sts-float-whatsapp:is(:hover, :focus-visible) {
+  background: #e7f8ef;
+}
+@media (max-width: 1320px) {
+  :is(.sts-supply, .nt-supply) .su-rail {
+    right: 0;
+  }
+  .su-rail > button {
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    width: 36px;
+    height: 48px;
+    background: #19242c;
+    color: white;
+    border-radius: 14px 0 0 14px;
+  }
+  .su-rail > div {
+    position: absolute;
+    right: 44px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 5px;
+  }
+  .su-rail > button[aria-expanded='false'] + div {
+    display: none;
+  }
+  :is(.sts-supply, .nt-supply) .su-rail > div > a {
+    display: flex;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 140px;
+    padding: 0 12px;
+    box-sizing: border-box;
+  }
+  .su-rail a span {
+    position: static;
+    opacity: 1;
+    visibility: visible;
+    background: none;
+    color: #17202a;
+    padding: 0;
+    font-weight: 600;
+  }
+  :is(.sts-supply, .nt-supply):has(input:focus, textarea:focus, .ed-mobile-menu[open]) .su-rail {
+    display: none;
+  }
+}
+
+@keyframes supply-enter {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes supply-focus {
+  from {
+    scale: 1.035;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes supply-open {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.sts-supply, .nt-supply)
+    :is(.sh-hero > .sh-inner, .nt-hero-copy)
+    > :is(small, h1, p, .sh-actions, .sh-text, .nt-button) {
+    animation: supply-enter 0.48s ease-out backwards;
+  }
+  :is(.sts-supply, .nt-supply) :is(.sh-hero, .nt-hero-copy) h1 {
+    animation-delay: 60ms;
+  }
+  :is(.sts-supply, .nt-supply) :is(.sh-hero, .nt-hero-copy) p {
+    animation-delay: 110ms;
+  }
+  .sts-supply .sh-hero .sh-actions,
+  .sts-supply .sh-hero .sh-text {
+    animation-delay: 155ms;
+  }
+  .sts-supply .sh-hero > img,
+  .nt-supply .nt-slide:not([hidden]) picture img {
+    animation: supply-focus 1.5s ease-out;
+  }
+  :is(.sts-supply, .nt-supply) :is(dialog[open], .su-rail button[aria-expanded='true'] + div) {
+    animation: supply-open 0.18s ease-out;
+  }
+  :is(.sts-supply, .nt-supply)
+    :is(
+      .sh-grid > a,
+      .nt-card,
+      .sts-card--image,
+      .sts-button,
+      .nt-button,
+      .sh-actions > a,
+      .su-rail svg,
+      .sh-text svg,
+      .sh-grid strong svg
+    ) {
+    transition:
+      translate 0.22s ease,
+      transform 0.22s ease,
+      background-color 0.22s,
+      border-color 0.22s,
+      box-shadow 0.22s;
+  }
+  @media (hover: hover) {
+    :is(.sts-supply, .nt-supply) :is(.sh-grid > a, .nt-card, .sts-card--image):hover {
+      box-shadow: 0 12px 30px #2c251412;
+      border-color: #ce845f;
+    }
+    :is(.sts-supply, .nt-supply)
+      :is(.nt-card, .sts-card--image, .sts-button, .nt-button, .sh-actions > a):hover {
+      translate: 0 -2px;
+    }
+    .sts-supply .sh-text:hover svg,
+    .sts-supply .sh-grid a:hover strong svg {
+      translate: 4px 0;
+    }
+    .su-rail a:hover svg {
+      transform: scale(1.09);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.sts-supply, .nt-supply) *,
+  :is(.sts-supply, .nt-supply) *::before,
+  :is(.sts-supply, .nt-supply) *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sts-supply .sts-site-header .ed-nav > a,
+  .sts-supply .sts-site-header .ed-nav-group > button,
+  .nt-supply .nt-navigation a {
+    transition: color .2s, box-shadow .2s;
+  }
+  .sts-supply .sts-site-header .ed-nav > a:hover,
+  .sts-supply .sts-site-header .ed-nav-group > button[aria-expanded=true],
+  .nt-supply .nt-navigation a:hover {
+    box-shadow: inset 0 -2px #ed7139;
+  }
+}

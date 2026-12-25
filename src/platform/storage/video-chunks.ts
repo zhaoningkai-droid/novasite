@@ -5,7 +5,7 @@ type UploadResult = { media?: { id?: number; url?: string | null }; message?: st
 type Send = (form: FormData, progress: (value: number) => void) => Promise<UploadResult>
 
 /** Keep every HTTP request below the CDN body limit, without changing the domain. */
-export async function uploadVideoChunks(file: File, send: Send, progress: (value: number) => void) {
+export async function uploadVideoChunks(file: File, send: Send, progress: (value: number) => void, alt = '首页官方视频') {
   if (!file.size || file.size > MAX_HOMEPAGE_VIDEO_BYTES)
     throw new Error('本地视频大小须大于 0 且不超过 256MB。')
   const id = crypto.randomUUID()
@@ -16,7 +16,7 @@ export async function uploadVideoChunks(file: File, send: Send, progress: (value
     const chunk = file.slice(offset, Math.min(file.size, offset + VIDEO_CHUNK_BYTES), file.type)
     const form = new FormData()
     form.set('file', chunk, file.name)
-    form.set('alt', '首页官方视频')
+    form.set('alt', alt)
     form.set('homepageVideo', 'true')
     form.set('videoUploadId', id)
     form.set('chunkIndex', String(index))

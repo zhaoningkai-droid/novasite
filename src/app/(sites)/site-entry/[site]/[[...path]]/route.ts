@@ -1,6 +1,7 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 import { classifyPlatformHost, isCustomerPagePath, platformDomainsEnabled } from '@/platform/platform-hosts'
+import { classifyRequestHost } from '@/platform/commercial/request-host.server'
 import { isSiteLocale } from '@/platform/site-locales'
 
 export const dynamic = 'force-dynamic'
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: Request, { params }: { params: Promise<{ site: string; path?: string[] }> }) {
   const { site: slug, path = [] } = await params
   if (!platformDomainsEnabled()) return new Response('Not found', { status: 404 })
-  const host = classifyPlatformHost(request.headers.get('host'))
+  const host = await classifyRequestHost(request.headers.get('host'))
   const suffix = path.length ? `/${path.map((part) => encodeURIComponent(part)).join('/')}` : ''
   if (host.kind !== 'tenant' || host.slug !== slug || !isCustomerPagePath(suffix)) return new Response('Not found', { status: 404 })
   const payload = await getPayload({ config })

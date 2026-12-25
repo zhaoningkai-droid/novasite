@@ -1,3 +1,4 @@
+import { contentDeleters } from '@/access/roles'
 import type { CollectionConfig } from 'payload'
 import {
   EXPERIMENTAL_TableFeature,
@@ -16,7 +17,7 @@ export const News: CollectionConfig = {
   labels: { singular: '新闻', plural: '新闻管理' },
   access: {
     create: contentEditors,
-    delete: siteAdmins,
+    delete: contentDeleters,
     read: authenticatedOrPublished,
     update: contentEditors,
   },

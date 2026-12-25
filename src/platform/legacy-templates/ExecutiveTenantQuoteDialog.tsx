@@ -6,7 +6,7 @@ import { X } from 'lucide-react'
 
 import type { SiteLocale } from '@/platform/site-locales'
 import { templateCopy } from '@/platform/new-templates/copy'
-import { inquiryRequiredFields } from '@/platform/inquiry/required-fields'
+import { tenantInquiryRequiredFields } from '@/platform/inquiry/required-fields'
 import { useInquirySubmission } from '@/platform/inquiry/useInquirySubmission'
 
 type QuoteRequest = { product?: string; productId?: number }
@@ -57,7 +57,7 @@ export function ExecutiveTenantQuoteDialog({
   const [request, setRequest] = useState<QuoteRequest>({})
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const labels = templateCopy(locale)
-  const required = inquiryRequiredFields(requiredFields)
+  const required = tenantInquiryRequiredFields(site, requiredFields)
   const submitInquiry = useInquirySubmission()
 
   useEffect(() => {
@@ -178,6 +178,11 @@ export function ExecutiveTenantQuoteDialog({
                 {mark('message')}
               </span>
               <textarea
+                placeholder={
+                  site === 'dexin-gujian' && locale === 'zh'
+                    ? '请填写至少 10 个字，例如：苏州庭院屋面约 120 平方米，想了解小青瓦及配件报价，下月到货。'
+                    : undefined
+                }
                 maxLength={4000}
                 minLength={required.message ? 10 : undefined}
                 name="message"

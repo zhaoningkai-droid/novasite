@@ -34,7 +34,7 @@ export async function saveWorkspaceArticle(
       return NextResponse.json({ message: '登录已失效，请重新登录。' }, { status: 401 })
     const { user } = await getMeUser()
     if (!user) return NextResponse.json({ message: '登录已失效，请重新登录。' }, { status: 401 })
-    if (!userHasRole(user, ['super-admin', 'site-admin', 'editor']))
+    if (!userHasRole(user, ['super-admin', 'site-admin', 'editor', 'customer']))
       return NextResponse.json({ message: '当前账号只有查看权限，不能保存内容。' }, { status: 403 })
     const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
     if (!company || store.get('payload-tenant')?.value !== String(company.id))

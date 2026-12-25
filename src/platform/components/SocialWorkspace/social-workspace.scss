@@ -1,0 +1,46 @@
+.social-workspace {
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+  color: #172033;
+  h2 { margin: 0; font-size: 24px; }
+  button { cursor: pointer; border: 1px solid #ccd4df; border-radius: 7px; padding: 7px 13px; background: white; color: #24436b; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .social-preview-note, .social-notice { padding: 12px 16px; border-radius: 8px; background: #eef5ff; color: #31537a; }
+  .social-muted { color: #8793a3; }
+  .social-table-wrap, .social-form { background: white; border: 1px solid #e0e5ec; border-radius: 10px; padding: 18px; overflow: auto; }
+  table { border-collapse: collapse; width: 100%; text-align: left; }
+  th, td { padding: 12px; border-bottom: 1px solid #e5e9ef; }
+  th { color: #566477; background: #f6f8fa; }
+  .social-form { display: grid; gap: 18px; max-width: 860px; }
+  .social-form > label { display: grid; gap: 8px; }
+  .social-form > label:has(> input[type=checkbox]) {
+    display: flex; align-items: center; gap: 8px;
+    input { width: auto; flex: none; }
+  }
+  fieldset { border: 1px solid #e0e5ec; border-radius: 8px; padding: 12px; }
+  fieldset label { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
+  input:not([type=checkbox]):not([type=radio]), textarea { border: 1px solid #ccd4df; border-radius: 6px; padding: 8px; }
+  .social-platforms { display: flex; flex-wrap: wrap; gap: 10px; }
+  video { display: block; max-width: 360px; width: 100%; margin-top: 8px; }
+  .social-form > button { justify-self: start; background: #2459a6; color: white; }
+}
+
+.social-workspace {
+  .social-filters {
+    max-width: none;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    align-items: end;
+    select { min-width: 0; width: 100%; border: 1px solid #ccd4df; border-radius: 6px; padding: 8px; }
+  }
+  td:has(details) { max-width: 530px; overflow-wrap: anywhere; }
+  td:has(details) > button { margin: 4px 8px; }
+  details { margin-top: 8px; font-size: 14px; }
+  summary { color: #2459a6; cursor: pointer; }
+  details small { display: block; margin: 8px 0; color: #566477; }
+  details ol { padding: 0; list-style: none; max-height: 280px; overflow: auto; }
+  details li { padding: 6px 0; }
+  details time { color: #566477; font-variant-numeric: tabular-nums; }
+}
+
+.social-workspace .social-account-id { display: block; color: #566477; margin-top: 4px; overflow-wrap: anywhere; }

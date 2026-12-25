@@ -1,0 +1,10 @@
+Method: built-in image_gen, transparent background.
+
+Use case: logo-brand.
+Create a highly considered original graphic trademark for TOHENO, a precision industrial manufacturing company. The deliverable is ONE standalone BLUE symbol, without any lettering, wordmark, labels or mockup.
+
+Completely new design, NOT a rounded square app icon, NOT an enclosing frame, NOT a T inside a box. The visual idea is "two precision-cut components becoming one": an abstract bespoke TH ligature made from two broad planar shapes, with a single beautiful continuous white/transparent diagonal seam. A confident wide horizontal top stroke is subtly recognizable as T; a precisely aligned second structural stroke creates a hidden H. These letter associations should be discovered, not spelled out. Use a strong distinctive open silhouette, precise 30/60 degree cut ends, excellent optical balance and deliberate negative space. It should look like an iconic independent industrial trademark designed by a serious identity studio. Compact, calm, unexpectedly elegant. The composition must be simple and instantly memorable, with only 2 or 3 large clean shapes. One clever visual idea, no decorative details.
+
+Swiss modernist graphic design meets contemporary Japanese industrial identity. Flat two-dimensional vector-style design. Single solid vivid cobalt BLUE #155EEF. No gradients, no dark navy, no black filled areas, no textures, no blur, no shadows or highlights. No gear, nut, hexagon outline, chain link, cube, shield, arrow, lightning, globe, swoosh, generic knot, woven ribbon, or stock fintech app mark. No border enclosing the mark. No rounded square.
+
+Genuinely transparent background and transparent negative space. Center with generous margins on square canvas, approximately 55% width occupancy. Sharp immaculate contours suitable for actual vector tracing, metal stamping and tiny favicon use. Only one logo, no variants on the same canvas, no written explanation.

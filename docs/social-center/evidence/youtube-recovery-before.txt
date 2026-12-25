@@ -1,0 +1,15 @@
+2026-12-18 20:39:10 CST
+2b9c10e0f6d883c31de518e80aadd41ac6ac56841a49f5910d5a3a767af6e736  src/platform/social/youtube-client.ts
+c1a4f1619667f74af046a2a1f95727b894e81e1815d4be5b7267b617602b1dd4  src/platform/social/reconcile.ts
+82782339801b08a76519feca9b9092a3f0859c14e8511bd6bcf59fd435342e71  src/platform/social/api.ts
+8567967f7653d7078af6368e22ac7438e199a4fbeef6d1995fadba4213e9766d  src/platform/components/SocialWorkspace/SocialWorkspace.tsx
+src/platform/social/youtube-client.ts:16:async function setYoutubeThumbnail(token:string,id:string,image:Buffer,fetcher:typeof fetch) {
+src/platform/social/youtube-client.ts:77:export async function inspectYoutubeVideo(accessToken:string,videoId:string,expectedChannel:string,fetcher:typeof fetch=fetch) {
+src/platform/social/youtube-client.ts:126:    let status = await inspectYoutubeVideo(input.accessToken,videoId,input.channelId,fetcher)
+src/platform/social/youtube-client.ts:130:      status = await inspectYoutubeVideo(input.accessToken,videoId,input.channelId,fetcher)
+src/platform/social/youtube-client.ts:133:      try { await setYoutubeThumbnail(input.accessToken,videoId,thumbnail,fetcher) }
+src/platform/social/youtube-client.ts:134:      catch { return {state:'unknown',externalJob:videoId,reason:'YouTube 封面待核实，请在频道检查首帧封面和公开状态，勿重复上传。'} }
+src/platform/social/youtube-client.ts:137:    return {state:'unknown',externalJob:videoId,reason:'YouTube 封面待核实，视频尚未确认公开且处理完成，请稍后检查首帧封面，勿重复上传。'}
+src/platform/social/reconcile.ts:4:import { refreshYoutubeToken, verifyYoutubeChannel, inspectYoutubeVideo, type YoutubeCredential } from './youtube-client'
+src/platform/social/reconcile.ts:103:    if (String(row.error || '').startsWith('YouTube 封面待核实'))
+src/platform/social/reconcile.ts:110:      const status = await inspectYoutubeVideo(token,row.external_job,secret.channelId)

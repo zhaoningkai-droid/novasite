@@ -13,6 +13,7 @@ export function Carousel({
   banners,
   locale,
   company,
+  singleHeading = false,
   autoplay = false,
   interval = 6000,
   quote,
@@ -20,6 +21,7 @@ export function Carousel({
   banners: Banner[]
   locale: SiteLocale
   company: string
+  singleHeading?: boolean
   autoplay?: boolean
   interval?: number
   quote?: ReactNode
@@ -45,7 +47,7 @@ export function Carousel({
   if (!banners.length)
     return (
       <section className="nt-hero nt-hero--plain">
-        <h1>{company}</h1>
+        <h1>{company}</h1>{quote}
       </section>
     )
   return (
@@ -77,7 +79,7 @@ export function Carousel({
             </picture>
           ) : null}
           <div className="nt-hero-copy">
-            <h1>{banner.title || company}</h1>
+            {singleHeading && active !== i ? <strong>{banner.title || company}</strong> : <h1>{banner.title || company}</h1>}
             {banner.description ? <p>{banner.description}</p> : null}
             {banner.href ? (
               <a className="nt-button" href={banner.href}>

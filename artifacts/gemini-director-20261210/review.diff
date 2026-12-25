@@ -1,0 +1,480 @@
+--- before/web/src/platform/components/VideoWorkspace/VideoImageAIClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoImageAIClient.tsx
+@@ -205,7 +205,7 @@
+             模型配置 · {company.name}
+           </h1>
+           <p>
+-            为当前公司配置生图与配音模型。各公司的配音密钥、默认模型和音色独立保存。
++            为当前公司配置编导、生图与配音模型。密钥和默认配置按公司隔离。
+           </p>
+         </div>
+ 
+@@ -225,6 +225,18 @@
+           </button>
+         </div>
+       </div>
++
++      <section className="vw-card" aria-label="分镜编导配置">
++        <div className="vw-card__header"><h2>分镜编导 · Gemini 4 Hydrogen</h2></div>
++        <article className="vw-model-provider-card is-default">
++          <h3>Gemini 4 Hydrogen（gemini-4-hydrogen）</h3>
++          <p>负责看素材关键帧、拆分镜头、选片与安排 AI 场景。初步口播文案仍由 DeepSeek 生成，可在制作前编辑确认。</p>
++          <p>{loading ? '正在读取本公司密钥状态…' : providers.find((p) => p.id === 'gemini_nano_banana')?.connected
++            ? '已配置本公司 Gemini API Key，与本公司生图共用；配音密钥独立。'
++            : '未配置本公司 Gemini API Key，请点击右上角「配置 API Key」填写。'}</p>
++          <p>普通任务至少安排一个 AI 场景镜头；纯实拍模式不生图。分镜审核确认后才生成图片与视频。新任务及重新规划分镜时生效。</p>
++        </article>
++      </section>
+ 
+       <VideoTtsConfigPanel key={company.id} company={company} showKeyConfig={showKeyConfig} />
+ 
+@@ -397,7 +409,7 @@
+ 
+             <div className="vw-field">
+               <label>
+-                配置 GEMINI_API_KEY（Google AI Studio 密钥 · 调用 Nano Banana 3，优先扣每月 $10 赠金）
++                配置本公司 GEMINI_API_KEY（Gemini 4 Hydrogen 编导与 Nano Banana 3 生图共用）
+               </label>
+               <div style={{ display: 'flex', gap: 6 }}>
+                 <input
+--- before/web/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
+@@ -97,7 +97,7 @@
+   const [allowPaidImages, setAllowPaidImages] = useState(false)
+   const [requireFinalReview, setRequireFinalReview] = useState(true)
+ 
+-  // DeepSeek-V4.1-Flash 独立文案生成与定稿状态（先生成确认文案 -> 再选剪辑风格）
++  // DeepSeek-V4.1-Flash 独立文案生成与定稿状态（先生成确认文案 -> Gemini 4 Hydrogen 编导配画面）
+   const [copyLoading, setCopyLoading] = useState(false)
+   const [copyModelLabel, setCopyModelLabel] = useState('deepseek-flash')
+   const [copyElapsedSec, setCopyElapsedSec] = useState<number | null>(null)
+@@ -482,10 +482,10 @@
+             <div>
+               <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                 <Sparkles size={18} color="#2860ed" />
+-                新建 AI 视频任务向导（DeepSeek 4.1-Flash 先定文案 · 再选剪辑风格）
++                新建 AI 视频任务向导（DeepSeek 4.1-Flash 先定文案 · Gemini 4 Hydrogen 编导配画面）
+               </h2>
+               <span style={{ fontSize: 12, color: '#687385' }}>
+-                第 ① 步定选题与文案方向 → 第 ② 步用 4.1-Flash 生成多角度鲜活文案并确认 → 第 ③ 步选择剪辑风格与背景音乐 → 第 ④ 步生成分镜预览，审核后再出片
++                第 ① 步定选题与文案方向 → 第 ② 步用 4.1-Flash 生成多角度鲜活文案并确认 → 第 ③ 步选择剪辑风格与背景音乐 → 第 ④ 步由 Gemini 4 Hydrogen 生成分镜预览，审核后再出片
+               </span>
+             </div>
+ 
+@@ -974,7 +974,7 @@
+                 </div>
+ 
+                 <div className="vw-field" style={{ marginBottom: 0 }}>
+-                  <label htmlFor="video-copy-text">口播文案（可直接修改，每行对应一个分镜）</label>
++                  <label htmlFor="video-copy-text">口播文案（可直接修改，编导会按画面需要拆镜）</label>
+                   <textarea
+                     style={{ minHeight: 136, lineHeight: 1.7, fontSize: 13.5 }}
+                     id="video-copy-text"
+@@ -982,7 +982,7 @@
+                     disabled={copyLoading}
+                     onChange={(e) => { setDraftCopyText(e.target.value); setCopyConfirmed(false) }}
+                     placeholder={
+-                      '点击上方「立即生成 3 套候选文案」由 DeepSeek 4.1-Flash 自动撰写，或直接在此粘贴/编写您的口播词（每行代表 1 个镜头）…'
++                      '点击上方「立即生成 3 套候选文案」由 DeepSeek 4.1-Flash 自动撰写，或直接在此粘贴/编写您的口播词（每行代表一段口播，编导可拆成多个镜头）…'
+                     }
+                   />
+                 </div>
+@@ -1197,7 +1197,7 @@
+ 
+           {wizardStep === 4 && (
+             <div className="vw-alert vw-alert--success">
+-              <p>下一步只生成分镜与选片预览，不生成视频。检查每镜画面并确认后，才开始配音与成片合成。</p>
++              <p>下一步由 Gemini 4 Hydrogen 看素材关键帧、生成分镜与选片预览。普通模式至少安排一个 AI 场景，纯实拍模式不生图。检查并确认分镜后，才生成图片、配音与视频。</p>
+               <p>当前配音：{settings?.defaultAudioSpec.ttsProvider === 'gemini_flash_lite_tts'
+                 ? 'Gemini Flash-Lite TTS（失败时自动使用 Edge-TTS）' : 'Edge-TTS（免费）'}。</p>
+               <Link href={`${baseRoute}/image-ai`}>前往模型配置</Link>
+--- before/engine/scripts/orchestrator.py
++++ after/engine/scripts/orchestrator.py
+@@ -38,13 +38,13 @@
+ from providers.base import (
+     BudgetExceededError,
+     CostLedgerManager,
+-    DeepSeekPlannerAdapter,
+     DuplicateUnknownCallError,
+     EdgeYunjianTTSAdapter,
+     ImportedScriptPlannerAdapter,
+     RemotionComposerAdapter,
+ )
+ from providers.image_providers import TieredImageSupplementManager
++from providers.gemini_director import GeminiDirectorAdapter
+ from transcode_avconvert import transcode_real_clip
+ 
+ load_dotenv(ENGINE_ROOT / ".env")
+@@ -486,11 +486,7 @@
+                 if req.get("script_json"):
+                     planner_provider = ImportedScriptPlannerAdapter(Path(req["script_json"]))
+                 else:
+-                    planner_provider = DeepSeekPlannerAdapter(
+-                        api_key=os.getenv("DEEPSEEK_API_KEY", ""),
+-                        base_url=os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
+-                        model=os.getenv("DEEPSEEK_MODEL", "deepseek-flash"),
+-                    )
++                    planner_provider = GeminiDirectorAdapter(catalog_map)
+ 
+                 plan_obj = planner_provider.plan_storyboard(
+                     topic=req["topic"],
+@@ -516,12 +512,14 @@
+                     style_spec=req.get("style_spec"),
+                     audio_spec=req.get("audio_spec"),
+                 )
++                if plan_obj.get("director"):
++                    manifest["director"] = plan_obj["director"]
+                 self.manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+                 self.pending_img_path.write_text(json.dumps(pending_imgs, ensure_ascii=False, indent=2), encoding="utf-8")
+                 self._finish_step(
+                     current_step,
+                     t_step,
+-                    summary=f"新生成分镜清单: 短标题『{manifest['topic']['shortTitle']}』, 共 {len(manifest['shots'])} 镜, 需补图 {len(pending_imgs)} 张",
++                    summary=f"{(plan_obj.get('director') or {}).get('model', '导入脚本')} 新生成分镜清单: 短标题『{manifest['topic']['shortTitle']}』, 共 {len(manifest['shots'])} 镜, 需补图 {len(pending_imgs)} 张",
+                     reused_cache=False,
+                 )
+ 
+--- before/engine/scripts/planner.py
++++ after/engine/scripts/planner.py
+@@ -5,7 +5,7 @@
+ 1. 支持 6 大创作方向 × 5 种文案风格 × 5 种开头钩子 × 动态时长（25s/40s/60s）× 优秀文案参考 × 自定义要求；
+ 2. 彻底移除单一“白墙花窗”固定模板痕迹，按实际主题与企业产品/知识库动态提权匹配真实素材；
+ 3. 严禁机械堆砌营销套话，要求开头抓痛点/认知差、中段给具体可执行标准、结尾按方向自然收束；
+-4. 实拍优先原则落地：实拍库能支撑的镜头一律用 real_video，仅对确实缺失的整体落地场景按需安排 0~1 张（案例对比最多 2 张）AI 补图；若开启纯实拍风格则 0 张 AI 补图；
++4. 实拍优先原则落地：实拍库能支撑的镜头一律用 real_video，仅对确实缺失的整体落地场景按需安排 至少 1 个 AI 场景镜头；若开启纯实拍风格则 0 张 AI 补图；
+ 5. 自动输出每镜语义高亮关键词（highlightKeywords），确保任意行业与选题均有精准字幕高亮。
+ """
+ 
+@@ -277,12 +277,12 @@
+             "3. 【实拍与网络实景优先 · AI 场景克制补缺】：\n"
+             + mix_hint
+             + "   - 凡是展示具体产品细节、纹样工艺、施工过程、装车发货、展厅现货的分镜，必须使用候选库中的真实 `asset_id`（`sourceKind: \"real_video\"`），严禁重复使用同一个 `asset_id`。\n"
+-            "   - 仅当选题确实需要展示“建筑整体落地环境远景”（如整面庭院影壁墙落地全景、门楼整体外观）而素材库缺少对应镜头时，才允许安排 **0 到 1 个** `ai_image` 场景补缺镜头（仅在确需强烈改造对比且允许 before_after_wipe 时才用 `before_after_pair`）。如果素材库已足够支撑全片，可以 0 张 AI 图！\n"
++            "   - 仅当选题确实需要展示“建筑整体落地环境远景”（如整面庭院影壁墙落地全景、门楼整体外观）而素材库缺少对应镜头时，才允许安排 **至少 1 个** `ai_image` 场景补缺镜头（仅在确需强烈改造对比且允许 before_after_wipe 时才用 `before_after_pair`）。非纯实拍任务必须至少安排一个 AI 场景效果镜头；缺少匹配实拍时可增加，不得为凑实拍使用不相关画面。\n"
+             "   - 严禁把其他主题的元素（例如选题讲影壁墙时，绝不要莫名其妙写镂空花窗！）塞进提示词或角标。AI 生图 `prompt` 必须紧扣本条选题的真实建筑场景，写明 9:16 竖屏写实建筑摄影、自然光影，且严禁出现文字、汉字、牌匾书法、水印。"
+         )
+     else:
+         ai_image_rule = (
+-            "3. 【实拍与 AI 场景结合】：优先使用候选池中的可用实拍素材，不足的分镜使用 `ai_image` 生成写实 9:16 行业场景图（严禁画面出现任何文字或水印）。"
++            "3. 【实拍与 AI 场景结合】：优先使用候选池中的可用实拍素材，至少安排一个 AI 场景效果镜头，不足的分镜使用 `ai_image` 生成写实 9:16 行业场景图（严禁画面出现任何文字或水印）。"
+         )
+ 
+     brand_rule = (
+@@ -308,8 +308,8 @@
+     if approved_full_text:
+         approved_copy_rule = (
+             "\n6. 【最高铁律：严格锁定已定稿口播文案，按所选剪辑风格拆镜与配画面】：\n"
+-            f"   - 用户/主笔已完成第一阶段文案定稿（共 {shot_count} 镜）。你现在的角色是【分镜与视觉包装导演】！\n"
+-            "   - **必须原汁原味保留定稿口播的原词、语气和句子顺序**填入各镜 `narrationText`（若定稿已按行分好段落，则逐行对应 `shot_01` ~ `shot_0N`；若定稿为连贯段落，则按语义自然切分为对应镜数，严禁擅自把用户的大白话改写成书面八股词！）。\n"
++            f"   - 用户/主笔已完成第一阶段文案定稿（原有 {shot_count} 段，可拆镜）。你现在的角色是【分镜与视觉包装导演】！\n"
++            "   - **必须原汁原味保留定稿口播的原词、语气和句子顺序**填入各镜 `narrationText`（可以按语义将长段落拆成多个短镜头，镜头数可多于段落数，按顺序拼接口播必须与定稿逐字相同，严禁擅自把用户的大白话改写成书面八股词！）。\n"
+             f"   - 根据用户选定的剪辑风格（当前 presetId=`{style.get('presetId') or 'feed_stream'}`），为每一句定稿台词匹配候选池中最契合的 `selectedAssetId`、提取原文 `highlightKeywords`，并配置最出彩的 `overlay` 动态视觉卡片。\n"
+         )
+ 
+@@ -328,7 +328,7 @@
+    - 严禁捏造未在【已核实企业事实】中出现的毫米级参数、耐寒度数、专利数量或工程奖项；
+    - {brand_rule}
+ 5. 【时长、分镜数与包装规范】：
+-   - 本片规划 **{shot_count} 个分镜**，若无外部定稿文案，每镜口播 `narrationText` 控制在 {char_range} 个汉字；若有【已定稿口播文案】，严格以定稿文案为准！
++   - 本片规划 **约 {shot_count} 个分镜（有定稿时可按画面需要拆镜，最多 16 镜）**，若无外部定稿文案，每镜口播 `narrationText` 控制在 {char_range} 个汉字；若有【已定稿口播文案】，严格以定稿文案为准！
+    - 选片匹配时长纪律：根据该镜台词字数估算口播时长（约每秒4.6字），优先选择 `clean_duration_sec` 充足且画面内容与该句台词一致的实拍素材。
+    - 每个分镜必须提取 2~3 个出现在该镜 `narrationText` 原文中的核心短词放入 `highlightKeywords`（每词 2~5 个字，严禁截断半个词，用于画面重点高亮）。
+    - 允许使用的 `overlay.type` 仅限：{json.dumps(allowed_overlays)}。所有角标、对比签（beforeLabel/afterLabel）、VS对撞词（vsLeft/vsRight/stampText）、计价框（priceTarget/priceUnit/inquiryText）、二选一条（choiceA/choiceB）、SVG指示点（callouts）、片尾总结卡（checklistTitle/checklistItems）必须 100% 紧扣本镜台词！{approved_copy_rule}
+@@ -420,12 +420,12 @@
+             ap_meta.append(f"建议发布摘要：{approved_copy['publishSummary']}")
+         meta_str = ("\n" + "\n".join(ap_meta)) if ap_meta else ""
+         user_parts.append(
+-            f"【已确认定稿口播文案（必须严格保留此口播词拆入 {shot_count} 个分镜，再按当前剪辑风格 `{style.get('presetId') or 'feed_stream'}` 匹配最佳实拍素材与视觉卡片！）】：{meta_str}\n{numbered_lines}"
++            f"【已确认定稿口播文案（必须严格保留此口播词拆入约 {shot_count} 个分镜，可按画面需要增加短镜头，再按当前剪辑风格 `{style.get('presetId') or 'feed_stream'}` 匹配最佳实拍素材与视觉卡片！）】：{meta_str}\n{numbered_lines}"
+         )
+     user_parts.append(
+         f"【本企业可用真实实拍素材候选池（共 {len(candidates)} 条）】：\n{json.dumps(candidates[:36], ensure_ascii=False, separators=(',', ':'))}"
+     )
+-    user_parts.append(f"请严格输出包含 {shot_count} 个分镜的高质量 JSON 方案。")
++    user_parts.append(f"请输出约 {shot_count} 个分镜的高质量 JSON 方案；已定稿长段落可拆成多个短镜头，最多 16 镜，必须保持口播全文与顺序不变。")
+ 
+     return system_prompt, "\n\n".join(user_parts)
+ 
+--- /dev/null
++++ after/engine/scripts/providers/gemini_director.py
+@@ -0,0 +1,196 @@
++"""Tenant-scoped Gemini visual storyboard director. No fallback to a text-only director."""
++from __future__ import annotations
++
++import base64
++import io
++import json
++import re
++import urllib.error
++import urllib.request
++from pathlib import Path
++from typing import Any
++
++from PIL import Image, ImageOps
++
++from engine_config import ENGINE_ROOT
++from planner import build_planner_prompts
++from providers.base import ScriptPlannerProvider, sha256_id
++
++MODEL = 'gemini-4-hydrogen'
++MAX_OUTPUT_TOKENS = 16384
++MAX_VISUAL_CANDIDATES = 18
++# Standard USD / million tokens, including thinking. Currency conversion is an estimate.
++INPUT_USD = 1.50
++OUTPUT_USD = 7.50
++USD_CNY_ESTIMATE = 7.50
++
++
++def tenant_key(tenant_id: Any) -> str:
++    # Never accept a caller-supplied namespace, global env key, or another company's key.
++    if not str(tenant_id).isdigit() or int(tenant_id) <= 0:
++        raise ValueError('Gemini 编导必须指定有效公司。')
++    try:
++        doc = json.loads((ENGINE_ROOT / '.runtime_ai_keys.json').read_text())
++        return str(doc.get(f'GEMINI_API_KEY__tenant_{int(tenant_id)}') or '').strip()
++    except (OSError, ValueError, TypeError):
++        return ''
++
++
++def validate_plan(plan: dict, candidates: list[dict], brief: dict, style: dict, facts: list[str]) -> None:
++    shots = plan.get('shots')
++    if not isinstance(shots, list) or not shots or len(shots) > 16:
++        raise ValueError('分镜必须为 1–16 个镜头。')
++    real_only = bool(brief.get('realFootageOnly')) or style.get('presetId') == 'natural_real_shot'
++    allowed = {c['asset_id'] for c in candidates if c.get('visualFrameCount', 0) > 0}
++    used = set()
++    images = 0
++    approved = brief.get('approvedCopy') or {}
++    copy = str(approved.get('fullText') or '\n'.join(approved.get('paragraphs') or []))
++    normalize = lambda s: re.sub(r'\s+', '', s)
++    narration = ''
++    known_numbers = set(re.findall(r'\d+(?:\.\d+)?', copy + '\n' + '\n'.join(facts)))
++    for shot in shots:
++        if not isinstance(shot, dict) or not str(shot.get('narrationText') or '').strip():
++            raise ValueError('每个分镜必须有口播台词。')
++        narration += shot['narrationText']
++        kind = shot.get('sourceKind')
++        if kind == 'real_video':
++            asset = shot.get('selectedAssetId')
++            if asset not in allowed or asset in used:
++                raise ValueError('实拍只能选择已看到关键帧的候选素材，且不能重复选片。')
++            used.add(asset)
++        elif kind in ('ai_image', 'before_after_pair'):
++            if real_only:
++                raise ValueError('纯实拍模式禁止 AI 生图。')
++            spec = shot.get('aiImageSpec') or {}
++            if not str(spec.get('prompt') or '').strip() or (kind == 'before_after_pair' and not str(spec.get('afterPrompt') or '').strip()):
++                raise ValueError('AI 镜头必须填写完整生图提示词。')
++            images += 1
++        else:
++            raise ValueError('分镜画面来源无效。')
++        # Includes checklist strings and priceTarget. Position/duration numbers are deliberately excluded.
++        overlay = shot.get('overlay') or {}
++        def strings(obj):
++            if isinstance(obj, str): return [obj]
++            if isinstance(obj, dict): return [v for x in obj.values() for v in strings(x)]
++            if isinstance(obj, list): return [v for x in obj for v in strings(x)]
++            return []
++        extra = set(re.findall(r'\d+(?:\.\d+)?', '\n'.join(strings(overlay)))) - known_numbers
++        if extra:
++            raise ValueError('画面卡片出现未核实的数字，禁止编造分项价格、尺寸或参数。')
++    if copy and normalize(narration) != normalize(copy):
++        raise ValueError('分镜必须完整保留确认后的口播原文与顺序，可以拆镜，不能改写或遗漏。')
++    if not real_only and images < 1:
++        raise ValueError('非纯实拍任务必须至少安排一个 AI 场景效果镜头。')
++
++
++class GeminiDirectorAdapter(ScriptPlannerProvider):
++    def __init__(self, catalog_map: dict):
++        self.catalog_map = catalog_map
++
++    def visual_candidates(self, candidates: list[dict]) -> tuple[list[dict], list[dict]]:
++        """Only read frames listed by the current tenant's catalog; never a path from model output."""
++        visible, parts = [], []
++        for candidate in candidates[:MAX_VISUAL_CANDIDATES]:
++            asset = self.catalog_map.get(candidate['asset_id']) or {}
++            frames = asset.get('keyframes') or []
++            stamps = asset.get('sample_timestamps') or []
++            window = asset.get('clean_window_sec') or [0, float('inf')]
++            eligible = [i for i in range(len(frames)) if i < len(stamps) and window[0] <= stamps[i] <= window[1]]
++            indices = list(dict.fromkeys([eligible[0], eligible[-1]])) if eligible else []
++            thumbnails = []
++            for i in indices:
++                try:
++                    with Image.open(Path(frames[i])) as im:
++                        thumbnails.append(ImageOps.contain(im.convert('RGB'), (256, 384)))
++                except (OSError, ValueError):
++                    continue
++            c = dict(candidate, visualFrameCount=len(thumbnails))
++            visible.append(c)
++            if not thumbnails:
++                continue
++            canvas = Image.new('RGB', (256 * len(thumbnails), 384), '#202020')
++            for i, thumb in enumerate(thumbnails):
++                canvas.paste(thumb, (256 * i + (256 - thumb.width) // 2, (384 - thumb.height) // 2))
++            buffer = io.BytesIO()
++            canvas.save(buffer, format='JPEG', quality=75)
++            parts.extend([
++                {'text': f"素材 {candidate['asset_id']} 可用区间首尾关键帧（左到右）。标签仅供参考，以实际画面为准："},
++                {'inlineData': {'mimeType': 'image/jpeg', 'data': base64.b64encode(buffer.getvalue()).decode()}},
++            ])
++        return visible, parts
++
++    def plan_storyboard(self, topic, audience, company_name, verified_facts, candidates, ledger,
++                        creative_brief=None, style_spec=None, tenant_id=None):
++        key = tenant_key(tenant_id)
++        if not key:
++            raise RuntimeError('本公司尚未配置 Gemini 编导密钥。请在「模型配置 → 配置 API Key」填写本公司 Gemini API Key。')
++        brief, style = creative_brief or {}, style_spec or {}
++        visible, image_parts = self.visual_candidates(candidates)
++        system, user = build_planner_prompts(topic, audience, company_name, verified_facts, visible, brief, style)
++        system += '''\n你实际负责视觉编导与选片，必须看候选关键帧，不凭文件名猜画面。
++素材中看到其他公司文字、水印、包装箱、仓库杂物、遮挡主体时，不选该片。画面内容必须能证明本句口播；产品特写不能充当完整庭院或影壁墙落地效果。
++没有 visualFrameCount 的素材不允许选择。禁止重复同一实拍。AI 场景是方案效果示意，不能声称是已交付案例；生图提示词必须具体对应本句的场景、构图、材质、尺度和光线，禁止文字、水印或虚构客户事实。
++只有核实资料及已确认文案中的价格、尺寸可用于画面卡片，禁止把总价自行拆成单项价。不能凭空添加编号数字。
++为了画面对得上口播，可以把一段长台词拆成多个短镜头；所有 narrationText 按序拼接必须与已确认口播逐字一致（只允许空白变化）。最终严格输出一个 JSON 对象。'''
++        parts = [{'text': user}, *image_parts]
++        last_error = None
++        for attempt in range(2):
++            payload = {
++                'systemInstruction': {'parts': [{'text': system}]},
++                'contents': [{'role': 'user', 'parts': parts}],
++                'generationConfig': {'responseMimeType': 'application/json', 'maxOutputTokens': MAX_OUTPUT_TOKENS,
++                                     'thinkingConfig': {'thinkingLevel': 'HIGH'}},
++            }
++            # Conservative upper bound, not an assertion of provider billing. Account for image + thought tokens.
++            upper_input = len((system + json.dumps(parts, ensure_ascii=False)).encode()) if not image_parts else len((system + user).encode()) + len(image_parts) // 2 * 2048 + 2048
++            reserve = round((upper_input * INPUT_USD + MAX_OUTPUT_TOKENS * OUTPUT_USD) / 1_000_000 * USD_CNY_ESTIMATE, 4)
++            if last_error and ledger.spent_cny + ledger.reserved_cny + reserve > ledger.max_budget_cny:
++                raise RuntimeError(f'Gemini 分镜未通过校验：{last_error}；剩余预算不足以重新规划，未开始生图或渲染。')
++            entry = ledger.reserve('2_script_plan', 'google_gemini', MODEL,
++                                   sha256_id({'tenant': str(tenant_id), 'payload': payload}), reserve)
++            request = urllib.request.Request(
++                f'https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent',
++                data=json.dumps(payload, ensure_ascii=False).encode(),
++                headers={'Content-Type': 'application/json', 'x-goog-api-key': key}, method='POST')
++            try:
++                with urllib.request.urlopen(request, timeout=180) as response:
++                    result = json.loads(response.read())
++            except urllib.error.HTTPError as error:
++                # No response bodies or request URLs/headers in logs (may expose credentials).
++                if error.code in (400, 401, 403, 404, 429):
++                    ledger.mark_failed_unbilled(entry, f'Gemini HTTP {error.code}')
++                else:
++                    ledger.mark_unknown_hold(entry, f'Gemini HTTP {error.code}，请核对调用后再重试')
++                raise RuntimeError(f'Gemini 编导调用失败（HTTP {error.code}），请检查本公司密钥的模型权限、额度和网络。') from None
++            except Exception:
++                ledger.mark_unknown_hold(entry, 'Gemini 响应结果未知，已阻止相同请求自动重扣费')
++                raise RuntimeError('Gemini 编导未返回明确结果，已暂停，避免重复计费。') from None
++            self.last_response = result
++            usage = result.get('usageMetadata') or {}
++            tokens_in = int(usage.get('promptTokenCount') or 0)
++            tokens_out = int(usage.get('candidatesTokenCount') or 0) + int(usage.get('thoughtsTokenCount') or 0)
++            estimate = (tokens_in * INPUT_USD + tokens_out * OUTPUT_USD) / 1_000_000 * USD_CNY_ESTIMATE
++            entry['cost_is_estimate'] = True
++            ledger.mark_succeeded(entry, estimate if usage else reserve, tokens_in, tokens_out,
++                                  '按标准 token 价格和估算汇率记账，非供应商账单；含推理 token。')
++            try:
++                candidate = (result.get('candidates') or [{}])[0]
++                if candidate.get('finishReason') not in (None, 'STOP'):
++                    raise ValueError('编导输出被截断或拦截。')
++                text = ''.join(p.get('text', '') for p in candidate.get('content', {}).get('parts', []) if not p.get('thought'))
++                plan = json.loads(text)
++                validate_plan(plan, visible, brief, style, verified_facts)
++                plan['director'] = {'provider': 'google_gemini', 'model': MODEL,
++                                    'visualAssetCount': sum(c['visualFrameCount'] > 0 for c in visible),
++                                    'minAiImageShots': 0 if brief.get('realFootageOnly') or style.get('presetId') == 'natural_real_shot' else 1}
++                return plan
++            except (ValueError, TypeError, KeyError) as error:
++                last_error = str(error)
++                entry['validation_error'] = last_error
++                ledger.mark_succeeded(entry, estimate if usage else reserve, tokens_in, tokens_out,
++                                      f'按标准 token 价格估算；分镜校验未通过：{last_error}')
++                if attempt:
++                    raise RuntimeError(f'Gemini 分镜未通过校验，未开始生图或渲染：{error}') from None
++                parts = [{'text': user + f'\n上次分镜未通过校验：{error}。请修正并重新输出完整 JSON。'}, *image_parts]
++        raise RuntimeError('Gemini 编导未生成有效分镜。')
+--- /dev/null
++++ after/engine/tests/test_gemini_director.py
+@@ -0,0 +1,81 @@
++"""Regression scenarios from the user's task 892192: no images, mismatched shots, invented prices."""
++import json
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++from unittest.mock import patch
++from PIL import Image
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
++from providers import gemini_director as g
++from providers.base import CostLedgerManager, DuplicateUnknownCallError
++from planner import build_manifest_from_plan
++
++
++class DirectorTests(unittest.TestCase):
++    def setUp(self):
++        self.candidates = [{'asset_id': 'one', 'visualFrameCount': 2}]
++        self.brief = {'approvedCopy': {'fullText': '宽2.4米。总价780元。'}}
++        self.real = {'sourceKind': 'real_video', 'selectedAssetId': 'one', 'narrationText': '宽2.4米。'}
++        self.ai = {'sourceKind': 'ai_image', 'narrationText': '总价780元。', 'aiImageSpec': {'prompt': '竖屏影壁庭院效果示意，无字'}}
++    def validate(self, shots, brief=None, style=None):
++        g.validate_plan({'shots': shots}, self.candidates, brief or self.brief, style or {}, [])
++    def test_ai_required_unless_explicit_real_mode(self):
++        real = dict(self.real, narrationText=self.brief['approvedCopy']['fullText'])
++        with self.assertRaisesRegex(ValueError, '至少'): self.validate([real])
++        self.validate([real], dict(self.brief, realFootageOnly=True))
++        self.validate([real], style={'presetId': 'natural_real_shot'})
++        with self.assertRaisesRegex(ValueError, '纯实拍'): self.validate([self.real, self.ai], dict(self.brief, realFootageOnly=True))
++    def test_no_changed_copy_reused_asset_or_unseen_asset(self):
++        self.validate([self.real, self.ai])
++        with self.assertRaisesRegex(ValueError, '原文'): self.validate([self.real, dict(self.ai, narrationText='总价780元起。')])
++        with self.assertRaisesRegex(ValueError, '重复'): self.validate([self.real, self.real, self.ai])
++        with self.assertRaisesRegex(ValueError, '关键帧'): self.validate([dict(self.real, selectedAssetId='other_tenant'), self.ai])
++    def test_no_invented_line_item_prices(self):
++        with self.assertRaisesRegex(ValueError, '编造'): self.validate([self.real, dict(self.ai, overlay={'checklistItems': ['福字150元', '总价780元']})])
++        self.validate([self.real, dict(self.ai, overlay={'priceTarget': '780', 'callouts': [{'label': '宽2.4米', 'xPercent': 50}]})])
++    def test_tenant_key_never_global_or_other_company(self):
++        with tempfile.TemporaryDirectory() as folder, patch.object(g, 'ENGINE_ROOT', Path(folder)):
++            Path(folder, '.runtime_ai_keys.json').write_text(json.dumps({'GEMINI_API_KEY': 'global', 'GEMINI_API_KEY__tenant_36': 'company36'}))
++            self.assertEqual(g.tenant_key(36), 'company36')
++            self.assertEqual(g.tenant_key(37), '')
++            with self.assertRaises(ValueError): g.tenant_key('../36')
++    def test_only_catalog_frames_in_clean_window_sent(self):
++        with tempfile.TemporaryDirectory() as folder:
++            paths=[]
++            for i in range(3):
++                path=Path(folder, f'{i}.jpg'); Image.new('RGB',(50,100)).save(path); paths.append(str(path))
++            adapter=g.GeminiDirectorAdapter({'one': {'keyframes': paths, 'sample_timestamps': [0,2,4], 'clean_window_sec':[1,5]}})
++            visible, parts=adapter.visual_candidates(self.candidates + [{'asset_id':'foreign'}])
++            self.assertEqual(visible[0]['visualFrameCount'],2)
++            self.assertEqual(visible[1]['visualFrameCount'],0)
++            self.assertEqual(len(parts),2)
++    def test_generatecontent_model_payload_and_manifest_pending_ai(self):
++        adapter=g.GeminiDirectorAdapter({})
++        plan={'shortTitle':'影壁方案', 'shots':[self.real,self.ai]}
++        response={'candidates':[{'finishReason':'STOP','content':{'parts':[{'text':json.dumps(plan)}]}}], 'usageMetadata':{'promptTokenCount':100,'candidatesTokenCount':200,'thoughtsTokenCount':50}}
++        class Response:
++            def __enter__(self): return self
++            def __exit__(self,*args): pass
++            def read(self): return json.dumps(response).encode()
++        entries=[]; ledger=CostLedgerManager(entries,2,lambda:None)
++        with patch.object(g,'tenant_key',return_value='test'), patch.object(adapter,'visual_candidates',return_value=(self.candidates,[])), patch.object(g.urllib.request,'urlopen',return_value=Response()) as call:
++            out=adapter.plan_storyboard('影壁','客户','公司',[],self.candidates,ledger,self.brief,{},36)
++        self.assertEqual(out['director']['model'],'gemini-4-hydrogen')
++        request=call.call_args.args[0]; payload=json.loads(request.data)
++        self.assertIn('/gemini-4-hydrogen:generateContent',request.full_url)
++        self.assertNotIn('temperature',payload['generationConfig'])
++        self.assertEqual(entries[0]['tokens_out'],250)
++        catalog={'one':{'asset_id':'one','usable':True,'quality_score':8,'clean_window_sec':[0,8],'read_only_path':'/test.mp4'}}
++        manifest,pending=build_manifest_from_plan('test','影壁','客户','公司',[],catalog,out,creative_brief=self.brief)
++        self.assertEqual(len(pending),1)
++        self.assertEqual(manifest['shots'][1]['sourceKind'],'ai_image')
++    def test_timeout_is_held_and_not_resubmitted(self):
++        adapter=g.GeminiDirectorAdapter({}); entries=[]; ledger=CostLedgerManager(entries,5,lambda:None)
++        with patch.object(g,'tenant_key',return_value='test'), patch.object(adapter,'visual_candidates',return_value=(self.candidates,[])), patch.object(g.urllib.request,'urlopen',side_effect=TimeoutError) as call:
++            with self.assertRaisesRegex(RuntimeError,'暂停'): adapter.plan_storyboard('主题','客户','公司',[],self.candidates,ledger,self.brief,{},36)
++            self.assertEqual(entries[0]['status'],'unknown_hold')
++            with self.assertRaises(DuplicateUnknownCallError): adapter.plan_storyboard('主题','客户','公司',[],self.candidates,ledger,self.brief,{},36)
++            self.assertEqual(call.call_count,1)
++
++if __name__ == '__main__': unittest.main()

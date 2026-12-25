@@ -1,0 +1,56 @@
+隔离真实工作台 + 模拟连接器
+PASS isolated Next fixture seeded {"tenantA":1,"tenantB":2,"media":1}
+PASS real Next workbench, per-target confirmation, worker and fake domestic acknowledgments, one call per platform
+
+离线浏览器与权限检查
+PASS 小红书核实只发起一次身份检查，登录失效时停止
+PASS 快手上传后身份复核提示具体失败步骤
+PASS 快手同一浏览会话复核昵称，换号时拦截
+PASS 小红书只读列表切换、匹配、审核、失败、重复、时间及标题过滤
+PASS 小红书滚动加载后找到候选作品
+PASS 小红书区分身份暂不可读、换号、原账号及列表未找到作品
+PASS 快手只读列表匹配、审核、失败、私密、重复、时间及标题过滤
+PASS 候选链接只取唯一匹配卡片，拒绝外站和重复作品
+PASS 快手核实区分标题、时间、字段和重复匹配，且不返回其他作品信息
+PASS 快手区分身份暂不可读、明确换号及原账号
+PASS 人工等待超过 30 分钟的候选与结束时间边界
+PASS 工作台限定提交开关、执行模式和公开确认校验
+PASS 限定授权、公开范围、AI 声明与单次发布按钮
+
+独立数据库
+PASS 抖音和 YouTube 发布记录区分等待确认与已确认
+PASS unsupported platforms and pending identities rejected before creating a plan
+PASS 国内辅助发布确认、重复确认及跨公司隔离
+PASS overdue draft, closed plan and late reopening require manual retry
+PASS three platforms, two successes never replayed, only one failed target retried
+PASS scheduled Meta remains pending until due; missed targets require manual retry
+PASS Meta draft confirmation, duplicate prevention, failed retry and interrupted quarantine
+PASS 视频号定时确认、平台隔离、重复确认和待核实保护
+PASS overdue unconfirmed schedules require separate explicit catch-up per platform
+PASS scheduled Douyin requires due-time manual confirmation; other platforms remain unconfirmed
+PASS 混合计划按平台分别确认，未确认目标不会被领取
+PASS failed completed plan protects media until cancellation; history retained and retry blocked
+PASS idempotent creation, tenant isolation, reference protection, unknown quarantine, scoped retry, cancel and soft delete
+
+定向测试
+
+··············
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  09:28:43
+   Duration  14.33s (transform 127ms, setup 57ms, import 98ms, tests 13.38s, environment 1.14s)
+
+
+TypeScript 检查退出码 0
+
+发布后验证恢复与单次点击补验
+PASS 发布后验证继续原任务且不重复点击
+
+补充隔离浏览器验证
+PASS 验证后成功页无需重新读取编辑器身份
+PASS 延迟出现的快手确认弹窗仅确认一次
+本机公司 36 的已绑定账号只读身份检查，未上传或发布
+{"platform":"kuaishou","state":"connected","identityMatches":true}
+{"platform":"xiaohongshu","state":"connected","identityMatches":true}
+TypeScript 检查退出码 0

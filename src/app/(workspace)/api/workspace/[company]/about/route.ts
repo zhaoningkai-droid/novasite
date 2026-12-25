@@ -9,12 +9,12 @@ type Context = { params: Promise<{ company: string }> }
 export async function PATCH(request: Request, { params }: Context) {
   try {
     const { company: slug } = await params
-    const scoped = await workspaceSettingsScope(slug, settingsAdminRoles)
+    const scoped = await workspaceSettingsScope(slug, [...settingsAdminRoles, 'customer'])
     if ('error' in scoped) return scoped.error
     const body = settingsObject(await request.json().catch(() => null))
     const { payload, company, user } = scoped
     const tenant = await payload.findByID({
-      collection: 'tenants', id: company.id, depth: 0,
+      collection: 'tenants', context: { customerContentWrite: true }, id: company.id, depth: 0,
       locale: company.defaultLocale, fallbackLocale: false, overrideAccess: false, user,
     })
     const existingIDs = new Set((tenant.fixedPages?.about?.modules || [])
@@ -29,7 +29,7 @@ export async function PATCH(request: Request, { params }: Context) {
       return NextResponse.json({ message: '只能选择当前公司的媒体库图片。' }, { status: 422 })
     }
     const saved = await payload.update({
-      collection: 'tenants', id: company.id, depth: 1, locale: company.defaultLocale, overrideAccess: false, user,
+      collection: 'tenants', context: { customerContentWrite: true }, id: company.id, depth: 1, locale: company.defaultLocale, overrideAccess: false, user,
       data: { fixedPages: { ...tenant.fixedPages, about: {
         ...tenant.fixedPages?.about,
         title: body.title === undefined ? tenant.fixedPages?.about?.title : settingsText(body.title),

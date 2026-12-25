@@ -1,0 +1,109 @@
+--- before/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
++++ after/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
+@@ -142,11 +142,34 @@
+     if (creatorOpen) setWizardStep((step) => step === 1 ? 1 : 2)
+   }, [creatorOpen])
+ 
++  const musicStorageKey = `novasite:video:last-music:${company.id}`
++  const rememberMusic = (next: VideoAudioSpec) => {
++    setAudioSpec(next)
++    try {
++      localStorage.setItem(musicStorageKey, JSON.stringify({
++        bgmEnabled: next.bgmEnabled,
++        bgmTrackId: next.bgmTrackId,
++        bgmRelPath: next.bgmRelPath,
++      }))
++    } catch { /* Music selection still works when browser storage is unavailable. */ }
++  }
++
+   const openCreator = () => {
+-    
+     if (settings) {
+       setStyleSpec(getEditingStyleForDirection(creativeBrief.creationDirection))
+-      setAudioSpec({ ...structuredClone(settings.defaultAudioSpec || getDefaultAudioSpec()), bgmEnabled: false, bgmTrackId: '', bgmRelPath: '' })
++      const base = structuredClone(settings.defaultAudioSpec || getDefaultAudioSpec())
++      const latest = [...projects].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
++      let previous: Partial<VideoAudioSpec> = latest?.audioSpec || base
++      try {
++        const saved = JSON.parse(localStorage.getItem(musicStorageKey) || 'null')
++        if (saved && typeof saved === 'object') previous = saved
++      } catch { /* Ignore invalid preferences and use this company's latest task. */ }
++      const selected = previous.bgmEnabled !== false
++        ? bgmTracks.find((track) => track.id === previous.bgmTrackId && track.relPath === previous.bgmRelPath)
++        : undefined
++      setAudioSpec({ ...base, bgmEnabled: Boolean(selected),
++        bgmTrackId: selected?.id || '', bgmRelPath: selected?.relPath || '',
++      })
+       setAllowPaidImages(Boolean(settings.allowPaidImageFallback))
+     }
+     setWizardStep(1)
+@@ -629,7 +652,7 @@
+               </div>
+ 
+                 <VideoMusicPicker companySlug={company.slug}
+-                  value={audioSpec} tracks={bgmTracks} onChange={setAudioSpec} />
++                  value={audioSpec} tracks={bgmTracks} onChange={rememberMusic} />
+               </div>
+ 
+               {!copyLoading && copyVariants.length > 0 && (
+--- before/tests/int/video-tts.int.spec.ts
++++ after/tests/int/video-tts.int.spec.ts
+@@ -2,7 +2,7 @@
+ // central model settings, and music in step 3 without voice selection in creation.
+ import { createElement } from 'react'
+ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+-import { afterEach, describe, expect, it, vi } from 'vitest'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+ import { mkdtemp, rm, stat } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+@@ -20,6 +20,14 @@
+ const settings = { defaultAudioSpec: getDefaultAudioSpec(), defaultStyleSpec: getDefaultStyleSpec(),
+   defaultMaxBudgetCny: 2, allowPaidImageFallback: false, savedPresets: [], catalogSummary: {},
+   imageAIConfig: {}, }
++beforeEach(() => {
++  const musicPreferences = new Map<string, string>()
++  vi.stubGlobal('localStorage', {
++    getItem: (key: string) => musicPreferences.get(key) ?? null,
++    setItem: (key: string, value: string) => { musicPreferences.set(key, value) },
++    clear: () => musicPreferences.clear(),
++  })
++})
+ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+ 
+ describe('company-scoped voice configuration', () => {
+@@ -126,6 +134,34 @@
+     expect(screen.queryByRole('button', { name: /分镜预览/ })).toBeNull()
+     expect(screen.queryByText(/独立文案主笔/)).toBeNull()
+     expect(screen.queryByText(/当前共/)).toBeNull()
++  })
++  it('remembers the last music choice per company, including choosing no music', async () => {
++    const tracks = [{ id: 'a', title: '轻快节拍', category: '轻快', relPath: 'bgm/a.mp3',
++      durationSec: 90, licenseStatus: 'verified_commercial', licenseSource: 'fixture' }]
++    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({
++      projects: [], settings, bgmTracks: tracks, products: [], knowledgeChunkCount: 0, uploadedFootage: [],
++    }) })))
++    render(createElement(VideoProjectListClient, { company }))
++    fireEvent.click((await screen.findAllByRole('button', { name: '新建视频任务' }))[0])
++    fireEvent.click(screen.getByRole('button', { name: '② 文案与音乐' }))
++    fireEvent.click(screen.getByRole('button', { name: '选用 轻快节拍' }))
++    expect(JSON.parse(localStorage.getItem('novasite:video:last-music:101')!).bgmTrackId).toBe('a')
++    fireEvent.click(screen.getByRole('button', { name: '收起创建工作台' }))
++    fireEvent.click(screen.getAllByRole('button', { name: '新建视频任务' })[0])
++    fireEvent.click(screen.getByRole('button', { name: '② 文案与音乐' }))
++    expect(screen.getByRole('button', { name: '取消选用 轻快节拍' }).getAttribute('aria-pressed')).toBe('true')
++    fireEvent.click(screen.getByRole('button', { name: '取消选用 轻快节拍' }))
++    fireEvent.click(screen.getByRole('button', { name: '收起创建工作台' }))
++    fireEvent.click(screen.getAllByRole('button', { name: '新建视频任务' })[0])
++    fireEvent.click(screen.getByRole('button', { name: '② 文案与音乐' }))
++    expect(screen.queryByRole('button', { name: '取消选用 轻快节拍' })).toBeNull()
++    expect(JSON.parse(localStorage.getItem('novasite:video:last-music:101')!).bgmEnabled).toBe(false)
++    cleanup()
++    localStorage.setItem('novasite:video:last-music:101', JSON.stringify({ bgmEnabled: true, bgmTrackId: 'a', bgmRelPath: 'bgm/a.mp3' }))
++    render(createElement(VideoProjectListClient, { company: { ...company, id: 202, slug: 'company-b' } }))
++    fireEvent.click((await screen.findAllByRole('button', { name: '新建视频任务' }))[0])
++    fireEvent.click(screen.getByRole('button', { name: '② 文案与音乐' }))
++    expect(screen.queryByRole('button', { name: '取消选用 轻快节拍' })).toBeNull()
+   })
+   it('submits edited copy and selected music for direct production only when Generate is clicked', async () => {
+     const fetcher = vi.fn(async (url: string, init?: RequestInit) => ({ ok: true, json: async () => {

@@ -1,0 +1,8 @@
+Generation method: built-in image_gen; transparent_background=true.
+
+Use case: logo-brand
+Create one polished original primary logo for 河北拓合诺工业科技有限公司 / Hebei Toheno Industrial Technology Co., Ltd., a Chinese manufacturer and exporter of industrial fasteners, high-strength bolts and precision custom connecting components, founded 2011.
+Asset: usable horizontal brand lockup for a professional industrial website header, packaging and business cards, on genuinely transparent background.
+Design: distinctive compact geometric symbol on the left, cleverly built from a strong capital T and two interlocking precision-machined forms. Subtle hexagonal fastener geometry, balanced negative space, a solid stable silhouette, engineered precision. Sophisticated and restrained, internationally credible B2B industrial identity. Symbol must be legible at small size and reproducible in one ink. Do not make a generic gear, globe, swoosh or realistic bolt.
+To the right, a carefully aligned typography block: exact Chinese text "拓合诺" in bold modern clean Chinese sans-serif, underneath exact English brand text "TOHENO" in a moderately spaced custom geometric sans-serif. Spelling T O H E N O. Chinese is prominent, English clearly readable, optical alignment with the symbol. No full legal name, no tagline or date.
+Colors: deep industrial navy #12324A with a small restrained warm copper-orange #D87932 accent in the connection detail, English text navy. Flat solid colors, crisp vector-like edges, no gradients, shadows, bevels, 3D, texture, photography, mockups, frames or presentation board. One single logo only, centered with generous clear space, wide horizontal composition, very high resolution. Transparent background with real alpha, no drawn checkerboard.

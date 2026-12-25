@@ -22,7 +22,7 @@ export async function deleteWorkspaceContent(request: Request, slug: string, col
     const { user } = await getMeUser()
     if (!user || !store.get('payload-token')?.value)
       throw new DeleteError('登录已失效，请重新登录。', 401)
-    if (!userHasRole(user, ['super-admin', 'site-admin']))
+    if (!userHasRole(user, ['super-admin', 'site-admin', 'customer']))
       throw new DeleteError('当前账号没有删除权限。', 403)
     const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
     if (!company || store.get('payload-tenant')?.value !== String(company.id))

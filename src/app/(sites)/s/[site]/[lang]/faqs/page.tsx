@@ -1,3 +1,8 @@
+import { sectionMetadata } from '@/platform/commercial/section-seo'
+import { translator, localize } from '@/platform/antique-tile/translate'
+import { zhSite, zhMeta } from '@/platform/antique-tile/Zh'
+import { headers } from 'next/headers'
+import { isSinoTile, SINO_TILE_SLUG } from '@/platform/antique-tile/content'
 import { renderSelectedTemplate } from '@/platform/new-templates/selected'
 import { notFound } from 'next/navigation'
 import { getPayload, type Where } from 'payload'
@@ -5,7 +10,7 @@ import config from '@payload-config'
 
 import RichText from '@/components/RichText'
 import { ExecutiveTenantFAQPage } from '@/platform/legacy-templates/ExecutiveTenantPages'
-import { copy, getSite, isSiteLocale, jsonLD } from '@/platform/site'
+import { copy, getBaseURL, getSite, isSiteLocale, jsonLD } from '@/platform/site'
 import { richTextToPlainText } from '@/platform/rich-text'
 
 type Props = {
@@ -20,12 +25,28 @@ const plain = (value: unknown): string => {
   return `${typeof record.text === 'string' ? record.text : ''} ${plain(record.root)} ${plain(record.children)}`.trim()
 }
 
+export async function generateMetadata({ params }: Props) {
+  const { site: slug, lang } = await params
+  if (lang === 'zh') { const localized = await zhMeta(await params, 'faqs'); if (localized) return localized }
+
+  if (slug !== SINO_TILE_SLUG || lang !== 'en') return sectionMetadata(slug, lang, '/faqs', 'about')
+  const site = await getSite(slug, lang)
+  if (!site || !isSinoTile(site, lang)) return {}
+  const canonical = `${getBaseURL(site, slug)}/en/faqs`
+  const title = 'Roof Tile and Brick Procurement FAQs'
+  const description = 'Find answers about Chinese roof tile sizing, sample approval, batch inspection, transport protection and ordering replacement pieces for overseas projects.'
+  return { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical } }
+}
+
 export default async function FAQPage({ params, searchParams }: Props) {
   const { lang, site: slug } = await params
+  const chineseSite = await zhSite(await params)
+  const tr=translator(!!chineseSite)
+
   if (!isSiteLocale(lang)) notFound()
-  const site = await getSite(slug, lang)
+  const site = chineseSite || await getSite(slug, lang)
   if (!site) notFound()
-  const newPage = await renderSelectedTemplate(site, lang, ['faqs'])
+  const newPage = chineseSite ? null : await renderSelectedTemplate(site, lang, ['faqs'])
   if (newPage) return newPage
 
   const payload = await getPayload({ config })
@@ -33,18 +54,20 @@ export default async function FAQPage({ params, searchParams }: Props) {
     site.selectedTemplate && typeof site.selectedTemplate === 'object'
       ? site.selectedTemplate.key
       : ''
-  if (selectedTemplateKey === 'executive-industrial-pro-v1') {
+  if (chineseSite || isSinoTile(site, lang) || selectedTemplateKey === 'executive-industrial-pro-v1') {
     const query = await searchParams
     const rawPage = Array.isArray(query.page) ? query.page[0] : query.page
     const requestedPage = Math.max(1, Number.parseInt(rawPage || '1', 10) || 1)
     const where: Where = {
       and: [{ tenant: { equals: site.id } }, { enabled: { equals: true } }],
     }
+    const pageSize = 10
     const count = await payload.find({
       collection: 'faqs',
       locale: lang,
       depth: 0,
-      limit: 1,
+      limit: pageSize,
+      select: { id: true } as never,
       overrideAccess: true,
       where,
     })
@@ -55,7 +78,7 @@ export default async function FAQPage({ params, searchParams }: Props) {
           collection: 'faqs',
           locale: lang,
           depth: 0,
-          limit: 10,
+          limit: pageSize,
           page,
           sort: 'sortOrder',
           overrideAccess: true,
@@ -64,16 +87,17 @@ export default async function FAQPage({ params, searchParams }: Props) {
       : { docs: [] }
     const items = result.docs.map((item) => ({
       id: item.id,
-      question: item.question,
-      answer: <RichText data={item.answer} enableGutter={false} />,
+      question: tr(item.question),
+      answer: <RichText data={localize(item.answer,!!chineseSite)} enableGutter={false} />,
     }))
     const faqPlain = result.docs.map((item) => ({
-      question: item.question,
-      answer: richTextToPlainText(item.answer) || plain(item.answer),
+      question: tr(item.question),
+      answer: tr(richTextToPlainText(item.answer) || plain(item.answer)),
     }))
     return (
       <>
         <ExecutiveTenantFAQPage
+          cleanSitePaths={(!!chineseSite || isSinoTile(site, lang)) && (await headers()).get('x-novasite-site-slug') === slug}
           items={items}
           locale={lang}
           page={page}

@@ -51,6 +51,7 @@ export function ExecutiveTenantInquiryForm({
       <div className="ed-inquiry-form__row">
         <label>
           {fields.name}
+          {required.name ? ' *' : ''}
           <input
             autoComplete="name"
             maxLength={inquiryTextLimits.name}
@@ -60,6 +61,7 @@ export function ExecutiveTenantInquiryForm({
         </label>
         <label>
           {labels.email}
+          {required.email ? ' *' : ''}
           <input
             autoComplete="email"
             maxLength={inquiryTextLimits.email}
@@ -93,7 +95,13 @@ export function ExecutiveTenantInquiryForm({
       ) : null}
       <label>
         {fields.message}
+        {required.message ? ' *' : ''}
         <textarea
+          placeholder={
+            site === 'dexin-gujian' && locale === 'zh'
+              ? '请填写至少 10 个字，例如：苏州庭院屋面约 120 平方米，想了解小青瓦及配件报价，下月到货。'
+              : undefined
+          }
           maxLength={inquiryTextLimits.message}
           minLength={10}
           name="message"

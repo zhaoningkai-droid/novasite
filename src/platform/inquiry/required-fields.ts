@@ -10,6 +10,13 @@ export function inquiryRequiredFields(configured: Record<string, boolean> = {}) 
   }
 }
 
+/** The English SinoTile microsite uses a two-field RFQ. Other tenants keep the existing defaults. */
+export function tenantInquiryRequiredFields(siteSlug: string, configured: Record<string, boolean> = {}) {
+  return siteSlug === 'sinotile-sourcing'
+    ? { name: false, phone: false, company: false, email: true, message: true }
+    : inquiryRequiredFields(configured)
+}
+
 /** Shared client/server limits; form controls must not promise longer inputs. */
 export const inquiryTextLimits = {
   site: 80,

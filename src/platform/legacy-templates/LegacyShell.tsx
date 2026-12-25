@@ -1,14 +1,14 @@
 import Link from 'next/link'
 import React from 'react'
 import configPromise from '@payload-config'
-import { getPayload } from 'payload'
+import { templatePayload as getPayload } from '@/platform/commercial/demo-data'
 import type { Tenant } from '@/payload-types'
 import { copy, getBaseURL, jsonLD, locales, siteHref, type SiteLocale } from '@/platform/site'
 import { CustomerBrand } from '@/platform/components/CustomerBrand/CustomerBrand'
 import { sortedNavigation } from '@/platform/navigation-model'
 
-export async function LegacyShell({site, locale: lang, children}: {
-  site: Tenant; locale: SiteLocale; children: React.ReactNode
+export async function LegacyShell({site, locale: lang, children, base}: {
+  site: Tenant; locale: SiteLocale; base?: string; children: React.ReactNode
 }) {
   const siteSlug = site.slug
   const enabledLocales = site.enabledLocales?.length ? site.enabledLocales : locales
@@ -45,7 +45,8 @@ export async function LegacyShell({site, locale: lang, children}: {
   const homepageFooter = site.fixedPages?.footer
   const socialLinks = (homepageFooter?.socialLinks || {}) as Record<string, string>
   const activeSocialLinks = Object.entries(socialLinks).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && Boolean(entry[1]))
-  const toSiteHref = (href: string) => siteHref(siteSlug, lang, href === '/' ? '' : href)
+  const pageHref = (slug: string, locale: SiteLocale, path = '') => base ? base.replace(/\/[^/]+$/, '/' + locale) + path : siteHref(slug, locale, path)
+  const toSiteHref = (href: string) => pageHref(siteSlug, lang, href === '/' ? '' : href)
 
   const organization = {
     '@context': 'https://schema.org', '@type': 'Organization', name: site.branding.companyName,
@@ -62,18 +63,18 @@ export async function LegacyShell({site, locale: lang, children}: {
           style={{ '--site-primary': primary, '--site-accent': accent } as React.CSSProperties}
         >
           <header className="site-header"><div className="site-wrap site-header__inner">
-            <CustomerBrand className="site-logo" href={siteHref(siteSlug, lang)} companyName={site.branding.companyName} headerText={site.branding.headerText} logo={logo?.url} />
+            <CustomerBrand className="site-logo" href={pageHref(siteSlug, lang)} companyName={site.branding.companyName} headerText={site.branding.headerText} logo={logo?.url} />
             <nav className="site-nav" aria-label="Primary navigation">
               {navigation.map((item) => item.children?.length ? <details className="site-nav-menu" key={item.id || item.href}><summary>{item.label}</summary><div className="site-nav-menu__panel"><Link href={toSiteHref(item.href)}>{item.label}</Link>{item.children.map((child) => <Link href={toSiteHref(child.href)} key={child.id || child.href}>{child.label}</Link>)}</div></details> : <Link href={toSiteHref(item.href)} key={item.id || item.href}>{item.label}</Link>)}
-              <div className="site-languages">{enabledLocales.map((locale) => <Link href={siteHref(siteSlug, locale)} key={locale}>{locale}</Link>)}</div>
-              <Link className="site-quote" href={siteHref(siteSlug, lang, '/contact')}>{t.quote}</Link>
+              <div className="site-languages">{enabledLocales.map((locale) => <Link href={pageHref(siteSlug, locale)} key={locale}>{locale}</Link>)}</div>
+              <Link className="site-quote" href={pageHref(siteSlug, lang, '/contact')}>{t.quote}</Link>
             </nav>
             <details className="site-mobile-menu">
               <summary aria-label={menuLabel}>{menuLabel}</summary>
               <div>
                 {navigation.map((item) => <Link href={toSiteHref(item.href)} key={`mobile-${item.id || item.href}`}>{item.label}</Link>)}
-                {enabledLocales.map((locale) => <Link href={siteHref(siteSlug, locale)} key={`mobile-${locale}`}>{locale.toUpperCase()}</Link>)}
-                <Link className="site-quote" href={siteHref(siteSlug, lang, '/contact')}>{t.quote}</Link>
+                {enabledLocales.map((locale) => <Link href={pageHref(siteSlug, locale)} key={`mobile-${locale}`}>{locale.toUpperCase()}</Link>)}
+                <Link className="site-quote" href={pageHref(siteSlug, lang, '/contact')}>{t.quote}</Link>
               </div>
             </details>
           </div></header>

@@ -131,7 +131,7 @@ function UploadPlaceholder({ hint, icon = 'image', onUpload }: { hint: string; i
 type AboutPreview = { description: string; imageURL?: string | null; title: string }
 
 export function HomepageBannerEditor({ aboutPreview = [], companyID, companySlug, initial, isExecutive = false, recommendedCases = [], recommendedProducts = [] }: { aboutPreview?: AboutPreview[]; companyID: number; companySlug: string; initial: Values; isExecutive?: boolean; recommendedCases?: Recommendation[]; recommendedProducts?: Recommendation[] }) {
-  const { canManageSite } = useWorkspacePermissions()
+  const { canEditSiteContent: canManageSite, customerMode } = useWorkspacePermissions()
   const [activeModule, setActiveModule] = useState<ModuleName>('banner')
   const [bannerTab, setBannerTab] = useState<BannerTab>('desktop')
   const [activeBannerIndex, setActiveBannerIndex] = useState(0)
@@ -296,7 +296,7 @@ export function HomepageBannerEditor({ aboutPreview = [], companyID, companySlug
   return <section className="homepage-banner-editor">
     <header className="homepage-banner-editor__page-header">
       <div><h1>首页管理</h1></div>
-      <div className="content-translation-header-actions"><ContentTranslationAction companySlug={companySlug} resource="homepage" id={companyID} disabled={dirtyModules.length > 0 || saving || uploadProgress !== null || !canManageSite} refreshKey={JSON.stringify(saved)} onLockedChange={setTranslationLocked} /><button className="homepage-banner-editor__save" disabled={saving || translationLocked || !canManageSite} onClick={() => void save()} type="button"><Save aria-hidden="true" size={17} />{saving ? '处理中…' : '保存当前模块'}</button></div>
+      <div className="content-translation-header-actions">{!customerMode && <ContentTranslationAction companySlug={companySlug} resource="homepage" id={companyID} disabled={dirtyModules.length > 0 || saving || uploadProgress !== null || !canManageSite} refreshKey={JSON.stringify(saved)} onLockedChange={setTranslationLocked} />}<button className="homepage-banner-editor__save" disabled={saving || translationLocked || !canManageSite} onClick={() => void save()} type="button"><Save aria-hidden="true" size={17} />{saving ? '处理中…' : '保存当前模块'}</button></div>
     </header>
     <div className="homepage-banner-editor__workspace">
       <aside aria-label="首页模块列表" className="homepage-banner-editor__module-list">

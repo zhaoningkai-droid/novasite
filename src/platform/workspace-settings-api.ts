@@ -20,6 +20,9 @@ export async function workspaceSettingsScope(slug: string, roles?: PlatformRole[
   }
   const { user } = await getMeUser()
   if (!user) return { error: NextResponse.json({ message: '登录已失效，请重新登录。' }, { status: 401 }) }
+  if (userHasRole(user, ['customer']) && (!roles || !roles.includes('customer'))) {
+    return { error: NextResponse.json({ message: '当前账号没有执行此操作的权限。' }, { status: 403 }) }
+  }
   if (roles && !userHasRole(user, roles)) {
     return { error: NextResponse.json({ message: '当前账号没有执行此操作的权限。' }, { status: 403 }) }
   }

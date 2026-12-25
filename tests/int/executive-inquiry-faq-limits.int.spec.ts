@@ -1,5 +1,5 @@
 import { APIError, type PayloadRequest } from 'payload'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { submitInquiryEndpoint } from '@/endpoints/submitInquiry'
 import {
@@ -8,8 +8,11 @@ import {
   TENANT_FAQ_LIMIT_MESSAGE,
 } from '@/platform/faq-limits'
 
+afterEach(() => vi.unstubAllEnvs())
+
 describe('generic inquiry address and FAQ limit', () => {
   it('stores the visitor address on the lead record', async () => {
+    vi.stubEnv('INQUIRY_PERSISTENCE_ENABLED', 'false')
     const create = vi.fn().mockResolvedValue({ id: 1 })
     const find = vi.fn().mockResolvedValue({
       docs: [{ id: 42, fixedPages: { homepage: {} } }],

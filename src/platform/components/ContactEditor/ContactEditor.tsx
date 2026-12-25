@@ -24,7 +24,7 @@ const qrFields: { field: QRField; label: string }[] = [
 export function ContactEditor({ companySlug, initial }: {
   companySlug: string; initial: ContactValues
 }) {
-  const { canManageSite } = useWorkspacePermissions()
+  const { canEditSiteContent: canManageSite } = useWorkspacePermissions()
   const [value, setValue] = useState(initial)
   const [saved, setSaved] = useState(initial)
   const [saving, setSaving] = useState(false)

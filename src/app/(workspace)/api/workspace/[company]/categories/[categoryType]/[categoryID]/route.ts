@@ -35,7 +35,7 @@ export async function PATCH(request: Request, { params }: Context) {
     if (!isWorkspaceCategoryKind(categoryType)) throw new SettingsInputError('分类类型无效。')
     const id = settingsID(rawID, '分类')
     if (!id) throw new SettingsInputError('分类编号无效。')
-    const scoped = await workspaceSettingsScope(slug, settingsEditorRoles)
+    const scoped = await workspaceSettingsScope(slug, [...settingsEditorRoles, 'customer'])
     if ('error' in scoped) return scoped.error
     const current = await findOwnedWorkspaceCategory(scoped.payload, categoryType, id, scoped.company.id, scoped.user)
     if (!current) return NextResponse.json({ message: '未找到当前公司的分类。' }, { status: 404 })
@@ -67,7 +67,7 @@ export async function DELETE(_request: Request, { params }: Context) {
     if (!isWorkspaceCategoryKind(categoryType)) throw new SettingsInputError('分类类型无效。')
     const id = settingsID(rawID, '分类')
     if (!id) throw new SettingsInputError('分类编号无效。')
-    const scoped = await workspaceSettingsScope(slug, settingsAdminRoles)
+    const scoped = await workspaceSettingsScope(slug, [...settingsAdminRoles, 'customer'])
     if ('error' in scoped) return scoped.error
     const transactionID = await scoped.payload.db.beginTransaction()
     if (transactionID === null) throw new Error('Transaction unavailable')

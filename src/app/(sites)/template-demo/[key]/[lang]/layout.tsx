@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
+import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import '@/app/(frontend)/globals.css'
 import './executive-demo.css'
+import { getLegacyTemplate } from '@/platform/legacy-template-catalog'
 import { getNewTemplate } from '@/platform/new-templates/registry'
 
 export async function generateMetadata({
@@ -11,8 +14,8 @@ export async function generateMetadata({
   params: Promise<{ key: string; lang: string }>
 }): Promise<Metadata> {
   const { key } = await params
-  const title = getNewTemplate(key)?.name || (
-    key === 'power-705-v1'
+  const title = getNewTemplate(key)?.name || getLegacyTemplate(key)?.name || (
+    key === 'spec-supply-v1' ? '工程采购 · 规格目录' : key === 'trinasolar-energy-v1' ? '智慧能源 · 天合风格' : key === 'power-705-v1'
       ? '配电柜 · 工业'
       : key === 'autoparts-571-v1'
         ? '紧固件 · 标准件'
@@ -29,9 +32,14 @@ export default async function TemplateDemoLayout({
   params,
 }: {
   children: ReactNode
-  params: Promise<{ lang: string }>
+  params: Promise<{ key: string; lang: string }>
 }) {
-  const { lang } = await params
+  const { key, lang } = await params
+  const host = (await headers()).get('host')?.split(':')[0]?.toLowerCase()
+  if (process.env.PLATFORM_DOMAINS_ENABLED === 'true' && host === 'demo.' + process.env.PLATFORM_ROOT_DOMAIN?.toLowerCase()) {
+    const { allowedDemo } = await import('@/platform/commercial/catalog-public')
+    if (!await allowedDemo(key, lang)) notFound()
+  }
   return (
     <html
       lang={lang === 'zh' ? 'zh-CN' : lang}

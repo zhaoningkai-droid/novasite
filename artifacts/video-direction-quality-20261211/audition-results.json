@@ -1,0 +1,29 @@
+[
+  {
+    "name": "before-charon",
+    "durationSec": 12.94,
+    "providerUsed": "gemini_flash_lite_tts",
+    "model": "gemini-3.8-flash-lite-tts",
+    "captionAlignment": "character_weighted",
+    "voiceUsed": "Charon",
+    "speechStyle": ""
+  },
+  {
+    "name": "after-feed-puck",
+    "durationSec": 12.78,
+    "providerUsed": "gemini_flash_lite_tts",
+    "model": "gemini-3.8-flash-lite-tts",
+    "captionAlignment": "character_weighted",
+    "voiceUsed": "Puck",
+    "speechStyle": "自然有交流感的普通话，像对一个人分享亲身发现。开头直接、有吸引力，中段轻快清晰，关键信息重读，句尾自然收住。不要喊叫、不要夸张叫卖、不要刻意压低声音。 严格朗读所提供的原文，不增删文字；保持全片统一音色和说话人格。"
+  },
+  {
+    "name": "after-product-aoede",
+    "durationSec": 16.21,
+    "providerUsed": "gemini_flash_lite_tts",
+    "model": "gemini-3.8-flash-lite-tts",
+    "captionAlignment": "character_weighted",
+    "voiceUsed": "Aoede",
+    "speechStyle": "从容、细腻、有质感的普通话产品介绍。语速舒展，细节处稍停，避免气声过多和故作低沉，保持亲近可信。 严格朗读所提供的原文，不增删文字；保持全片统一音色和说话人格。"
+  }
+]

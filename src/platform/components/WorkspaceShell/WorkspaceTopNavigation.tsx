@@ -1,23 +1,39 @@
 'use client'
 
-import { Layers3, LogOut, LoaderCircle } from 'lucide-react'
+import { Clapperboard, Layers3, LogOut, LoaderCircle, Share2 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { geoKeywordPath, isGeoWorkspace, isKnowledgeWorkspace } from '@/platform/geo/navigation'
+import {
+  geoKeywordPath,
+  isGeoWorkspace,
+  isKnowledgeWorkspace,
+  isVideoWorkspace,
+  videoWorkspacePath,
+} from '@/platform/geo/navigation'
+import { isSocialWorkspace, socialPath } from '@/platform/social/navigation'
 import { WorkspaceTranslationAssistant } from './WorkspaceTranslationAssistant'
 
 export function WorkspaceTopNavigation({
   companySlug,
   canUseGeo = false,
+  canUseSocial = false,
+  socialReadOnly = false,
+  showTranslation = true,
 }: {
   companySlug?: string
   canUseGeo?: boolean
+  canUseSocial?: boolean
+  socialReadOnly?: boolean
+  showTranslation?: boolean
 } = {}) {
   const router = useRouter()
   const pathname = usePathname()
   const geoActive = isGeoWorkspace(pathname)
   const knowledgeActive = isKnowledgeWorkspace(pathname)
+  const videoActive = isVideoWorkspace(pathname)
+  const socialActive = isSocialWorkspace(pathname)
+  const websiteActive = !geoActive && !knowledgeActive && !videoActive && !socialActive
   const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState('')
 
@@ -42,8 +58,8 @@ export function WorkspaceTopNavigation({
         {companySlug ? (
           <>
             <Link
-              aria-current={!geoActive && !knowledgeActive ? 'page' : undefined}
-              className={`workspace-top-navigation__item ${!geoActive && !knowledgeActive ? 'is-active' : ''}`}
+              aria-current={websiteActive ? 'page' : undefined}
+              className={`workspace-top-navigation__item ${websiteActive ? 'is-active' : ''}`}
               href={`/workspace/${companySlug}/website/analytics`}
             >
               <Layers3 size={16} aria-hidden="true" />
@@ -67,6 +83,23 @@ export function WorkspaceTopNavigation({
                 企业知识库
               </Link>
             )}
+            {canUseGeo && (
+              <Link
+                aria-current={videoActive ? 'page' : undefined}
+                className={`workspace-top-navigation__item ${videoActive ? 'is-active' : ''}`}
+                href={videoWorkspacePath(companySlug)}
+              >
+                <Clapperboard size={15} aria-hidden="true" />
+                AI 云剪
+              </Link>
+            )}
+            {canUseSocial && (
+              <Link aria-current={socialActive ? 'page' : undefined}
+                className={`workspace-top-navigation__item ${socialActive ? 'is-active' : ''}`}
+                href={socialPath(companySlug, socialReadOnly ? 'records' : 'accounts')}>
+                <Share2 size={16} aria-hidden="true" /> 社媒运营
+              </Link>
+            )}
           </>
         ) : (
           <span aria-current="page" className="workspace-top-navigation__item is-active">
@@ -81,9 +114,10 @@ export function WorkspaceTopNavigation({
             {error}
           </span>
         )}
-        {companySlug && !geoActive && !knowledgeActive && (
+        {companySlug && websiteActive && showTranslation && (
           <WorkspaceTranslationAssistant companySlug={companySlug} />
         )}
+        <Link href="/workspace/account">账号安全</Link>
         <button
           aria-label="退出登录"
           className="workspace-top-navigation__logout"

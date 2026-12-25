@@ -1,3 +1,4 @@
+import { contentDeleters } from '@/access/roles'
 import type { CollectionConfig } from 'payload'
 
 import { authenticatedOrPublished } from '../access/authenticatedOrPublished'
@@ -13,7 +14,7 @@ export const requiredUnlessLegacyBaseEdit = (label: string) => (value: unknown, 
 export const Products: CollectionConfig = {
   slug: 'products',
   labels: { singular: '产品', plural: '产品管理' },
-  access: { create: contentEditors, delete: siteAdmins, read: authenticatedOrPublished, update: contentEditors },
+  access: { create: contentEditors, delete: contentDeleters, read: authenticatedOrPublished, update: contentEditors },
   admin: {
     group: '产品中心',
     useAsTitle: 'title',

@@ -15,11 +15,18 @@
 }
 
 :80 {
-  @platform host {$PLATFORM_ROOT_DOMAIN} *.{$PLATFORM_ROOT_DOMAIN}
+  @platform host {$PLATFORM_ROOT_DOMAIN} *.{$PLATFORM_ROOT_DOMAIN} {$PLATFORM_CUSTOM_HOSTS}
   handle @platform {
     redir https://{host}{uri} 308
   }
-  respond "Not found" 404
+  # New customer hosts come from the application allowlist, without per-site edits.
+  handle {
+    forward_auth app:3000 {
+      uri /api/platform/tls-authorization?domain={host}
+      header_up Host app:3000
+    }
+    redir https://{host}{uri} 308
+  }
 }
 
 https:// {

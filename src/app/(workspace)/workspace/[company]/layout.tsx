@@ -2,6 +2,8 @@ import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { getPayload } from 'payload'
+import config from '@payload-config'
 
 import { userHasRole } from '@/access/roles'
 import { WorkspaceShell } from '@/platform/components/WorkspaceShell/WorkspaceShell'
@@ -26,9 +28,24 @@ export default async function CompanyWorkspaceLayout({ children, params }: Props
   const selectedCompanyID = Number((await cookies()).get('payload-tenant')?.value)
   if (selectedCompanyID !== company.id) redirect('/workspace/companies')
 
-  return <WorkspaceShell companies={companies} currentCompany={company}
-    canEditContent={userHasRole(user, ['super-admin', 'site-admin', 'editor'])}
+  const customerMode = userHasRole(user, ['customer'])
+  let customerBrand: { name: string; logoURL?: string } | undefined
+  if (customerMode) {
+    const payload = await getPayload({ config })
+    const tenant = await payload.findByID({
+      collection: 'tenants', id: company.id, depth: 1, locale: company.defaultLocale,
+      overrideAccess: false, user, select: { branding: true },
+    })
+    const logo = tenant.branding?.logo
+    customerBrand = {
+      name: tenant.branding?.companyName || company.name,
+      logoURL: logo && typeof logo === 'object' ? logo.url || undefined : undefined,
+    }
+  }
+  return <WorkspaceShell customerMode={customerMode} customerBrand={customerBrand} companies={companies} currentCompany={company}
+    canEditContent={userHasRole(user, ['super-admin', 'site-admin', 'editor', 'customer'])}
+    canViewSocial={!userHasRole(user, ['customer']) && userHasRole(user, ['super-admin','site-admin','editor','viewer'])}
     canManageSite={userHasRole(user, ['super-admin', 'site-admin'])}
-    canManageInquiries={userHasRole(user, ['super-admin', 'site-admin', 'sales'])}>
+    canManageInquiries={userHasRole(user, ['super-admin', 'site-admin', 'sales', 'customer'])}>
     {children}</WorkspaceShell>
 }

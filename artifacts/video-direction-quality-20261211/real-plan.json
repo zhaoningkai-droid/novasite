@@ -1,0 +1,263 @@
+{
+  "shortTitle": "新中式院墙选山水人物款更耐看",
+  "hookTitle": "庭院影壁别贴素板了，这样搭才耐看",
+  "publishSummary": "很多朋友砌院墙总觉得少点中式韵味，其实主画选对山水人物砖雕，再配上配套边框和古建瓦片，整面墙立刻有层次。百款传统与新中式现货在展厅就能选齐，耐看又耐住。",
+  "hashtags": [
+    "新中式庭院",
+    "中式院墙",
+    "砖雕壁画",
+    "影壁墙选款"
+  ],
+  "cover": {
+    "headlineTop": "院墙选款干货",
+    "headlineMain": "院墙别选光溜大素板",
+    "subTag": "山水楼阁配瓦件院子才精神"
+  },
+  "speechDirection": {
+    "voice": "Aoede",
+    "style": "真人直接分享的自然口语感，语速明快流畅（约每秒4.5字），句间逗号做干脆短停顿，不用播音腔；重音落在“大素板”“没灵气”“山水人物款”“配套边框”“古建瓦片”“百款现货”，语气真诚笃定、干货感足。"
+  },
+  "shots": [
+    {
+      "shotId": "shot_01",
+      "order": 1,
+      "sourceKind": "before_after_pair",
+      "sectionTag": "素板vs砖雕",
+      "narrationText": "庭院影壁选砖雕，别选光溜溜大素板，装上墙显得没灵气。",
+      "highlightKeywords": [
+        "庭院影壁",
+        "大素板",
+        "没灵气"
+      ],
+      "selectedAssetId": null,
+      "selectedStartSec": 0.0,
+      "selectedEndSec": 5.4,
+      "selectionReason": "素材库无干净的无水印空白墙面与影壁前后对比实拍，采用方案效果前后分屏对比示意，直观呈现素板墙面单调与嵌装砖雕影壁后的空间层次差异。",
+      "preferredDurationSec": 5.4,
+      "aiImageSpec": {
+        "role": "before_plain_wall",
+        "prompt": "9:16 vertical realistic architectural photography of a residential Chinese courtyard featuring a wide blank smooth gray cement screen wall in the center with no relief or decorative molding, plain gray brick wall base, empty paved stone courtyard ground, overcast natural daylight, clean realistic architectural shot, no text, no plaque, no watermark",
+        "afterPrompt": "9:16 vertical realistic architectural photography from the exact same camera angle of the same Chinese courtyard screen wall, now fitted in the center with a rectangular dark gray carved brick landscape and pavilion relief panel, framed by matching carved geometric key-pattern brick borders and topped with traditional gray tiled eaves, paved stone courtyard ground, natural daylight, no text, no plaque calligraphy, no watermark",
+        "cameraMove": "push_in"
+      },
+      "overlay": {
+        "type": "before_after_wipe",
+        "badgeTitle": "",
+        "badgeSubtitle": "",
+        "beforeLabel": "光溜素板墙面",
+        "afterLabel": "山水砖雕影壁",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "whoosh",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "cut"
+    },
+    {
+      "shotId": "shot_02",
+      "order": 2,
+      "sourceKind": "real_video",
+      "sectionTag": "山水人物主画",
+      "narrationText": "多看看山水人物款，松鹤飞鸟配亭台楼阁，像把真画挂墙上。",
+      "highlightKeywords": [
+        "山水人物款",
+        "松鹤飞鸟",
+        "亭台楼阁"
+      ],
+      "selectedAssetId": "brick_082_img_7157",
+      "selectedStartSec": 1.0,
+      "selectedEndSec": 6.4,
+      "selectionReason": "参考关键帧1.21s可见祥云、松枝、山峦与飞鸟鹤影浮雕，4.04s至6.86s横移展示骑牛人物、随从与远景亭台楼阁，画面干净无水印，完整印证山水人物、松鹤飞鸟与亭台楼阁的立体画卷质感。",
+      "preferredDurationSec": 5.4,
+      "aiImageSpec": null,
+      "overlay": {
+        "type": "none",
+        "badgeTitle": "",
+        "badgeSubtitle": "",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "none",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "cut"
+    },
+    {
+      "shotId": "shot_03",
+      "order": 3,
+      "sourceKind": "real_video",
+      "sectionTag": "配套边框构件",
+      "narrationText": "边上扣起配套边框，",
+      "highlightKeywords": [
+        "扣起",
+        "配套边框"
+      ],
+      "selectedAssetId": "brick_037_img_7140",
+      "selectedStartSec": 6.5,
+      "selectedEndSec": 9.2,
+      "selectionReason": "避开前段3.93s人物衣袖遮挡，截取6.62s至9.11s清晰近景段，展示整齐码放的云纹与回纹带卡槽砖雕边框构件，直接对应边上扣起配套边框。",
+      "preferredDurationSec": 2.7,
+      "aiImageSpec": null,
+      "overlay": {
+        "type": "none",
+        "badgeTitle": "",
+        "badgeSubtitle": "",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "none",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "cut"
+    },
+    {
+      "shotId": "shot_04",
+      "order": 4,
+      "sourceKind": "real_video",
+      "sectionTag": "古建屋面瓦片",
+      "narrationText": "顶上压住古建瓦片，",
+      "highlightKeywords": [
+        "压住",
+        "古建瓦片"
+      ],
+      "selectedAssetId": "brick_030_img_7576",
+      "selectedStartSec": 0.4,
+      "selectedEndSec": 3.1,
+      "selectionReason": "关键帧0.54s、1.79s、3.04s连续横摇展示砌筑在砖墙顶部的古建瓦面、滴水与龙头脊兽构件，精准证明顶上压住古建瓦片的实际收口形态。",
+      "preferredDurationSec": 2.7,
+      "aiImageSpec": null,
+      "overlay": {
+        "type": "none",
+        "badgeTitle": "",
+        "badgeSubtitle": "",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "none",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "cut"
+    },
+    {
+      "shotId": "shot_05",
+      "order": 5,
+      "sourceKind": "ai_image",
+      "sectionTag": "门楼院墙效果",
+      "narrationText": "门楼院墙全能配齐。",
+      "highlightKeywords": [
+        "门楼院墙",
+        "全能配齐"
+      ],
+      "selectedAssetId": null,
+      "selectedStartSec": 0.0,
+      "selectedEndSec": 2.6,
+      "selectionReason": "候选库中仅有的门楼影壁安装实景素材均带有他人公司水印或字幕，因此采用AI建筑整体落地效果示意图，完整展示门楼与院墙砖雕、边框、瓦件配套落地的整体观感。",
+      "preferredDurationSec": 2.6,
+      "aiImageSpec": {
+        "role": "architectural_context",
+        "prompt": "9:16 vertical realistic architectural photography of a complete new-Chinese courtyard entrance gatehouse connected to a gray brick garden wall, featuring matching dark gray carved brick landscape relief panels on the wall, geometric brick border frames, hollow geometric brick window lattice, and traditional gray roof tiles along both the gatehouse roof and courtyard wall top, warm afternoon sunlight, clean stone path, no text, no plaque calligraphy, no watermark",
+        "afterPrompt": "",
+        "cameraMove": "pull_out"
+      },
+      "overlay": {
+        "type": "feature_badge",
+        "badgeTitle": "全套构件一站配齐",
+        "badgeSubtitle": "影壁 · 门楼 · 边框 · 瓦件",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "pop_ui",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "fade"
+    },
+    {
+      "shotId": "shot_06",
+      "order": 6,
+      "sourceKind": "real_video",
+      "sectionTag": "百款现货展厅",
+      "narrationText": "百款现货摆在展厅，传统新中式随便挑，住多少年都不腻。",
+      "highlightKeywords": [
+        "百款现货",
+        "传统新中式",
+        "都不腻"
+      ],
+      "selectedAssetId": "brick_042_img_7336",
+      "selectedStartSec": 0.3,
+      "selectedEndSec": 5.5,
+      "selectionReason": "截取0.3s至5.5s区间（避开7.13s右侧打包绳入镜），1.26s展示荷花游鱼深浮雕与圆形团寿纹样，4.19s展现成排陈列的新中式几何镂空花窗与传统方形砖雕现货，充分证明展厅款式丰富、传统新中式兼备。",
+      "preferredDurationSec": 5.2,
+      "aiImageSpec": null,
+      "overlay": {
+        "type": "none",
+        "badgeTitle": "",
+        "badgeSubtitle": "",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "none",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "fade"
+    }
+  ],
+  "director": {
+    "provider": "google_gemini",
+    "model": "gemini-4-hydrogen",
+    "visualAssetCount": 24,
+    "minAiImageShots": 1
+  }
+}

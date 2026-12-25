@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+import { templatePayload as getPayload } from '@/platform/commercial/demo-data'
 import config from '@payload-config'
 import { loadIndustryTenantPage } from '@/platform/industry-templates/tenant'
 import { K607Page } from './K607Page'

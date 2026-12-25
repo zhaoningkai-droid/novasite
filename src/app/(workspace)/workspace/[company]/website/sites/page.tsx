@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation'
 import { platformDomainsEnabled, platformDomainSettings } from '@/platform/platform-hosts'
 import { getLegacyTemplate } from '@/platform/legacy-template-catalog'
 import { getNewTemplate } from '@/platform/new-templates/registry'
@@ -20,6 +21,7 @@ const templateDisplayName = (template: { key?: string; name?: string; version?: 
 export default async function SitesPage({ params }: { params: Promise<{ company: string }> }) {
   const { company: slug } = await params
   const { user } = await getMeUser({ nullUserRedirect: '/admin/login?redirect=/workspace/companies' })
+  if (userHasRole(user, ['customer'])) notFound()
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
   if (!company) return null
 

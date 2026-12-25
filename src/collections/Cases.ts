@@ -1,3 +1,4 @@
+import { contentDeleters } from '@/access/roles'
 import type { CollectionConfig } from 'payload'
 
 import { authenticatedOrPublished } from '../access/authenticatedOrPublished'
@@ -7,7 +8,7 @@ import { populatePublishedAt } from '../hooks/populatePublishedAt'
 export const Cases: CollectionConfig = {
   slug: 'cases',
   labels: { singular: '项目案例', plural: '案例' },
-  access: { create: contentEditors, delete: siteAdmins, read: authenticatedOrPublished, update: contentEditors },
+  access: { create: contentEditors, delete: contentDeleters, read: authenticatedOrPublished, update: contentEditors },
   admin: {
     group: '内容运营',
     useAsTitle: 'title',

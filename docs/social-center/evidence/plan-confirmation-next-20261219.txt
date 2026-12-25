@@ -1,0 +1,3 @@
+隔离 Next 页面实测，发送关闭，浏览器仅允许本机测试地址
+PASS isolated Next fixture seeded {"tenantA":1,"tenantB":2,"media":1}
+PASS real Next confirmation link, focused plan, all plans and cross-company denial

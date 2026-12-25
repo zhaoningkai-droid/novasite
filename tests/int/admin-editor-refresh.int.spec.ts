@@ -42,7 +42,12 @@ const locales: TranslationLocale[] = [
 let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
   fetchMock = vi.fn().mockResolvedValue(json({ id: 77, message: '当前内容已保存。' }))
-  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('fetch', (url: string, options?: RequestInit) => {
+    // Translation status polling is independent of the content save under test.
+    if (String(url).includes('/translations/') && !options?.method)
+      return Promise.resolve(json({ views: [], enabled: false }))
+    return fetchMock(url, options)
+  })
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
     configurable: true,
     value(this: HTMLDialogElement) {
@@ -314,7 +319,8 @@ describe('四语保存状态', () => {
     fireEvent.click(screen.getByRole('tab', { name: /英语/ }))
     expect((screen.getByLabelText('英语产品名称') as HTMLInputElement).value).toBe('English title')
     expect(screen.getByRole('tab', { name: /英语/ }).textContent).toContain('有未保存修改')
-    expect(screen.getByText('2 / 4')).toBeTruthy()
+    expect(screen.getAllByRole('tab')).toHaveLength(4)
+    expect(screen.getByRole('tab', {name:/英语/}).textContent).toContain('有未保存修改')
     expect(document.documentElement.dataset.workspaceUnsaved).toBe('true')
   })
   test('语言标签可用方向键切换；空语言数组有可读空状态', () => {

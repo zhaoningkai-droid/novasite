@@ -13,6 +13,7 @@ import './company-selection.scss'
 
 type TemplateOption = { id: number; key: string; name: string; version?: string }
 type Props = {
+  canManagePlatform?: boolean
   canCreateCompanies?: boolean
   companies: WorkspaceCompany[]
   initialCompanyID?: number
@@ -61,7 +62,7 @@ const candidateSlug = (name: string) => {
   return codePoints ? `company-${codePoints}` : ''
 }
 
-export function CompanySelection({ companies, initialCompanyID, templates = [], canCreateCompanies = false }: Props) {
+export function CompanySelection({ companies, initialCompanyID, templates = [], canManagePlatform = false, canCreateCompanies = false }: Props) {
   const router = useRouter()
   const [query, setQuery] = useState('')
   const activeCompanyID = initialCompanyID
@@ -122,7 +123,9 @@ export function CompanySelection({ companies, initialCompanyID, templates = [], 
     if (enteringCompanyID !== null) return
     setEnteringCompanyID(company.id)
     setSelectedCompanyCookie(company.id)
-    router.push(`/workspace/${company.slug}/website/analytics`)
+    // A fresh request must carry the company cookie; cached router redirects
+    // from before selection can otherwise send users back to this list.
+    window.location.assign(`/workspace/${company.slug}/website/analytics`)
   }
 
   const updateName = (name: string) => {
@@ -185,9 +188,13 @@ export function CompanySelection({ companies, initialCompanyID, templates = [], 
           <h1 id="company-selection-title">选择要管理的公司</h1>
           <p>每家公司的网站内容和设置彼此独立。选择后直接进入对应工作台。</p>
         </div>
+        <div className="company-selection__management-links">
+        {canManagePlatform && <Link className="company-selection__create-open" href="/showcase-admin">超级管理员</Link>}
+        {canManagePlatform && <Link className="company-selection__create-open" href="/showcase" target="_blank">模板展示中心</Link>}
         {canCreateCompanies && <button className="company-selection__create-open" onClick={() => setShowCreate(true)} ref={createButtonRef} type="button">
           <Plus size={17} aria-hidden="true" />创建公司
         </button>}
+        </div>
       </div>
 
       <div className="company-selection__toolbar">

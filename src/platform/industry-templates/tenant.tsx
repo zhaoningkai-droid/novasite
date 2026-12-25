@@ -1,4 +1,5 @@
-import { getPayload, type Where } from 'payload'
+import type { Where } from 'payload'
+import { templatePayload as getPayload } from '@/platform/commercial/demo-data'
 import { notFound } from 'next/navigation'
 import config from '@payload-config'
 import RichText from '@/components/RichText'
@@ -41,6 +42,7 @@ export async function loadIndustryTenantPage(options: Options): Promise<Industry
   const href = (path: string) => templateHref(base, path) || base
   const homepage = site.fixedPages?.homepage
   const core = {
+    ...(base.startsWith('/template-demo/') ? {demo:true} : {}),
     catalogFirst: options.template?.key === 'autoparts-571-v1',
     locale,
     base,

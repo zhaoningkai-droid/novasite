@@ -1,0 +1,309 @@
+{
+  "schema_version": "1.0",
+  "job_id": "vid-20261210-7ea9ee",
+  "tenant_id": 36,
+  "status": "failed",
+  "created_at": "2026-12-10T11:35:17.735821",
+  "updated_at": "2026-12-10T11:37:35.524114",
+  "cancel_requested": false,
+  "request": {
+    "topic": "大户人家的影壁墙只需要3位数就能装了",
+    "audience": "别墅业主、民宿主、设计师与工程采购方",
+    "company_slug": "dexin-gujian",
+    "company_name": "德信古建",
+    "verified_facts": [
+      "多年真实实体砖雕源头工厂",
+      "百款传统与新中式花窗、边框、瓦件源头厂家现货",
+      "支持庭院门楼、影壁、漏窗全套构件一站式采购配齐"
+    ],
+    "source_dir": "/Users/yunduo/Video production/砖雕视频",
+    "extra_media_files": [
+      "/Users/yunduo/Documents/ChatGPT/网站类/platform-v1/.private/video-storage/tenant_36/footage/net_dy_1796651271499_素材_78654287.mp4",
+      "/Users/yunduo/Documents/ChatGPT/网站类/platform-v1/.private/video-storage/tenant_36/footage/net_dy_1796651250955_砖雕影壁墙安装看看效果_77646966.mp4",
+      "/Users/yunduo/Documents/ChatGPT/网站类/platform-v1/.private/video-storage/tenant_36/footage/net_dy_1796651239445_徽派建筑施工中_48823737.mp4"
+    ],
+    "script_json": null,
+    "creative_brief": {
+      "creationDirection": "lead_generation",
+      "copyStyle": "feed_stream",
+      "hookType": "auto",
+      "targetDurationSec": 25,
+      "durationMode": "auto",
+      "customInstructions": "墙宽 2.4 m，墙高 1.8 m套餐\n\n圆形砖雕（多款福字、吉祥类）规格1m 150元\n岔角花  4 个（四角装饰）   160\n回纹边框线条   一圈    220\n小额枋 / 线枋装饰条  上下横线条，增加层次   100\n莲花底座     150\n合计：780 元",
+      "referenceCopy": "有门必有壁，有壁必吉祥。\n2.4 米宽、1.8 米高进门影壁搭配方案。\n中间一米圆福，四角角花，外围整圈回纹，上下小额枋增加层次，下方莲花底座托底，整套 780。\n工厂现货，价格透明，免费出效果图，给自建房小院增添中式福气。",
+      "useKnowledgeBase": true,
+      "realFootageOnly": false,
+      "approvedCopy": {
+        "id": "copy_5cfbe45633",
+        "cover": {
+          "subTag": "二米四宽全套细节直接看",
+          "headlineTop": "车间无滤镜实拍",
+          "headlineMain": "七百八影壁看真砖"
+        },
+        "fullText": "有门必有壁，有壁必吉祥。\n2.4 米宽、1.8 米高进门影壁搭配方案。\n中间一米圆福，四角角花，外围整圈回纹，上下小额枋增加层次，下方莲花底座托底，整套 780。\n工厂现货，价格透明，免费出效果图，给自建房小院增添中式福气。",
+        "hookLine": "有门必有壁，有壁必吉祥。",
+        "charCount": 90,
+        "shotCount": 4,
+        "angleLabel": "先看实拍再定夺",
+        "paragraphs": [
+          "有门必有壁，有壁必吉祥。",
+          "2.4 米宽、1.8 米高进门影壁搭配方案。",
+          "中间一米圆福，四角角花，外围整圈回纹，上下小额枋增加层次，下方莲花底座托底，整套 780。",
+          "工厂现货，价格透明，免费出效果图，给自建房小院增添中式福气。"
+        ],
+        "shortTitle": "大户人家的影壁墙只需要3位数就能装了",
+        "archetypeId": "lead_verify_first",
+        "estimatedSec": 19.6,
+        "publishSummary": "买影壁别光看精修图，看车间无滤镜实拍才踏实。二米四宽一米八高墙面，圆福角花回纹线枋配莲花座七百八配齐。#中式影壁 #青砖砖雕 #自建房小院",
+        "recommendedStylePreset": "feed_stream"
+      }
+    },
+    "style_spec": {
+      "presetId": "feed_stream",
+      "pacing": "fast",
+      "preferredShotDurationSec": 3.8,
+      "transitionType": "slide_left",
+      "transitionFrames": 7,
+      "imageMotionEffect": "depth_3d_parallax",
+      "parallaxIntensity": 0.42,
+      "captionFontFamily": "sans",
+      "captionFontSize": 47,
+      "captionColor": "#FFFFFF",
+      "captionPosition": "lower",
+      "captionHighlightStyle": "accent_text",
+      "titleStyle": "modern_clean",
+      "coverStyle": "magazine_bold",
+      "enableSvgCallouts": true,
+      "enableCompareCard": true,
+      "enableEndChecklist": true,
+      "showBrandBadge": false
+    },
+    "audio_spec": {
+      "ttsProvider": "gemini_flash_lite_tts",
+      "geminiTtsVoice": "Charon",
+      "voiceGender": "male",
+      "ttsVoice": "zh-CN-YunjianNeural",
+      "ttsRate": "+4%",
+      "sampleRate": 48000,
+      "eqPreset": "documentary_warm_v1",
+      "voiceVolume": 1,
+      "customVoiceRelPath": "",
+      "bgmEnabled": true,
+      "bgmTrackId": "bgm_claude_immersive",
+      "bgmMode": "narration_immersive",
+      "bgmRelPath": "bgm/bgm_claude_immersive.mp3",
+      "bgmBaseVolume": 0.11,
+      "bgmAutoDucking": true,
+      "bgmDuckedVolume": 0.14,
+      "bgmFadeInSec": 0.4,
+      "bgmFadeOutSec": 0.8
+    },
+    "image_ai_config": {
+      "defaultProvider": "gemini_nano_banana",
+      "freeFirstStrategy": false,
+      "allowPaidFallback": false,
+      "maxImageBudgetCny": 1,
+      "geminiModel": "gemini-nano-banana-3",
+      "geminiImageSize": "2K",
+      "dashscopeModel": "wanx2.1-t2i-turbo",
+      "siliconflowModel": "black-forest-labs/FLUX.1-schnell"
+    }
+  },
+  "policy": {
+    "max_budget_cny": 2.0,
+    "allow_paid_image_fallback": false,
+    "require_storyboard_review": true,
+    "require_final_review": true
+  },
+  "approvals": {
+    "storyboard_approved_revision": null,
+    "final_approved_revision": null
+  },
+  "steps": {
+    "1_catalog_sync": {
+      "title": "实拍素材库毫秒级增量同步",
+      "status": "completed",
+      "attempts": 4,
+      "started_at": "2026-12-10T11:37:35.346501",
+      "finished_at": "2026-12-10T11:37:35.353070",
+      "duration_sec": 0.006,
+      "input_signature": null,
+      "reused_cache": true,
+      "summary": "检查耗时 6.05ms | 可用实拍 81/89 条 | 新增=0, 修改=0, 移动=0, 缺失=0, 本次调用Qwen=0次",
+      "error": null
+    },
+    "2_script_plan": {
+      "title": "视频脚本与分镜智能策划",
+      "status": "paused",
+      "attempts": 4,
+      "started_at": "2026-12-10T11:37:35.353993",
+      "finished_at": "2026-12-10T11:37:35.523394",
+      "duration_sec": 0.169,
+      "input_signature": null,
+      "reused_cache": false,
+      "summary": "",
+      "error": "任务预算不足：当前已花费 ¥0.9013，本次预估 ¥1.6181，超过任务预算上限 ¥2.00。"
+    },
+    "3_image_supplement": {
+      "title": "缺失场景 AI 图片补充（三级容错）",
+      "status": "pending",
+      "attempts": 0,
+      "started_at": null,
+      "finished_at": null,
+      "duration_sec": 0.0,
+      "input_signature": null,
+      "reused_cache": false,
+      "summary": "",
+      "error": null
+    },
+    "4_voiceover_captions": {
+      "title": "云剑温暖 EQ 配音与真实时间轴字幕",
+      "status": "pending",
+      "attempts": 0,
+      "started_at": null,
+      "finished_at": null,
+      "duration_sec": 0.0,
+      "input_signature": null,
+      "reused_cache": false,
+      "summary": "",
+      "error": null
+    },
+    "5_visual_prepare": {
+      "title": "实拍 avconvert 转码与本地 3D 视差处理",
+      "status": "pending",
+      "attempts": 0,
+      "started_at": null,
+      "finished_at": null,
+      "duration_sec": 0.0,
+      "input_signature": null,
+      "reused_cache": false,
+      "summary": "",
+      "error": null
+    },
+    "6_remotion_render": {
+      "title": "Remotion 9:16 成片与通用封面合成",
+      "status": "pending",
+      "attempts": 0,
+      "started_at": null,
+      "finished_at": null,
+      "duration_sec": 0.0,
+      "input_signature": null,
+      "reused_cache": false,
+      "summary": "",
+      "error": null
+    },
+    "7_output_verify": {
+      "title": "成片质量检验与交付归档",
+      "status": "pending",
+      "attempts": 0,
+      "started_at": null,
+      "finished_at": null,
+      "duration_sec": 0.0,
+      "input_signature": null,
+      "reused_cache": false,
+      "summary": "",
+      "error": null
+    }
+  },
+  "cost_ledger": [
+    {
+      "call_id": "call_2701a63206",
+      "step": "2_script_plan",
+      "shot_id": null,
+      "provider": "google_gemini",
+      "model": "gemini-4-hydrogen",
+      "request_fingerprint": "89b6648a956fb6ac9292",
+      "status": "succeeded",
+      "estimated_cny": 1.6181,
+      "actual_cny": 0.9013,
+      "external_task_id": null,
+      "tokens_in": 26614,
+      "tokens_out": 10700,
+      "created_at": "2026-12-10T11:35:18.025739",
+      "finished_at": "2026-12-10T11:36:05.253339",
+      "note": "按标准 token 价格估算；分镜校验未通过：画面卡片出现未核实的数字，禁止编造分项价格、尺寸或参数。",
+      "cost_is_estimate": true,
+      "validation_error": "画面卡片出现未核实的数字，禁止编造分项价格、尺寸或参数。"
+    }
+  ],
+  "events": [
+    {
+      "timestamp": "2026-12-10T11:35:17.741464",
+      "step": "orchestrator",
+      "type": "info",
+      "message": "启动工作流调度 (max_budget=¥2.00)"
+    },
+    {
+      "timestamp": "2026-12-10T11:35:17.796032",
+      "step": "1_catalog_sync",
+      "type": "info",
+      "message": "完成 (0.053s, 复用缓存=True) -> 检查耗时 51.16ms | 可用实拍 81/89 条 | 新增=0, 修改=0, 移动=0, 缺失=0, 本次调用Qwen=0次"
+    },
+    {
+      "timestamp": "2026-12-10T11:36:05.257474",
+      "step": "2_script_plan",
+      "type": "error",
+      "message": "失败: Gemini 分镜未通过校验：画面卡片出现未核实的数字，禁止编造分项价格、尺寸或参数。；剩余预算不足以重新规划，未开始生图或渲染。"
+    },
+    {
+      "timestamp": "2026-12-10T11:37:16.960174",
+      "step": "orchestrator",
+      "type": "info",
+      "message": "启动工作流调度 (max_budget=¥2.00)"
+    },
+    {
+      "timestamp": "2026-12-10T11:37:16.986840",
+      "step": "1_catalog_sync",
+      "type": "info",
+      "message": "完成 (0.026s, 复用缓存=True) -> 检查耗时 25.61ms | 可用实拍 81/89 条 | 新增=0, 修改=0, 移动=0, 缺失=0, 本次调用Qwen=0次"
+    },
+    {
+      "timestamp": "2026-12-10T11:37:17.174277",
+      "step": "2_script_plan",
+      "type": "paused",
+      "message": "暂停: 任务预算不足：当前已花费 ¥0.9013，本次预估 ¥1.6181，超过任务预算上限 ¥2.00。"
+    },
+    {
+      "timestamp": "2026-12-10T11:37:24.908803",
+      "step": "orchestrator",
+      "type": "info",
+      "message": "启动工作流调度 (max_budget=¥2.00)"
+    },
+    {
+      "timestamp": "2026-12-10T11:37:24.915634",
+      "step": "1_catalog_sync",
+      "type": "info",
+      "message": "完成 (0.006s, 复用缓存=True) -> 检查耗时 5.84ms | 可用实拍 81/89 条 | 新增=0, 修改=0, 移动=0, 缺失=0, 本次调用Qwen=0次"
+    },
+    {
+      "timestamp": "2026-12-10T11:37:25.064460",
+      "step": "2_script_plan",
+      "type": "paused",
+      "message": "暂停: 任务预算不足：当前已花费 ¥0.9013，本次预估 ¥1.6181，超过任务预算上限 ¥2.00。"
+    },
+    {
+      "timestamp": "2026-12-10T11:37:35.346298",
+      "step": "orchestrator",
+      "type": "info",
+      "message": "启动工作流调度 (max_budget=¥2.00)"
+    },
+    {
+      "timestamp": "2026-12-10T11:37:35.353254",
+      "step": "1_catalog_sync",
+      "type": "info",
+      "message": "完成 (0.006s, 复用缓存=True) -> 检查耗时 6.05ms | 可用实拍 81/89 条 | 新增=0, 修改=0, 移动=0, 缺失=0, 本次调用Qwen=0次"
+    },
+    {
+      "timestamp": "2026-12-10T11:37:35.523676",
+      "step": "2_script_plan",
+      "type": "paused",
+      "message": "暂停: 任务预算不足：当前已花费 ¥0.9013，本次预估 ¥1.6181，超过任务预算上限 ¥2.00。"
+    }
+  ],
+  "cost_summary": {
+    "max_budget_cny": 2.0,
+    "spent_cny": 0.9013,
+    "reserved_cny": 0,
+    "total_calls": 1
+  }
+}

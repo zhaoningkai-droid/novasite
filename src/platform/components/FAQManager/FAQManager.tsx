@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useWorkspaceUnsaved } from '../WorkspaceEditor/useWorkspaceUnsaved'
 import { useWorkspacePermissions } from '../WorkspaceShell/WorkspacePermissions'
 import { TENANT_FAQ_LIMIT } from '@/platform/faq-config'
+import { TranslationReviewAction } from '../WorkspaceTranslations/TranslationReviewAction'
 import { useContentTranslation } from '../WorkspaceTranslations/useContentTranslation'
 import { translationViewLabel } from '../../product-translation/job-view'
 import '../WorkspaceTranslations/content-translation.scss'
@@ -23,7 +24,7 @@ export function FAQManager({
   initial: Item[]
   totalCount?: number
 }) {
-  const { canEditContent, canManageSite } = useWorkspacePermissions()
+  const { canEditContent, canEditSiteContent: canManageSite, customerMode } = useWorkspacePermissions()
   const [items, setItems] = useState(initial)
   const [count, setCount] = useState(totalCount)
   const [editing, setEditing] = useState<Draft | null>(null)
@@ -145,7 +146,11 @@ export function FAQManager({
           <h1>常见问题</h1>
         </div>
         <div className="content-translation-header-actions">
-        <button className="content-translation-batch" disabled={!canEditContent || busy || !translation.ready || translation.submitting || !selectedIDs.some((id) => translation.views[id]?.canTranslate)} type="button" onClick={() => { void translation.translate(selectedIDs); setSelectedIDs([]) }}><Languages size={17} />翻译</button>
+        {!customerMode && <button className="content-translation-batch" disabled={!canEditContent || busy || !translation.ready || translation.submitting || !selectedIDs.some((id) => translation.views[id]?.canTranslate)} type="button" onClick={() => {
+          void translation.translate(selectedIDs).then((confirmed) => {
+            if (confirmed) setSelectedIDs((current) => current.filter((id) => !selectedIDs.includes(id)))
+          })
+        }}><Languages size={17} />{translation.submitting ? '提交中…' : '翻译'}</button>}
         <button
           disabled={busy || !canEditContent || count >= TENANT_FAQ_LIMIT}
           onClick={() => open(blank(Math.max(0, ...items.map((item) => item.sortOrder)) + 1))}
@@ -170,6 +175,7 @@ export function FAQManager({
         </p>
       )}
       {translation.error && <p className="faq-manager__feedback is-error" role="alert">{translation.error}</p>}
+      {translation.notice && <p className="faq-manager__feedback" role="status">{translation.notice}</p>}
       <section className="faq-manager__panel">
         <div className="faq-manager__toolbar">
           <label className="faq-manager__search">
@@ -204,7 +210,7 @@ export function FAQManager({
                   <th scope="col">排序</th>
                   <th scope="col">问题与答案</th>
                   <th scope="col">前台状态</th>
-                  <th scope="col">翻译状态</th>
+                  {!customerMode && <th scope="col">翻译状态</th>}
                   <th scope="col">操作</th>
                 </tr>
               </thead>
@@ -232,9 +238,10 @@ export function FAQManager({
                         {item.enabled ? '显示中' : '已隐藏'}
                       </span>
                     </td>
-                    <td>
+                    {!customerMode && <td>
                       <span>{translationViewLabel(translation.views[item.id])}</span>
-                    </td>
+                      <TranslationReviewAction companySlug={companySlug} resource={'faqs'} documentID={item.id} review={translation.views[item.id]?.review} disabled={busy} onQueued={translation.markReviewed} />
+                    </td>}
                     <td>
                       <div className="faq-manager__actions">
                         <button

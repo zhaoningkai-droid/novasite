@@ -12,8 +12,8 @@ import { WorkspaceCategories } from '../../src/platform/components/WorkspaceCate
 
 // Scenarios come from the user's whole-admin interaction/bug review and previous QR/library requirements.
 // All responses are in-memory mocks; these tests never save customer data or connect to PostgreSQL.
-const state = vi.hoisted(() => ({ canEditContent: true, canManageSite: true, refresh: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: state.refresh }) }))
+const state = vi.hoisted(() => ({ canEditContent: true, canManageSite: true, router: { refresh: vi.fn() }, refresh: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => state.router }))
 vi.mock('next/image', () => ({ default: ({ alt, src }: { alt: string; src: string }) => h('img', { alt, src }) }))
 vi.mock('../../src/platform/components/WorkspaceShell/WorkspacePermissions', () => ({
   useWorkspacePermissions: () => ({ canEditContent: state.canEditContent, canManageSite: state.canManageSite }),
@@ -26,7 +26,12 @@ let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
   state.canEditContent = true; state.canManageSite = true; state.refresh.mockClear()
   fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json({ message: '已保存', docs: [] })))
-  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('fetch', (url: string, options?: RequestInit) => {
+    if (String(url).endsWith('/categories/news') && !options?.method) return Promise.resolve(json({docs:[]}))
+    if (String(url).includes('/translations/') && !options?.method)
+      return Promise.resolve(json({ views: [], enabled: false }))
+    return fetchMock(url, options)
+  })
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
     configurable: true, value(this: HTMLDialogElement) { this.open = true },
@@ -49,42 +54,32 @@ const site = () => h(SiteManager, { companyID: 1, companySlug: 'test', createdAt
   templates, templateHistory: [], templateName: '默认模板' })
 
 describe('配置页客户端交互回归（不写客户记录）', () => {
-  test('导航输入不丢焦点；切换语种保留草稿，保存后再切回保留新值', async () => {
+  test('导航中文名称可编辑并保留焦点，自动保存当前修改', async () => {
+    fetchMock.mockImplementation((_url:string, options:RequestInit) =>
+      Promise.resolve(json({navigation:JSON.parse(String(options.body))})))
     render(h(NavigationEditor, { companyID: 1, companySlug: 'test', initial: nav }))
-    const field = screen.getByRole('textbox', { name: /菜单名称/ })
+    const field = screen.getByRole('textbox', { name: /产品中文名称/ })
     field.focus(); fireEvent.change(field, { target: { value: '产品中心' } })
     expect(document.activeElement).toBe(field)
-    fireEvent.click(screen.getByRole('button', { name: '英语' }))
-    expect((screen.getByRole('textbox', { name: /菜单名称/ }) as HTMLInputElement).value).toBe('Products')
-    fireEvent.click(screen.getByRole('button', { name: /简体中文/ }))
-    expect((screen.getByRole('textbox', { name: /菜单名称/ }) as HTMLInputElement).value).toBe('产品中心')
-    fireEvent.submit(document.querySelector('#navigation-settings')!)
-    await screen.findByText('简体中文导航已保存。')
-    fireEvent.click(screen.getByRole('button', { name: '英语' }))
-    fireEvent.click(screen.getByRole('button', { name: /简体中文/ }))
-    expect((screen.getByRole('textbox', { name: /菜单名称/ }) as HTMLInputElement).value).toBe('产品中心')
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).items[0].label).toBe('产品中心')
   })
-  test('导航显示全部已启用语言，德语导航可以保存', async () => {
+  test('导航编辑弹窗保留栏目修改', () => {
     render(h(NavigationEditor, { companyID: 1, companySlug: 'test', initial: nav }))
-    for (const label of ['西班牙语', '阿拉伯语', '德语']) {
-      expect(screen.getByRole('button', { name: label })).toBeTruthy()
-    }
-    fireEvent.click(screen.getByRole('button', { name: '德语' }))
-    fireEvent.submit(document.querySelector('#navigation-settings')!)
-    await screen.findByText('德语导航已保存。')
-    const [url, request] = fetchMock.mock.calls[0]
-    expect(url).toBe('/api/workspace/test/navigation')
-    expect(JSON.parse(request.body)).toEqual({
-      footerIntro: '', items: [], localeCode: 'de', quickLinks: [],
-    })
+    fireEvent.click(screen.getByRole('button', {name:'编辑'}))
+    expect(screen.getByRole('dialog', {name:'编辑栏目'})).toBeTruthy()
+    fireEvent.change(screen.getByRole('dialog').querySelector('input')!, {target:{value:'新栏目'}})
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button',{name:'关闭'})[0])
+    expect(screen.getByRole('textbox',{name:'新栏目中文名称'})).toBeTruthy()
   })
-  test('导航非法外链保留菜单并阻止静默过滤', async () => {
-    render(h(NavigationEditor, { companyID: 1, companySlug: 'test', initial: nav }))
-    fireEvent.change(screen.getByRole('textbox', { name: /链接地址/ }), { target: { value: 'javascript:alert(1)' } })
-    fireEvent.submit(document.querySelector('#navigation-settings')!)
-    expect(await screen.findByRole('alert')).toBeTruthy()
+  test('导航非法外链保留菜单并阻止保存', async () => {
+    render(h(NavigationEditor, { companyID: 1, companySlug: 'test',
+      initial: [{localeCode:'zh', footerIntro:'', items:[{label:'自定义',href:'https://example.com',children:[]}],quickLinks:[]}] }))
+    fireEvent.click(screen.getByRole('button', {name:'编辑'}))
+    fireEvent.change(screen.getByLabelText(/链接地址/), {target:{value:'javascript:alert(1)'}})
+    expect(await screen.findByText(/链接地址无效，请使用站内路径/)).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
-    expect((screen.getByRole('textbox', { name: /链接地址/ }) as HTMLInputElement).value).toBe('javascript:alert(1)')
+    expect((screen.getByLabelText(/链接地址/) as HTMLInputElement).value).toBe('javascript:alert(1)')
   })
   test('关于我们不自动造3个空模块；取消后重新打开还原已保存标题', () => {
     render(h(AboutEditor, { companyID: 1, companySlug: 'test', initial: { title: '原简介', intro: '原描述', modules: [] } }))
@@ -107,7 +102,7 @@ describe('配置页客户端交互回归（不写客户记录）', () => {
     expect(original.map((item) => item.id)).toEqual([2, 1])
     const row = screen.getByText('第一问').closest('tr')!
     fireEvent.click(within(row).getByRole('button', { name: '删除' }))
-    expect(await screen.findByRole('alert')).toHaveProperty('textContent', '模拟离线')
+    expect(await screen.findByText('模拟离线')).toBeTruthy()
     expect(screen.getByText('第一问')).toBeTruthy()
   })
   test('联系必填字段和3图位不回退；大于500KB的二维码不发送上传', async () => {

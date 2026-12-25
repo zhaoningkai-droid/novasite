@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {"incremental": false},
+  "include": ["src/**/*.ts","src/**/*.tsx","next-env.d.ts","next.config.ts","redirects.ts"],
+  "exclude": ["node_modules",".next*","docs","artifacts","output",".private"]
+}

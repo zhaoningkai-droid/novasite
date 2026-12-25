@@ -35,7 +35,7 @@ const faqValues = (body: Record<string, unknown>) => {
 export async function POST(request: Request, { params }: Context) {
   try {
     const { company: slug } = await params
-    const scoped = await workspaceSettingsScope(slug, settingsEditorRoles)
+    const scoped = await workspaceSettingsScope(slug, [...settingsEditorRoles, 'customer'])
     if ('error' in scoped) return scoped.error
     const body = settingsObject(await request.json().catch(() => null))
     const values = faqValues(body)
@@ -67,7 +67,7 @@ export async function POST(request: Request, { params }: Context) {
 export async function PATCH(request: Request, { params }: Context) {
   try {
     const { company: slug } = await params
-    const scoped = await workspaceSettingsScope(slug, settingsEditorRoles)
+    const scoped = await workspaceSettingsScope(slug, [...settingsEditorRoles, 'customer'])
     if ('error' in scoped) return scoped.error
     const body = settingsObject(await request.json().catch(() => null))
     const id = settingsID(body.id, '问题')
@@ -110,7 +110,7 @@ export async function PATCH(request: Request, { params }: Context) {
 export async function DELETE(request: Request, { params }: Context) {
   try {
     const { company: slug } = await params
-    const scoped = await workspaceSettingsScope(slug, settingsAdminRoles)
+    const scoped = await workspaceSettingsScope(slug, [...settingsAdminRoles, 'customer'])
     if ('error' in scoped) return scoped.error
     const id = settingsID(new URL(request.url).searchParams.get('id'), '问题')
     if (!id) throw new SettingsInputError('问题编号无效。')

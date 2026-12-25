@@ -1,9 +1,13 @@
+import { SupplyContact } from './SupplyContact'
+import { SupplyQuote } from './SupplyTools'
+import { Inquiry } from './Inquiry'
+import './supply-theme.css'
 import { isAllyKey } from '@/platform/allynav-template/key'
 import { ReferenceTenantShell } from '@/platform/reference-templates/TenantShell'
 import { isReferenceKey } from '@/platform/reference-templates/keys'
 import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
-import { getPayload } from 'payload'
+import { templatePayload as getPayload } from '@/platform/commercial/demo-data'
 import config from '@payload-config'
 import type { Tenant, User } from '@/payload-types'
 import { locales, type SiteLocale } from '@/platform/site'
@@ -32,7 +36,7 @@ export async function TemplateShell({
   preview?: boolean
   user?: User
 }) {
-  if (isAllyKey(template.key)) return <>{children}</>
+  if (isAllyKey(template.key) || template.key === 'trinasolar-energy-v1') return <>{children}</>
   if (isReferenceKey(template.key))
     return (
       <ReferenceTenantShell
@@ -169,9 +173,25 @@ export async function TemplateShell({
             <summary>{t.menu}</summary>
             <nav aria-label={t.menu}>{menu}</nav>
           </details>
-          <Link className="nt-button nt-header-quote" href={`${base}/contact`}>
-            {t.quote}
-          </Link>
+          {template.tone === 'supply' && site.fixedPages?.homepage?.showInquiryForm !== false ? (
+            <SupplyQuote label={t.quote}>
+              <Inquiry
+                site={site.slug}
+                locale={locale}
+                preview={preview}
+                requiredFields={
+                  (site.fixedPages?.homepage?.inquiryRequiredFields || {}) as Record<
+                    string,
+                    boolean
+                  >
+                }
+              />
+            </SupplyQuote>
+          ) : (
+            <Link className="nt-button nt-header-quote" href={`${base}/contact`}>
+              {t.quote}
+            </Link>
+          )}
         </div>
       </header>
       {children}
@@ -216,6 +236,7 @@ export async function TemplateShell({
           © {new Date().getFullYear()} {site.branding.companyName}
         </div>
       </footer>
+      {template.tone === 'supply' && <SupplyContact preview={preview} label={t.contact} email={site.contact?.email} whatsapp={site.contact?.whatsapp}/>}
     </div>
   )
 }

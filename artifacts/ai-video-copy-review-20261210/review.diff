@@ -1,0 +1,338 @@
+--- before/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
++++ after/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
+@@ -10,7 +10,6 @@
+   ExternalLink,
+   FileText,
+   ImagePlus,
+-  Play,
+   Plus,
+   RefreshCw,
+   Search,
+@@ -106,6 +105,7 @@
+   const [selectedVariantId, setSelectedVariantId] = useState<string>('')
+   const [draftShortTitle, setDraftShortTitle] = useState('')
+   const [draftCopyText, setDraftCopyText] = useState('')
++  const [copyConfirmed, setCopyConfirmed] = useState(false)
+   const [draftAngleLabel, setDraftAngleLabel] = useState('')
+   const [draftRecommendedStyle, setDraftRecommendedStyle] =
+     useState<VideoStyleSpec['presetId']>('feed_stream')
+@@ -150,6 +150,7 @@
+   }, [projects, loadData])
+ 
+   const openCreator = () => {
++    setCopyConfirmed(false)
+     if (settings) {
+       setStyleSpec(structuredClone(settings.defaultStyleSpec || getDefaultStyleSpec()))
+       setAudioSpec(structuredClone(settings.defaultAudioSpec || getDefaultAudioSpec()))
+@@ -163,6 +164,7 @@
+   const applySavedPreset = (presetId: string) => {
+     const found = settings?.savedPresets?.find((p) => p.id === presetId)
+     if (!found) return
++    setCopyConfirmed(false)
+     setCreativeBrief(structuredClone(found.creativeBrief))
+     setStyleSpec(structuredClone(found.styleSpec))
+     setAudioSpec(structuredClone(found.audioSpec))
+@@ -228,6 +230,7 @@
+ 
+   const selectCopyVariant = useCallback(
+     (v: VideoApprovedCopy, autoSyncRecommendedStyle = true) => {
++      setCopyConfirmed(false)
+       setSelectedVariantId(v.id || '')
+       setDraftShortTitle(v.shortTitle || '')
+       setDraftAngleLabel(v.angleLabel || '')
+@@ -250,6 +253,7 @@
+       return
+     }
+     setWizardStep(2)
++    setCopyConfirmed(false)
+     setCopyLoading(true)
+     try {
+       const res = await fetchVideoJSON<{
+@@ -327,13 +331,18 @@
+     }
+   }
+ 
+-  const submitNewProject = async (initialAction: 'plan_only' | 'run') => {
++  const submitNewProject = async (initialAction: 'plan_only') => {
+     if (!topicPrompt.trim()) {
+       setWizardStep(1)
+       showWorkspaceError('请先在第 1 步填写视频主题或核心表达方向。')
+       return
+     }
+     const approvedCopy = buildApprovedCopyPayload()
++    if (!copyConfirmed || !approvedCopy || copyLoading) {
++      setWizardStep(2)
++      showWorkspaceError('请先编辑并确认口播文案，再生成分镜预览。')
++      return
++    }
+     const nextBrief: VideoCreativeBrief = {
+       ...creativeBrief,
+       ...(approvedCopy ? { approvedCopy } : {}),
+@@ -359,11 +368,7 @@
+         }),
+       })
+       showSuccess(
+-        initialAction === 'plan_only'
+-          ? '正在按选定文案与剪辑风格排布分镜选片，稍后可预览微调'
+-          : approvedCopy
+-            ? '已锁定您的定稿文案与剪辑风格，正在自动匹配素材并合成视频'
+-            : '全自动视频生产已启动，正在自动生成文案、匹配素材并补齐画面',
++        '正在按已确认文案生成分镜预览，确认画面后再合成视频',
+       )
+       setCreatorOpen(false)
+       router.push(`${baseRoute}/${res.item.id}`)
+@@ -480,7 +485,7 @@
+                 新建 AI 视频任务向导（DeepSeek 4.1-Flash 先定文案 · 再选剪辑风格）
+               </h2>
+               <span style={{ fontSize: 12, color: '#687385' }}>
+-                第 ① 步定选题与文案方向 → 第 ② 步用 4.1-Flash 生成多角度鲜活文案并确认 → 第 ③ 步选择剪辑风格与背景音乐 → 第 ④ 步确认并生成
++                第 ① 步定选题与文案方向 → 第 ② 步用 4.1-Flash 生成多角度鲜活文案并确认 → 第 ③ 步选择剪辑风格与背景音乐 → 第 ④ 步生成分镜预览，审核后再出片
+               </span>
+             </div>
+ 
+@@ -536,9 +541,9 @@
+             {(
+               [
+                 [1, '① 选题与文案方向'],
+-                [2, `② 生成与确认文案${draftCopyText.trim() ? '（已定稿）' : '（4.1-Flash）'}`],
++                [2, `② 生成与确认文案${copyConfirmed ? '（已确认）' : '（4.1-Flash）'}`],
+                 [3, `③ 剪辑风格与背景音乐（${EDITING_STYLE_PRESETS[styleSpec.presetId]?.name || '自定义'}）`],
+-                [4, '④ 确认并生成'],
++                [4, '④ 生成分镜预览'],
+               ] as const
+             ).map(([num, label]) => (
+               <button
+@@ -547,7 +552,14 @@
+                 className={`vw-wizard-step ${wizardStep === num ? 'is-active' : ''} ${
+                   wizardStep > num ? 'is-done' : ''
+                 }`}
+-                onClick={() => setWizardStep(num)}
++                onClick={() => {
++                  if (num >= 3 && !copyConfirmed) {
++                    setWizardStep(2)
++                    showWorkspaceError('请先编辑并确认文案，再选择剪辑风格。')
++                    return
++                  }
++                  setWizardStep(num)
++                }}
+               >
+                 {label}
+               </button>
+@@ -908,6 +920,73 @@
+                   </p>
+                 </div>
+               )}
++
++              <div
++                style={{
++                  padding: 14,
++                  borderRadius: 10,
++                  border: '1px solid #cbd5e1',
++                  background: '#fff',
++                }}
++              >
++                <div
++                  style={{
++                    display: 'flex',
++                    flexWrap: 'wrap',
++                    alignItems: 'center',
++                    justifyContent: 'space-between',
++                    gap: 8,
++                    marginBottom: 10,
++                  }}
++                >
++                  <strong style={{ fontSize: 13.5, color: '#0f172a' }}>
++                    先编辑口播文案，确认后再制作（此处不会生成视频）
++                  </strong>
++                  {draftCopyText.trim() && (
++                    <span style={{ fontSize: 12, color: '#2563eb' }}>
++                      当前共{' '}
++                      {
++                        draftCopyText
++                          .split('\n')
++                          .map((s) => s.trim())
++                          .filter(Boolean).length
++                      }{' '}
++                      镜 ·{' '}
++                      {(draftCopyText.match(/[\u4e00-\u9fa5a-zA-Z0-9]/g) || []).length} 字（预计约{' '}
++                      {Math.round(
++                        ((draftCopyText.match(/[\u4e00-\u9fa5a-zA-Z0-9]/g) || []).length / 4.6) *
++                          10,
++                      ) / 10}{' '}
++                      秒）
++                    </span>
++                  )}
++                </div>
++
++                <div className="vw-field" style={{ marginBottom: 10 }}>
++                  <label htmlFor="video-copy-title">视频短标题（可修改）</label>
++                  <input
++                    type="text"
++                    id="video-copy-title"
++                    value={draftShortTitle}
++                    onChange={(e) => { setDraftShortTitle(e.target.value); setCopyConfirmed(false) }}
++                    placeholder="生成文案后自动填入，也可手动输入…"
++                  />
++                </div>
++
++                <div className="vw-field" style={{ marginBottom: 0 }}>
++                  <label htmlFor="video-copy-text">口播文案（可直接修改，每行对应一个分镜）</label>
++                  <textarea
++                    style={{ minHeight: 136, lineHeight: 1.7, fontSize: 13.5 }}
++                    id="video-copy-text"
++                    value={draftCopyText}
++                    disabled={copyLoading}
++                    onChange={(e) => { setDraftCopyText(e.target.value); setCopyConfirmed(false) }}
++                    placeholder={
++                      '点击上方「立即生成 3 套候选文案」由 DeepSeek 4.1-Flash 自动撰写，或直接在此粘贴/编写您的口播词（每行代表 1 个镜头）…'
++                    }
++                  />
++                </div>
++              </div>
+ 
+               {!copyLoading && copyVariants.length > 0 && (
+                 <div
+@@ -1014,69 +1093,7 @@
+                 </div>
+               )}
+ 
+-              <div
+-                style={{
+-                  padding: 14,
+-                  borderRadius: 10,
+-                  border: '1px solid #cbd5e1',
+-                  background: '#fff',
+-                }}
+-              >
+-                <div
+-                  style={{
+-                    display: 'flex',
+-                    flexWrap: 'wrap',
+-                    alignItems: 'center',
+-                    justifyContent: 'space-between',
+-                    gap: 8,
+-                    marginBottom: 10,
+-                  }}
+-                >
+-                  <strong style={{ fontSize: 13.5, color: '#0f172a' }}>
+-                    已选定稿口播文案（可直接手动改字润色，每行对应 1 个分镜镜头）
+-                  </strong>
+-                  {draftCopyText.trim() && (
+-                    <span style={{ fontSize: 12, color: '#2563eb' }}>
+-                      当前共{' '}
+-                      {
+-                        draftCopyText
+-                          .split('\n')
+-                          .map((s) => s.trim())
+-                          .filter(Boolean).length
+-                      }{' '}
+-                      镜 ·{' '}
+-                      {(draftCopyText.match(/[\u4e00-\u9fa5a-zA-Z0-9]/g) || []).length} 字（预计约{' '}
+-                      {Math.round(
+-                        ((draftCopyText.match(/[\u4e00-\u9fa5a-zA-Z0-9]/g) || []).length / 4.6) *
+-                          10,
+-                      ) / 10}{' '}
+-                      秒）
+-                    </span>
+-                  )}
+-                </div>
+-
+-                <div className="vw-field" style={{ marginBottom: 10 }}>
+-                  <label>定稿短标题（10~16字干货陈述句，不带问号）</label>
+-                  <input
+-                    type="text"
+-                    value={draftShortTitle}
+-                    onChange={(e) => setDraftShortTitle(e.target.value)}
+-                    placeholder="生成文案后自动填入，也可手动输入…"
+-                  />
+-                </div>
+-
+-                <div className="vw-field" style={{ marginBottom: 0 }}>
+-                  <label>逐镜口播台词（每行 1 个镜头，确认满意后点击下方「下一步选剪辑风格」）</label>
+-                  <textarea
+-                    style={{ minHeight: 136, lineHeight: 1.7, fontSize: 13.5 }}
+-                    value={draftCopyText}
+-                    onChange={(e) => setDraftCopyText(e.target.value)}
+-                    placeholder={
+-                      '点击上方「立即生成 3 套候选文案」由 DeepSeek 4.1-Flash 自动撰写，或直接在此粘贴/编写您的口播词（每行代表 1 个镜头）…'
+-                    }
+-                  />
+-                </div>
+-              </div>
++
+             </div>
+           )}
+ 
+@@ -1180,7 +1197,7 @@
+ 
+           {wizardStep === 4 && (
+             <div className="vw-alert vw-alert--success">
+-              <p>剪辑风格与背景音乐已设置，配音使用本公司的模型配置。</p>
++              <p>下一步只生成分镜与选片预览，不生成视频。检查每镜画面并确认后，才开始配音与成片合成。</p>
+               <p>当前配音：{settings?.defaultAudioSpec.ttsProvider === 'gemini_flash_lite_tts'
+                 ? 'Gemini Flash-Lite TTS（失败时自动使用 Edge-TTS）' : 'Edge-TTS（免费）'}。</p>
+               <Link href={`${baseRoute}/image-ai`}>前往模型配置</Link>
+@@ -1225,9 +1242,10 @@
+                 <button
+                   type="button"
+                   className="vw-btn vw-btn--sm vw-btn--primary"
+-                  onClick={() => setWizardStep(3)}
++                  disabled={copyLoading || !draftCopyText.trim()}
++                  onClick={() => { setCopyConfirmed(true); setWizardStep(3) }}
+                 >
+-                  文案已确认，下一步选剪辑风格 →
++                  确认这版文案，下一步选剪辑风格 →
+                 </button>
+               )}
+               {wizardStep === 3 && (
+@@ -1261,43 +1279,18 @@
+             </div>
+ 
+             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+-              {wizardStep >= 3 ? (
+-                <>
+-                  <button
+-                    type="button"
+-                    className="vw-btn"
+-                    disabled={creating || copyLoading}
+-                    onClick={() => void submitNewProject('plan_only')}
+-                  >
+-                    <FileText size={15} />
+-                    {creating ? '提交中…' : '先预览分镜选片再合成'}
+-                  </button>
+-                  <button
+-                    type="button"
+-                    className="vw-btn vw-btn--primary"
+-                    disabled={creating || copyLoading}
+-                    onClick={() => void submitNewProject('run')}
+-                  >
+-                    <Play size={15} />
+-                    {creating
+-                      ? '正在启动…'
+-                      : draftCopyText.trim()
+-                        ? '按定稿文案与所选风格合成视频'
+-                        : '一键全自动生成完整视频'}
+-                  </button>
+-                </>
+-              ) : (
++              {wizardStep === 4 && (
+                 <button
+                   type="button"
+-                  className="vw-btn"
+-                  disabled={creating || copyLoading}
+-                  onClick={() => void submitNewProject('run')}
+-                  title="跳过手动选文案，由后台两阶段自动用 4.1-Flash 写稿并合成"
++                  className="vw-btn vw-btn--primary"
++                  disabled={creating || copyLoading || !copyConfirmed}
++                  onClick={() => void submitNewProject('plan_only')}
+                 >
+-                  <Play size={14} />
+-                  {creating ? '启动中…' : '跳过预览，直接全自动成片'}
++                  <FileText size={15} />
++                  {creating ? '正在生成分镜预览…' : '生成分镜预览（不出视频）'}
+                 </button>
+               )}
++
+             </div>
+           </div>
+         </div>

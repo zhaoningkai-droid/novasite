@@ -70,7 +70,7 @@ const pageLabels: Record<
     home: '主页',
     all: '全部',
     productDetails: '产品详情',
-    related: '猜你喜欢',
+    related: '相关产品',
     inquire: '获取报价',
     published: '发布日期',
     prev: '上一页',
@@ -257,8 +257,8 @@ const pageLabels: Record<
   },
 }
 
-const pathFor = (siteSlug: string, locale: SiteLocale, path: string) =>
-  `/s/${siteSlug}/${locale}${path ? `/${path.replace(/^\//, '')}` : ''}`
+const pathFor = (siteSlug: string, locale: SiteLocale, path: string, clean = false) =>
+  `${clean ? '' : `/s/${siteSlug}`}/${locale}${path ? `/${path.replace(/^\//, '')}` : ''}`
 const specificationLabels: Record<SiteLocale, string> = {
   zh: '技术参数',
   en: 'Specifications',
@@ -279,16 +279,18 @@ function Breadcrumb({
   locale,
   section,
   current,
+  cleanSitePaths = false,
 }: {
   siteSlug: string
   locale: SiteLocale
   section: string
+  cleanSitePaths?: boolean
   current?: string
 }) {
   const t = pageLabels[locale]
   return (
     <nav aria-label={locale === 'zh' ? '面包屑' : 'Breadcrumb'} className="ed-inner-crumb">
-      <Link href={pathFor(siteSlug, locale, '')}>{t.home}</Link>
+      <Link href={pathFor(siteSlug, locale, '', cleanSitePaths)}>{t.home}</Link>
       <ChevronRight aria-hidden="true" size={13} />
       <span>{section}</span>
       {current ? (
@@ -442,7 +444,7 @@ export function ExecutiveTenantProductList({
                       {item.label ? <span>{item.label}</span> : null}
                     </Link>
                     <div>
-                      <small>{item.label || copy[locale].products}</small>
+                      {!item.label ? <small>{copy[locale].products}</small> : null}
                       <h3>
                         <Link href={pathFor(siteSlug, locale, `/products/${item.slug}`)}>
                           {item.title}
@@ -626,9 +628,9 @@ export function ExecutiveTenantProductDetail({
           </span>
           <h1>{item.title}</h1>
           {item.summary ? <p>{item.summary}</p> : null}
-          {item.tags.length ? (
+          {item.tags.some(tag => tag !== category?.name) ? (
             <div className="ed-product-detail__tags">
-              {item.tags.slice(0, 6).map((tag) => (
+              {item.tags.filter(tag => tag !== category?.name).slice(0, 6).map((tag) => (
                 <span key={tag}>{tag}</span>
               ))}
             </div>
@@ -651,13 +653,14 @@ export function ExecutiveTenantProductDetail({
         <article>
           <nav aria-label={t.productDetails} className="ed-product-detail__tabs">
             <a href="#product-copy">{t.productDetails}</a>
+            {specs.length ? <a href="#product-specifications">{specificationLabels[locale]}</a> : null}
             {related.length ? <a href="#related-products">{t.related}</a> : null}
           </nav>
           <div className="ed-product-detail__rich" id="product-copy">
             {description}
           </div>
           {specs.length ? (
-            <section className="site-specs">
+            <section className="site-specs" id="product-specifications" style={{ scrollMarginTop: 120 }}>
               <h2>{specificationLabels[locale]}</h2>
               {specs.map((spec, index) => (
                 <div key={spec.id || `${spec.label}-${index}`}>
@@ -881,9 +884,11 @@ export function ExecutiveTenantFAQPage({
   items,
   page,
   totalPages,
+  cleanSitePaths = false,
 }: {
   siteSlug: string
   locale: SiteLocale
+  cleanSitePaths?: boolean
   items: Array<{ id: number; question: string; answer: ReactNode }>
   page: number
   totalPages: number
@@ -898,10 +903,10 @@ export function ExecutiveTenantFAQPage({
     ru: 'Частые вопросы',
   }
   const pageTitle = title[locale]
-  const base = pathFor(siteSlug, locale, '/faqs')
+  const base = pathFor(siteSlug, locale, '/faqs', cleanSitePaths)
   return (
     <main className="ed-inner-page ed-faq-page" id="main-content">
-      <Breadcrumb locale={locale} section={pageTitle} siteSlug={siteSlug} />
+      <Breadcrumb locale={locale} section={pageTitle} siteSlug={siteSlug} cleanSitePaths={cleanSitePaths} />
       <div className="ed-faq-page__intro">
         <span className="ed-eyebrow ed-eyebrow--green">FAQ</span>
         <h1>{pageTitle}</h1>
@@ -945,9 +950,11 @@ export function ExecutiveTenantContact({
   requiredFields,
   backgroundImage,
   showForm = true,
+  cleanSitePaths = false,
 }: {
   siteSlug: string
   locale: SiteLocale
+  cleanSitePaths?: boolean
   title: string
   intro?: string | null
   phone?: string | null
@@ -962,7 +969,7 @@ export function ExecutiveTenantContact({
   const t = pageLabels[locale]
   return (
     <main className="ed-inner-page ed-contact-page" id="main-content">
-      <Breadcrumb locale={locale} section={copy[locale].contact} siteSlug={siteSlug} />
+      <Breadcrumb locale={locale} section={copy[locale].contact} siteSlug={siteSlug} cleanSitePaths={cleanSitePaths} />
       <section
         className="ed-contact-page__backdrop ed-contact-page__backdrop--tenant"
         style={

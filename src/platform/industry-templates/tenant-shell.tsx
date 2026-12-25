@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { sortedNavigation } from '@/platform/navigation-model'
-import { getPayload } from 'payload'
+import { templatePayload as getPayload } from '@/platform/commercial/demo-data'
 import config from '@payload-config'
 import type { Tenant, User } from '@/payload-types'
 import type { SiteLocale } from '@/platform/site-locales'

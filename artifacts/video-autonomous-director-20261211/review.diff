@@ -1,0 +1,673 @@
+--- before/engine/scripts/planner.py
++++ after/engine/scripts/planner.py
+@@ -162,22 +162,9 @@
+     style = style_spec or {}
+ 
+     direction = brief.get("creationDirection") or "industry_science"
+-    copy_style = brief.get("copyStyle") or "feed_stream"
+-    hook_type = brief.get("hookType") or "auto"
+-    duration_mode = brief.get("durationMode") or "auto"
+-    recommended_by_dir = {
+-        "industry_science": 40,
+-        "pitfall_guide": 40,
+-        "product_intro": 25,
+-        "factory_strength": 60,
+-        "case_showcase": 60,
+-        "lead_generation": 25,
+-    }
+-    raw_target = brief.get("targetDurationSec")
+-    if duration_mode == "auto" and not raw_target:
+-        target_dur = recommended_by_dir.get(direction, 40)
+-    else:
+-        target_dur = int(raw_target or recommended_by_dir.get(direction, 40))
++    from creative_policy import duration_targets, autonomous_voice_guide
++    target_dur, _, _, _ = duration_targets(style)
++    voice_guide = autonomous_voice_guide(style)
+     custom_req = (brief.get("customInstructions") or "").strip()
+     ref_copy = (brief.get("referenceCopy") or "").strip()
+     real_only = bool(brief.get("realFootageOnly")) or style.get("presetId") == "natural_real_shot"
+@@ -195,9 +182,7 @@
+         total_char_guide = "140~160 个中文字"
+         char_range = "23~28字（全片 6 镜总字数控制在 140~160 字，确保最终成片落在 36~44 秒）"
+ 
+-    is_feed_stream = style.get("presetId") in ("feed_stream", "documentary") or copy_style in ("feed_stream", "documentary")
+-    if is_feed_stream:
+-        copy_style = "feed_stream"
++    is_feed_stream = style.get("presetId") in ("feed_stream", "documentary")
+ 
+     allow_svg = style.get("enableSvgCallouts", True)
+     allow_compare = style.get("enableCompareCard", True) and not real_only
+@@ -297,8 +282,7 @@
+    - 允许使用的 `overlay.type` 仅限：{json.dumps(allowed_overlays)}。所有角标、对比签（beforeLabel/afterLabel）、VS对撞词（vsLeft/vsRight/stampText）、计价框（priceTarget/priceUnit/inquiryText）、二选一条（choiceA/choiceB）、SVG指示点（callouts）、片尾总结卡（checklistTitle/checklistItems）必须 100% 紧扣本镜台词！{approved_copy_rule}
+ 
+ 创作方向要求：{DIRECTION_GUIDES.get(direction, DIRECTION_GUIDES['industry_science'])}
+-文案风格要求：{STYLE_GUIDES.get(copy_style, STYLE_GUIDES['feed_stream'])}
+-开头钩子要求：{HOOK_GUIDES.get(hook_type, HOOK_GUIDES['auto'])}
++文案语气与开头：{voice_guide}
+ 
+ 请严格按以下 JSON 结构输出：
+ {{
+--- before/engine/scripts/copywriter.py
++++ after/engine/scripts/copywriter.py
+@@ -633,6 +633,7 @@
+     exclude_hooks: Optional[List[str]] = None,
+     exclude_archetypes: Optional[List[str]] = None,
+     show_brand: bool = False,
++    style_spec: Optional[Dict[str, Any]] = None,
+ ) -> Dict[str, Any]:
+     """
+     调用 Gemini 4 Hydrogen (gemini-4-hydrogen, thinkingLevel="HIGH") 纯文案主笔模式，
+@@ -647,15 +648,12 @@
+ 
+     brief = creative_brief or {}
+     direction = str(brief.get("creationDirection") or "industry_science")
+-    copy_style = str(brief.get("copyStyle") or "feed_stream")
+-    hook_type = str(brief.get("hookType") or "auto")
+-    duration_mode = str(brief.get("durationMode") or "auto")
+     custom_req = str(brief.get("customInstructions") or "").strip()
+     ref_copy = str(brief.get("referenceCopy") or "").strip()
+ 
+-    target_dur, shot_count, min_chars, max_chars = get_duration_targets(
+-        direction, duration_mode, brief.get("targetDurationSec")
+-    )
++    from creative_policy import duration_targets, autonomous_voice_guide
++    target_dur, shot_count, min_chars, max_chars = duration_targets(style_spec)
++    voice_guide = autonomous_voice_guide(style_spec)
+     per_shot_min = max(14, round(min_chars / shot_count) - 3)
+     per_shot_max = round(max_chars / shot_count) + 4
+ 
+@@ -700,8 +698,8 @@
+ 【真实性底线】：
+ - 严禁捏造未在核实资料中出现的毫米级公差、耐寒度数、专利数或虚假最低价数字；
+ - {brand_instruction}
+-- 文案语气要求：{STYLE_TONE_RULES.get(copy_style, STYLE_TONE_RULES['feed_stream'])}
+-- 开头钩子要求：{HOOK_OVERRIDE_RULES.get(hook_type, HOOK_OVERRIDE_RULES['auto'])}
++- 文案语气与开头：{voice_guide}
++
+ 
+ 请严格按以下纯文本标记格式输出 {len(archetypes)} 套方案（不要输出 JSON，不要输出多余寒暄）：
+ 
+@@ -814,6 +812,7 @@
+             exclude_hooks=req_data.get("excludeHooks") or [],
+             exclude_archetypes=req_data.get("excludeArchetypes") or [],
+             show_brand=bool(req_data.get("showBrand", False)),
++            style_spec=req_data.get("styleSpec") or {},
+         )
+     else:
+         if not args.topic.strip():
+--- before/web/src/platform/video/api.ts
++++ after/web/src/platform/video/api.ts
+@@ -1858,6 +1858,7 @@
+       companyName: scope.company.name,
+       verifiedFacts: mergedFacts,
+       creativeBrief,
++      styleSpec: body.styleSpec || settings.defaultStyleSpec,
+       tenantId: scope.company.id,
+       variantCount: Math.max(1, Math.min(3, Number(body.variantCount || 3))),
+       excludeHooks: Array.isArray(body.excludeHooks) ? body.excludeHooks.map(String) : [],
+--- before/web/src/platform/video/presets.ts
++++ after/web/src/platform/video/presets.ts
+@@ -423,3 +423,13 @@
+     geminiImageSize: '1K',
+   }
+ }
++
++/** Approximate duration follows the editing style; old manual duration settings are ignored. */
++export function getRecommendedDurationForStyle(style: Partial<VideoStyleSpec>): number {
++  const durations: Record<string, number> = {
++    feed_stream: 25, documentary: 25, knowledge_science: 40,
++    premium_product: 40, lead_marketing: 25, natural_real_shot: 60,
++  }
++  return durations[style.presetId || 'feed_stream']
++    ?? (style.pacing === 'fast' ? 25 : String(style.pacing) === 'slow' ? 60 : 40)
++}
+--- before/web/src/platform/video/store.ts
++++ after/web/src/platform/video/store.ts
+@@ -2,6 +2,7 @@
+ import { randomUUID } from 'node:crypto'
+ import type { PostgresAdapter } from '@payloadcms/db-postgres'
+ import {
++  getRecommendedDurationForStyle,
+   getDefaultAudioSpec,
+   getDefaultCreativeBrief,
+   getDefaultImageAIConfig,
+@@ -308,6 +309,8 @@
+ 
+       const creativeBrief = mergeCreativeBrief(input.creativeBrief)
+       const styleSpec = mergeStyleSpec(input.styleSpec, settings.defaultStyleSpec)
++      creativeBrief.durationMode = 'auto'
++      creativeBrief.targetDurationSec = getRecommendedDurationForStyle(styleSpec)
+       const audioSpec = mergeAudioSpec(input.audioSpec, settings.defaultAudioSpec)
+       // Creation presets only override music; voice selection belongs to this company.
+       audioSpec.ttsProvider = settings.defaultAudioSpec.ttsProvider || 'edge_tts'
+--- before/web/src/platform/components/VideoWorkspace/VideoProjectDetailClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoProjectDetailClient.tsx
+@@ -22,14 +22,10 @@
+ } from 'lucide-react'
+ import type { WorkspaceCompany } from '@/platform/workspace'
+ import {
+-  COPY_STYLES,
+   CREATION_DIRECTIONS,
+-  DURATION_OPTIONS,
+   getDefaultAudioSpec,
+   getDefaultCreativeBrief,
+   getDefaultStyleSpec,
+-  getRecommendedDurationForDirection,
+-  HOOK_TYPES,
+ } from '@/platform/video/presets'
+ import type {
+   VideoApprovedCopy,
+@@ -775,10 +771,7 @@
+                             setBriefDraft((p) => ({
+                               ...p,
+                               creationDirection: nextDir,
+-                              targetDurationSec:
+-                                p.durationMode === 'manual'
+-                                  ? p.targetDurationSec
+-                                  : getRecommendedDurationForDirection(nextDir),
++
+                             }))
+                           }}
+                         >
+@@ -788,79 +781,6 @@
+                             </option>
+                           ))}
+                         </select>
+-                      </div>
+-                      <div className="vw-field">
+-                        <label>文案风格</label>
+-                        <select
+-                          value={briefDraft.copyStyle}
+-                          onChange={(e) =>
+-                            setBriefDraft((p) => ({
+-                              ...p,
+-                              copyStyle: e.target.value as VideoCreativeBrief['copyStyle'],
+-                            }))
+-                          }
+-                        >
+-                          {COPY_STYLES.map((c) => (
+-                            <option key={c.id} value={c.id}>
+-                              {c.label}
+-                            </option>
+-                          ))}
+-                        </select>
+-                      </div>
+-                      <div className="vw-field">
+-                        <label>开头钩子 / 目标时长</label>
+-                        <div style={{ display: 'flex', gap: 6 }}>
+-                          <select
+-                            style={{ flex: 1 }}
+-                            value={briefDraft.hookType}
+-                            onChange={(e) =>
+-                              setBriefDraft((p) => ({
+-                                ...p,
+-                                hookType: e.target.value as VideoCreativeBrief['hookType'],
+-                              }))
+-                            }
+-                          >
+-                            {HOOK_TYPES.map((h) => (
+-                              <option key={h.id} value={h.id}>
+-                                {h.label}
+-                              </option>
+-                            ))}
+-                          </select>
+-                          <select
+-                            style={{ width: 148 }}
+-                            value={
+-                              briefDraft.durationMode !== 'manual'
+-                                ? 'auto'
+-                                : String(briefDraft.targetDurationSec)
+-                            }
+-                            onChange={(e) => {
+-                              if (e.target.value === 'auto') {
+-                                setBriefDraft((p) => ({
+-                                  ...p,
+-                                  durationMode: 'auto',
+-                                  targetDurationSec: getRecommendedDurationForDirection(
+-                                    p.creationDirection,
+-                                  ),
+-                                }))
+-                              } else {
+-                                setBriefDraft((p) => ({
+-                                  ...p,
+-                                  durationMode: 'manual',
+-                                  targetDurationSec: Number(e.target.value),
+-                                }))
+-                              }
+-                            }}
+-                          >
+-                            <option value="auto">
+-                              AI 推荐 ({getRecommendedDurationForDirection(briefDraft.creationDirection)}秒)
+-                            </option>
+-                            {DURATION_OPTIONS.map((d) => (
+-                              <option key={d.sec} value={String(d.sec)}>
+-                                手动 {d.sec}秒
+-                              </option>
+-                            ))}
+-                          </select>
+-                        </div>
+                       </div>
+                     </div>
+ 
+@@ -929,6 +849,7 @@
+                                   targetAudience: project.targetAudience,
+                                   productIds: project.productIds,
+                                   creativeBrief: briefDraft,
++                                  styleSpec: styleDraft,
+                                   variantCount: 3,
+                                   excludeHooks: replanSeenHooks,
+                                   excludeArchetypes: replanSeenArchetypes,
+--- before/web/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
+@@ -3,7 +3,7 @@
+ import Link from 'next/link'
+ import { videoCompanyBudgetCny, videoBudgetLabel } from '@/platform/video/budget-policy'
+ import { useRouter } from 'next/navigation'
+-import { useCallback, useEffect, useRef, useState } from 'react'
++import { useCallback, useEffect, useState } from 'react'
+ import {
+   BookmarkPlus,
+   Clapperboard,
+@@ -16,20 +16,15 @@
+   Search,
+   SlidersHorizontal,
+   Sparkles,
+-  Upload,
+   X,
+ } from 'lucide-react'
+ import type { WorkspaceCompany } from '@/platform/workspace'
+ import {
+-  COPY_STYLES,
+   CREATION_DIRECTIONS,
+-  DURATION_OPTIONS,
+   EDITING_STYLE_PRESETS,
+   getDefaultAudioSpec,
+   getDefaultCreativeBrief,
+   getDefaultStyleSpec,
+-  getRecommendedDurationForDirection,
+-  HOOK_TYPES,
+ } from '@/platform/video/presets'
+ import type {
+   VideoApprovedCopy,
+@@ -85,11 +80,10 @@
+   const [creatorOpen, setCreatorOpen] = useState(false)
+   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(1)
+   const [creating, setCreating] = useState(false)
+-  const [uploadingClip, setUploadingClip] = useState(false)
+   const [presetNameInput, setPresetNameInput] = useState('')
+ 
+   const [topicPrompt, setTopicPrompt] = useState('')
+-  const [targetAudience, setTargetAudience] = useState('别墅业主、民宿主、设计师与工程采购方')
++  const targetAudience = '由 AI 根据选题与企业资料判断适合的受众'
+   const [selectedProducts, setSelectedProducts] = useState<number[]>([])
+   const [creativeBrief, setCreativeBrief] = useState<VideoCreativeBrief>(getDefaultCreativeBrief)
+   const [styleSpec, setStyleSpec] = useState<VideoStyleSpec>(getDefaultStyleSpec)
+@@ -98,7 +92,7 @@
+   const [allowPaidImages, setAllowPaidImages] = useState(false)
+   const [requireFinalReview, setRequireFinalReview] = useState(true)
+ 
+-  // Gemini 4 Hydrogen 独立文案生成与定稿状态（先生成确认文案 -> Gemini 4 Hydrogen 编导配画面）
++  // Gemini 4 Hydrogen 独立文案生成与定稿状态（按剪辑风格生成确认文案 -> Gemini 4 Hydrogen 编导配画面）
+   const [copyLoading, setCopyLoading] = useState(false)
+   const [copyModelLabel, setCopyModelLabel] = useState('gemini-4-hydrogen')
+   const [copyElapsedSec, setCopyElapsedSec] = useState<number | null>(null)
+@@ -112,9 +106,7 @@
+     useState<VideoStyleSpec['presetId']>('feed_stream')
+   const [seenHooks, setSeenHooks] = useState<string[]>([])
+   const [seenArchetypes, setSeenArchetypes] = useState<string[]>([])
+-  const [userTouchedStyle, setUserTouchedStyle] = useState(false)
+-
+-  const quickFileInputRef = useRef<HTMLInputElement>(null)
++
+ 
+   const loadData = useCallback(async () => {
+     const res = await fetchVideoJSON<ProjectsResponse>(
+@@ -168,7 +160,6 @@
+     setCreativeBrief(structuredClone(found.creativeBrief))
+     setStyleSpec(structuredClone(found.styleSpec))
+     setAudioSpec(structuredClone(found.audioSpec))
+-    if (found.targetAudience) setTargetAudience(found.targetAudience)
+     showSuccess(`已一键套用常用创作模板「${found.name}」`)
+   }
+ 
+@@ -208,28 +199,8 @@
+     )
+   }
+ 
+-  const handleQuickUpload = async (file?: File | null) => {
+-    if (!file) return
+-    setUploadingClip(true)
+-    try {
+-      const form = new FormData()
+-      form.append('file', file)
+-      const res = await fetchVideoJSON<{ uploadedFootage: UploadedFootageItem[] }>(
+-        `${baseApi}/settings`,
+-        { method: 'POST', body: form },
+-      )
+-      setUploadedFootage(res.uploadedFootage)
+-      showSuccess(`已上传实拍素材：${file.name}`)
+-    } catch (err) {
+-      showWorkspaceError(err instanceof Error ? err.message : '素材上传失败')
+-    } finally {
+-      setUploadingClip(false)
+-      if (quickFileInputRef.current) quickFileInputRef.current.value = ''
+-    }
+-  }
+-
+   const selectCopyVariant = useCallback(
+-    (v: VideoApprovedCopy, autoSyncRecommendedStyle = true) => {
++    (v: VideoApprovedCopy, _autoSyncRecommendedStyle = true) => {
+       setCopyConfirmed(false)
+       setSelectedVariantId(v.id || '')
+       setDraftShortTitle(v.shortTitle || '')
+@@ -239,11 +210,9 @@
+       setDraftCopyText(text)
+       const recPreset = (v.recommendedStylePreset || 'feed_stream') as VideoStyleSpec['presetId']
+       setDraftRecommendedStyle(recPreset)
+-      if (autoSyncRecommendedStyle && !userTouchedStyle && EDITING_STYLE_PRESETS[recPreset]) {
+-        setStyleSpec(structuredClone(EDITING_STYLE_PRESETS[recPreset].spec))
+-      }
++
+     },
+-    [userTouchedStyle],
++    [],
+   )
+ 
+   const generateCopyDrafts = async (isRefreshBatch = false) => {
+@@ -269,6 +238,7 @@
+           targetAudience: targetAudience.trim(),
+           productIds: selectedProducts,
+           creativeBrief,
++          styleSpec,
+           variantCount: 3,
+           excludeHooks: isRefreshBatch ? seenHooks : [],
+           excludeArchetypes: isRefreshBatch ? seenArchetypes : [],
+@@ -485,7 +455,7 @@
+                 新建 AI 视频任务向导（Gemini 4 Hydrogen 文案与编导）
+               </h2>
+               <span style={{ fontSize: 12, color: '#687385' }}>
+-                第 ① 步定选题与文案方向 → 第 ② 步用 Gemini 4 Hydrogen 生成多角度鲜活文案并确认 → 第 ③ 步选择剪辑风格与背景音乐 → 第 ④ 步由 Gemini 4 Hydrogen 生成分镜预览，审核后再出片
++                第 ① 步定选题、方向与剪辑风格 → 第 ② 步用 Gemini 4 Hydrogen 生成多角度鲜活文案并确认 → 第 ③ 步微调画面与背景音乐 → 第 ④ 步由 Gemini 4 Hydrogen 生成分镜预览，审核后再出片
+               </span>
+             </div>
+ 
+@@ -593,10 +563,7 @@
+                         setCreativeBrief((prev) => ({
+                           ...prev,
+                           creationDirection: d.id,
+-                          targetDurationSec:
+-                            prev.durationMode === 'manual'
+-                              ? prev.targetDurationSec
+-                              : getRecommendedDurationForDirection(d.id),
++
+                         }))
+                       }
+                     >
+@@ -607,106 +574,19 @@
+                 </div>
+               </div>
+ 
+-              <div className="vw-field" style={{ marginTop: 4 }}>
+-                <label>
+-                  目标时长（
+-                  {creativeBrief.durationMode === 'manual'
+-                    ? `已手动指定 ${creativeBrief.targetDurationSec} 秒`
+-                    : `AI 推荐：当前方向 ${getRecommendedDurationForDirection(creativeBrief.creationDirection)} 秒`}
+-                  ）
+-                </label>
+-                <div
+-                  style={{
+-                    display: 'grid',
+-                    gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+-                    gap: 8,
+-                  }}
+-                >
+-                  <button
+-                    type="button"
+-                    className={`vw-preset-card ${
+-                      creativeBrief.durationMode !== 'manual' ? 'is-selected' : ''
+-                    }`}
+-                    onClick={() =>
+-                      setCreativeBrief((prev) => ({
+-                        ...prev,
+-                        durationMode: 'auto',
+-                        targetDurationSec: getRecommendedDurationForDirection(
+-                          prev.creationDirection,
+-                        ),
+-                      }))
+-                    }
+-                  >
+-                    <strong>
+-                      AI 智能推荐（
+-                      {getRecommendedDurationForDirection(creativeBrief.creationDirection)}秒）
+-                    </strong>
+-                    <p>根据创作方向自动匹配最佳节奏与口播字数</p>
+-                  </button>
+-                  {DURATION_OPTIONS.map((du) => {
+-                    const isManualSelected =
+-                      creativeBrief.durationMode === 'manual' &&
+-                      creativeBrief.targetDurationSec === du.sec
+-                    return (
+-                      <button
+-                        key={du.sec}
+-                        type="button"
+-                        className={`vw-preset-card ${isManualSelected ? 'is-selected' : ''}`}
+-                        onClick={() =>
+-                          setCreativeBrief((prev) => ({
+-                            ...prev,
+-                            durationMode: 'manual',
+-                            targetDurationSec: du.sec,
+-                          }))
+-                        }
+-                      >
+-                        <strong>
+-                          {du.label} · {du.shots} 镜
+-                        </strong>
+-                        <p>{du.desc}</p>
+-                      </button>
+-                    )
+-                  })}
+-                </div>
+-              </div>
+-
+-              <div className="vw-field-grid">
+-                <div className="vw-field">
+-                  <label>文案口语调性</label>
+-                  <select
+-                    value={creativeBrief.copyStyle}
+-                    onChange={(e) =>
+-                      setCreativeBrief((prev) => ({
+-                        ...prev,
+-                        copyStyle: e.target.value as VideoCreativeBrief['copyStyle'],
+-                      }))
+-                    }
+-                  >
+-                    {COPY_STYLES.map((cs) => (
+-                      <option key={cs.id} value={cs.id}>
+-                        {cs.label} — {cs.desc.slice(0, 18)}
+-                      </option>
+-                    ))}
+-                  </select>
+-                </div>
+-
+-                <div className="vw-field">
+-                  <label>前 3 秒开头钩子策略</label>
+-                  <select
+-                    value={creativeBrief.hookType}
+-                    onChange={(e) =>
+-                      setCreativeBrief((prev) => ({
+-                        ...prev,
+-                        hookType: e.target.value as VideoCreativeBrief['hookType'],
+-                      }))
+-                    }
+-                  >
+-                    {HOOK_TYPES.map((ht) => (
+-                      <option key={ht.id} value={ht.id}>
+-                        {ht.label}
+-                      </option>
+-                    ))}
+-                  </select>
++              <div className="vw-field">
++                <label>剪辑风格</label>
++                <div className="vw-preset-grid">
++                  {Object.entries(EDITING_STYLE_PRESETS).map(([key, preset]) => (
++                    <button key={key} type="button" aria-pressed={styleSpec.presetId === key}
++                      className={`vw-preset-card ${styleSpec.presetId === key ? 'is-selected' : ''}`}
++                      onClick={() => {
++                        setStyleSpec(structuredClone(preset.spec))
++                        setCopyConfirmed(false)
++                      }}>
++                      <strong>{preset.name}</strong><p>{preset.badge}</p>
++                    </button>
++                  ))}
+                 </div>
+               </div>
+ 
+@@ -739,55 +619,6 @@
+                 </div>
+               </div>
+ 
+-              <div className="vw-field-grid">
+-                <div className="vw-field">
+-                  <label htmlFor="vw-aud-main">目标受众人群</label>
+-                  <input
+-                    id="vw-aud-main"
+-                    type="text"
+-                    value={targetAudience}
+-                    onChange={(e) => setTargetAudience(e.target.value)}
+-                  />
+-                </div>
+-
+-                <div className="vw-field">
+-                  <label>实拍素材池（可用镜头 {usableAssetCount} 条）</label>
+-                  <div
+-                    style={{
+-                      display: 'flex',
+-                      alignItems: 'center',
+-                      justifyContent: 'space-between',
+-                      gap: 10,
+-                      padding: '6px 11px',
+-                      border: '1px solid var(--vw-border)',
+-                      borderRadius: 8,
+-                      background: '#fff',
+-                      fontSize: 12.5,
+-                    }}
+-                  >
+-                    <span>
+-                      目录索引 {settings?.catalogSummary.usableAssets || 0} 条 · 网页上传{' '}
+-                      {uploadedFootage.length} 条
+-                    </span>
+-                    <input
+-                      ref={quickFileInputRef}
+-                      type="file"
+-                      accept="video/*,image/*"
+-                      style={{ display: 'none' }}
+-                      onChange={(e) => void handleQuickUpload(e.target.files?.[0])}
+-                    />
+-                    <button
+-                      type="button"
+-                      className="vw-btn vw-btn--sm"
+-                      disabled={uploadingClip}
+-                      onClick={() => quickFileInputRef.current?.click()}
+-                    >
+-                      <Upload size={13} />
+-                      {uploadingClip ? '上传中…' : '上传新实拍素材'}
+-                    </button>
+-                  </div>
+-                </div>
+-              </div>
+ 
+               <div
+                 style={{
+@@ -1133,7 +964,7 @@
+                       <strong>
+                         {EDITING_STYLE_PRESETS[draftRecommendedStyle]?.name || '信息流剪辑'}
+                       </strong>
+-                      （您可在下方自由切换任意剪辑风格）
++                      （剪辑风格在第一步选择）
+                     </span>
+                   </div>
+                   <button
+@@ -1162,7 +993,7 @@
+                   }}
+                 >
+                   <span>
+-                    您尚未在第 ② 步预生成文案；建议先生成并挑选满意文案后再定剪辑风格（若直接启动，后台也会自动调用 Gemini 4 Hydrogen 生成文案）。
++                    您尚未在第 ② 步预生成文案；请先按第一步选定的剪辑风格生成并确认文案（若直接启动，后台也会自动调用 Gemini 4 Hydrogen 生成文案）。
+                   </span>
+                   <button
+                     type="button"
+@@ -1175,10 +1006,10 @@
+               )}
+ 
+               <VideoStyleConfigPanel
++                hidePresets
+                 value={styleSpec}
+                 onChange={(next) => {
+-                  setUserTouchedStyle(true)
+-                  setStyleSpec(next)
++                  setStyleSpec({ ...next, presetId: styleSpec.presetId })
+                 }}
+                 compact
+               />
+@@ -1245,7 +1076,7 @@
+                   disabled={copyLoading || !draftCopyText.trim()}
+                   onClick={() => { setCopyConfirmed(true); setWizardStep(3) }}
+                 >
+-                  确认这版文案，下一步选剪辑风格 →
++                  确认这版文案，下一步配置背景音乐 →
+                 </button>
+               )}
+               {wizardStep === 3 && (
+--- before/web/src/platform/components/VideoWorkspace/StyleAndAudioControls.tsx
++++ after/web/src/platform/components/VideoWorkspace/StyleAndAudioControls.tsx
+@@ -17,10 +17,12 @@
+   value,
+   onChange,
+   compact = false,
++  hidePresets = false,
+ }: {
+   value: VideoStyleSpec
+   onChange: (next: VideoStyleSpec) => void
+   compact?: boolean
++  hidePresets?: boolean
+ }) {
+   const [showFineTune, setShowFineTune] = useState(!compact)
+ 
+@@ -40,7 +42,7 @@
+ 
+   return (
+     <div>
+-      <div className="vw-preset-grid">
++      {!hidePresets && <div className="vw-preset-grid">
+         {Object.entries(EDITING_STYLE_PRESETS).map(([key, item]) => {
+           const selected = value.presetId === key
+           return (
+@@ -58,7 +60,7 @@
+             </button>
+           )
+         })}
+-      </div>
++      </div>}
+ 
+       <div style={{ marginBottom: 10 }}>
+         <button
+--- before/web/tests/int/video-tts.int.spec.ts
++++ after/web/tests/int/video-tts.int.spec.ts
+@@ -141,8 +141,16 @@
+     fireEvent.click(await screen.findByRole('button', { name: '新建视频任务' }))
+     fireEvent.change(screen.getByLabelText('视频选题 / 核心表达（必填）'), { target: { value: '影壁选材' } })
+     expect(screen.queryByRole('button', { name: /直接全自动成片/ })).toBeNull()
++    expect(screen.queryByText(/目标时长（/)).toBeNull()
++    expect(screen.queryByText('文案口语调性')).toBeNull()
++    expect(screen.queryByText('前 3 秒开头钩子策略')).toBeNull()
++    expect(screen.queryByLabelText('目标受众人群')).toBeNull()
++    expect(screen.queryByText(/实拍素材池（可用镜头/)).toBeNull()
++    fireEvent.click(screen.getByRole('button', { name: /自然实拍/ }))
+     fireEvent.click(screen.getByRole('button', { name: /按此方向生成 Gemini 4 Hydrogen/ }))
+     const editor = await screen.findByLabelText('口播文案（可直接修改，编导会按画面需要拆镜）')
++    const copyCall = fetcher.mock.calls.find(([url]) => url.endsWith('/copy-draft'))!
++    expect(JSON.parse(String(copyCall[1]?.body)).styleSpec.presetId).toBe('natural_real_shot')
+     await waitFor(() => expect((editor as HTMLTextAreaElement).value).toContain('原始第一句'))
+     fireEvent.change(editor, { target: { value: '这是我修改后的第一句。\n这是我修改后的第二句。\n这是我修改后的第三句。' } })
+     fireEvent.change(screen.getByLabelText('视频短标题（可修改）'), { target: { value: '我修改的标题' } })

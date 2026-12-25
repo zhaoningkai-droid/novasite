@@ -1,0 +1,47 @@
+--- before/scripts/speech_provider.py
++++ after/scripts/speech_provider.py
+@@ -36,12 +36,12 @@
+         return ""
+ 
+ 
+-def request_gemini_audio(text: str, voice: str, key: str) -> tuple[bytes, str]:
++def request_gemini_audio(text: str, voice: str, key: str, style: str = "") -> tuple[bytes, str]:
+     payload = {
+         "model": GEMINI_TTS_MODEL,
+         "input": [{"type": "user_input", "content": [{
+             "type": "text", "text": text,
+-            "annotations": [{"type": "speech_metadata", "style": "自然清晰的普通话口播，严格朗读原文"}],
++            "annotations": [{"type": "speech_metadata", "style": style or "自然清晰的普通话口播，严格朗读原文"}],
+         }]}],
+         "response_format": {"type": "audio"},
+         "generation_config": {"speech_config": [{"voice": voice}]},
+@@ -76,6 +76,7 @@
+     provider = audio_spec.get("ttsProvider") or "edge_tts"
+     rate = str(audio_spec.get("ttsRate") or "+4%")
+     eq = str(audio_spec.get("eqPreset") or "documentary_warm_v1")
++    speech_style = str(audio_spec.get("speechStyle") or "")[:800]
+     fallback_reason = ""
+     if provider == "gemini_flash_lite_tts":
+         entry = None
+@@ -91,10 +92,10 @@
+                 entry = ledger.reserve(
+                     step="4_voiceover_captions", provider=provider, model=GEMINI_TTS_MODEL,
+                     request_fingerprint=sha256_id({"tenant": tenant_id, "shot": shot_id,
+-                        "text": text, "voice": voice, "rate": rate}),
++                        "text": text, "voice": voice, "rate": rate, "eq": eq, "style": speech_style, "version": "performance-v2"}),
+                     estimated_cny=0.05, shot_id=shot_id,
+                 )
+-            data, mime = request_gemini_audio(text, voice, key)
++            data, mime = request_gemini_audio(text, voice, key, speech_style)
+             out_wav.parent.mkdir(parents=True, exist_ok=True)
+             with tempfile.TemporaryDirectory(prefix="tts_", dir=out_wav.parent) as directory:
+                 raw = Path(directory) / "gemini.wav"
+@@ -125,7 +126,7 @@
+                 entry["cost_is_estimate"] = True
+                 ledger.mark_succeeded(entry, actual_cny=0.05, note="Gemini 配音费用暂按预留估算，非供应商实际账单")
+             return duration, captions, {"providerUsed": provider, "model": GEMINI_TTS_MODEL,
+-                "captionAlignment": "character_weighted"}
++                "captionAlignment": "character_weighted", "voiceUsed": voice, "speechStyle": speech_style}
+         except Exception as error:
+             fallback_reason = (str(error) if isinstance(error, RuntimeError)
+                 else f"Gemini 配音不可用（{type(error).__name__}）")

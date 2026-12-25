@@ -1,0 +1,865 @@
+--- before/engine/scripts/planner.py
++++ after/engine/scripts/planner.py
+@@ -18,7 +18,6 @@
+ from datetime import datetime
+ from pathlib import Path
+ from typing import Any, Dict, List, Optional, Tuple
+-import urllib.request
+ 
+ from dotenv import load_dotenv
+ 
+@@ -80,42 +79,6 @@
+     "direct_value": "【开门见山钩子】：零寒暄零铺垫，第一秒直接亮出最核心的判断准绳。",
+     "cost_pitfall": "【算账避坑钩子】：第一句直接从报价漏项、冤枉钱或返工成本切入，瞬间抓住准买家注意力。",
+ }
+-
+-
+-def call_deepseek_json(system_prompt: str, user_prompt: str, temperature: float = 0.35) -> Dict[str, Any]:
+-    from copywriter import resolve_deepseek_flash_model
+-
+-    api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+-    base_url = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com").rstrip("/")
+-    model = resolve_deepseek_flash_model(os.getenv("DEEPSEEK_MODEL", "deepseek-flash"))
+-    if not api_key:
+-        raise RuntimeError("未配置 DEEPSEEK_API_KEY，请在 .env 中设置或使用 --script-json 导入分镜。")
+-
+-    payload: Dict[str, Any] = {
+-        "model": model,
+-        "reasoning_effort": "low",
+-        "temperature": temperature,
+-        "max_tokens": 8192,
+-        "response_format": {"type": "json_object"},
+-        "messages": [
+-            {"role": "system", "content": system_prompt},
+-            {"role": "user", "content": user_prompt},
+-        ],
+-    }
+-    req = urllib.request.Request(
+-        f"{base_url}/chat/completions",
+-        data=json.dumps(payload).encode("utf-8"),
+-        headers={
+-            "Authorization": f"Bearer {api_key}",
+-            "Content-Type": "application/json",
+-        },
+-        method="POST",
+-    )
+-    with urllib.request.urlopen(req, timeout=120) as resp:
+-        body = json.loads(resp.read().decode("utf-8"))
+-    content = body["choices"][0]["message"]["content"].strip()
+-    m = re.search(r"\{[\s\S]*\}", content)
+-    return json.loads(m.group(0) if m else content)
+ 
+ 
+ def select_candidate_pool(catalog: Dict[str, Any], topic: str, max_candidates: int = 45) -> List[Dict[str, Any]]:
+@@ -671,15 +634,17 @@
+     parser.add_argument("--audience", default="目标行业采购商与终端业主")
+     parser.add_argument("--company", default="德信古建")
+     parser.add_argument("--script-json")
++    parser.add_argument("--tenant-id", required=True)
+     args = parser.parse_args()
+ 
+-    with open(CATALOG_PATH, "r", encoding="utf-8") as f:
++    from engine_config import get_tenant_catalog_path, get_job_workspace_dir
++    with open(get_tenant_catalog_path(args.tenant_id), "r", encoding="utf-8") as f:
+         catalog = json.load(f)
+     catalog_map = {a["asset_id"]: a for a in catalog.get("assets", [])}
+     candidates = select_candidate_pool(catalog, args.topic, max_candidates=45)
+     verified_facts = ["源头实体工厂，常备现货支持一站式采购"]
+ 
+-    job_dir = WORKSPACES_DIR / args.job
++    job_dir = get_job_workspace_dir(args.job, args.tenant_id)
+     (job_dir / "supplements").mkdir(parents=True, exist_ok=True)
+     (job_dir / "cache").mkdir(parents=True, exist_ok=True)
+     (job_dir / "output").mkdir(parents=True, exist_ok=True)
+@@ -696,12 +661,22 @@
+             verified_facts=verified_facts,
+             candidates=candidates,
+             variant_count=1,
++            tenant_id=args.tenant_id,
+         )
+         cli_brief = {"approvedCopy": draft_res["variants"][0]}
+-        sys_p, usr_p = build_planner_prompts(
+-            args.topic, args.audience, args.company, verified_facts, candidates, creative_brief=cli_brief
+-        )
+-        plan_obj = call_deepseek_json(sys_p, usr_p)
++        from providers.gemini_director import GeminiDirectorAdapter
++        from providers.base import CostLedgerManager
++        entries = []
++        ledger_path = job_dir / "planner_cost_ledger.json"
++        if ledger_path.exists():
++            entries = json.loads(ledger_path.read_text(encoding="utf-8"))
++        def save_ledger():
++            ledger_path.write_text(json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8")
++        ledger = CostLedgerManager(entries, 2.0, save_ledger)
++        plan_obj = GeminiDirectorAdapter(catalog_map).plan_storyboard(
++            args.topic, args.audience, args.company, verified_facts, candidates,
++            ledger, creative_brief=cli_brief, tenant_id=args.tenant_id,
++        )
+ 
+     manifest, pending_imgs = build_manifest_from_plan(
+         job_id=args.job,
+@@ -712,6 +687,8 @@
+         catalog_map=catalog_map,
+         plan_obj=plan_obj,
+     )
++    if plan_obj.get("director"):
++        manifest["director"] = plan_obj["director"]
+     (job_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+     (job_dir / "pending_ai_images.json").write_text(
+         json.dumps(pending_imgs, ensure_ascii=False, indent=2), encoding="utf-8"
+--- before/engine/scripts/copywriter.py
++++ after/engine/scripts/copywriter.py
+@@ -1,10 +1,10 @@
+ #!/usr/bin/env python3
+ """
+-DeepSeek-V4.1-Flash 独立高网感短视频文案主笔引擎（copywriter.py）
++Gemini 4 Hydrogen 独立高网感短视频文案主笔引擎（copywriter.py）
+ 
+ 核心设计原则（彻底解决“AI 八股味”与“每次生成变化不大”）：
+ 1. 职责纯粹解耦：第一阶段完全不接触 JSON 强约束、不接触 45 个素材 asset_id 与 SVG 坐标，
+-   100% 算力用于 `deepseek-flash` 原生思考推理（reasoning_effort="high"）打磨真人口语短句。
++   100% 算力用于 `gemini-4-hydrogen` 原生思考推理（thinkingLevel="HIGH"）打磨真人口语短句。
+ 2. 24 套差异化叙事骨架池（6 大方向 × 4 套鲜明视角）：按选题语义 + 随机轮转种子每次抽取 3 套截然不同的切入视角，
+    从根源杜绝千篇一律的“先说XX、再说XX、记住三看”。
+ 3. 零毒药示例 & 高频套话黑名单：绝不在 Prompt 中放置会被模型照抄的死例句，显式封杀“同样花钱做XX”、
+@@ -32,14 +32,6 @@
+ 
+ ENGINE_ROOT = Path(os.getenv("VIDEO_ENGINE_ROOT") or Path(__file__).resolve().parent.parent)
+ load_dotenv(ENGINE_ROOT / ".env")
+-
+-
+-def resolve_deepseek_flash_model(configured_model: Optional[str] = None) -> str:
+-    """统一升级至支持原生推理的 DeepSeek-V4.1-Flash (deepseek-flash)"""
+-    m = (configured_model or os.getenv("DEEPSEEK_MODEL") or "deepseek-flash").strip()
+-    if not m or m == "deepseek-chat":
+-        return "deepseek-flash"
+-    return m
+ 
+ 
+ # ==================== 6 大创作方向 × 4 套差异化叙事骨架（共 24 套） ====================
+@@ -643,14 +635,15 @@
+     show_brand: bool = False,
+ ) -> Dict[str, Any]:
+     """
+-    调用 DeepSeek-V4.1-Flash (deepseek-flash, reasoning_effort="high") 纯文案主笔模式，
++    调用 Gemini 4 Hydrogen (gemini-4-hydrogen, thinkingLevel="HIGH") 纯文案主笔模式，
+     一次性产出 1~3 套切入角度完全不同的高网感口播文案（无 JSON 枷锁）。
+     """
+-    api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+-    base_url = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com").rstrip("/")
+-    model = resolve_deepseek_flash_model()
++    from providers.gemini_director import MODEL, tenant_key
++
++    model = MODEL
++    api_key = tenant_key(tenant_id)
+     if not api_key:
+-        raise RuntimeError("未配置 DEEPSEEK_API_KEY，无法调用 DeepSeek-V4.1-Flash 生成文案。")
++        raise RuntimeError('本公司尚未配置 Gemini 密钥，请在「模型配置 → 配置 API Key」填写本公司的 Gemini API Key。')
+ 
+     brief = creative_brief or {}
+     direction = str(brief.get("creationDirection") or "industry_science")
+@@ -747,34 +740,32 @@
+ 
+     t0 = time.time()
+     payload: Dict[str, Any] = {
+-        "model": model,
+-        "reasoning_effort": "high",
+-        "temperature": 0.88,
+-        "presence_penalty": 0.45,
+-        "frequency_penalty": 0.35,
+-        "max_tokens": 6144,
+-        "messages": [
+-            {"role": "system", "content": system_prompt},
+-            {"role": "user", "content": "\n\n".join(user_parts)},
+-        ],
++        "systemInstruction": {"parts": [{"text": system_prompt}]},
++        "contents": [{"role": "user", "parts": [{"text": "\n\n".join(user_parts)}]}],
++        "generationConfig": {"maxOutputTokens": 16384, "thinkingConfig": {"thinkingLevel": "HIGH"}},
+     }
+-
+     req = urllib.request.Request(
+-        f"{base_url}/chat/completions",
+-        data=json.dumps(payload).encode("utf-8"),
+-        headers={
+-            "Authorization": f"Bearer {api_key}",
+-            "Content-Type": "application/json",
+-        },
++        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
++        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
++        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+         method="POST",
+     )
+-    with urllib.request.urlopen(req, timeout=90) as resp:
+-        body = json.loads(resp.read().decode("utf-8"))
++    try:
++        with urllib.request.urlopen(req, timeout=180) as resp:
++            body = json.loads(resp.read().decode("utf-8"))
++    except urllib.error.HTTPError as error:
++        raise RuntimeError(f'Gemini 文案调用失败（HTTP {error.code}），请检查本公司密钥的模型权限与额度。') from None
++    except Exception:
++        raise RuntimeError('Gemini 文案请求未返回明确结果，请核查调用状态后再重试；不会自动重复请求。') from None
+ 
+     elapsed = round(time.time() - t0, 2)
+-    usage = body.get("usage") or {}
+-    msg = ((body.get("choices") or [{}])[0].get("message") or {})
+-    content = (msg.get("content") or "").strip()
++    usage = body.get("usageMetadata") or {}
++    candidate = (body.get("candidates") or [{}])[0]
++    if candidate.get("finishReason") != "STOP":
++        raise RuntimeError('Gemini 文案输出未完成或被拦截，未创建视频任务。')
++    content = "".join(p.get("text", "") for p in candidate.get("content", {}).get("parts", []) if not p.get("thought")).strip()
++    if not content:
++        raise RuntimeError('Gemini 未返回文案内容，未创建视频任务。')
+ 
+     variants = _parse_tagged_variants(
+         raw_text=content,
+@@ -782,27 +773,27 @@
+         shot_count=shot_count,
+         raw_topic=topic,
+     )
+-    if not variants:
+-        raise RuntimeError("DeepSeek-V4.1-Flash 未返回有效文案内容，请重试。")
++    if len(variants) != len(archetypes) or any(not v["fullText"].strip() for v in variants):
++        raise RuntimeError("Gemini 4 Hydrogen 未返回有效文案内容，请重试。")
+ 
+     return {
+         "ok": True,
+-        "model": body.get("model") or model,
++        "model": model,
+         "direction": direction,
+         "targetDurationSec": target_dur,
+         "shotCount": shot_count,
+         "elapsedSec": elapsed,
+         "usage": {
+-            "promptTokens": int(usage.get("prompt_tokens", 0)),
+-            "completionTokens": int(usage.get("completion_tokens", 0)),
+-            "reasoningTokens": int((usage.get("completion_tokens_details") or {}).get("reasoning_tokens", 0)),
++            "promptTokens": int(usage.get("promptTokenCount", 0)),
++            "completionTokens": int(usage.get("candidatesTokenCount", 0)),
++            "reasoningTokens": int(usage.get("thoughtsTokenCount", 0)),
+         },
+         "variants": variants,
+     }
+ 
+ 
+ def main() -> None:
+-    parser = argparse.ArgumentParser(description="DeepSeek-V4.1-Flash 独立短视频文案主笔")
++    parser = argparse.ArgumentParser(description="Gemini 4 Hydrogen 独立短视频文案主笔")
+     parser.add_argument("--stdin-json", action="store_true", help="从 stdin 读取完整请求 JSON")
+     parser.add_argument("--topic", default="")
+     parser.add_argument("--direction", default="industry_science")
+--- before/engine/scripts/worker_daemon.py
++++ after/engine/scripts/worker_daemon.py
+@@ -285,7 +285,7 @@
+                 st = orch.run(force_shot=force_shot_id, force_regenerate_images=regen_files)
+                 final_status = st["status"]
+             elif action == "remux_audio":
+-                # 仅更新音频/剪辑风格并重合成最终成片：不重扫素材、不重调 DeepSeek、不重生图片
++                # 仅更新音频/剪辑风格并重合成最终成片：不重扫素材、不重调 Gemini 4 Hydrogen、不重生图片
+                 st = orch.run()
+                 final_status = st["status"]
+             elif action == "force_render":
+--- before/engine/scripts/image_gen.py
++++ after/engine/scripts/image_gen.py
+@@ -44,14 +44,15 @@
+     )
+ 
+ 
+-def translate_to_flux_prompt(cn_prompt: str, purpose: str = "", reference_note: str = "") -> str:
+-    """用 DeepSeek 将中文场景描述精准编译为纯英文高写实、零汉字伪影的摄影提示词"""
++def translate_to_flux_prompt(cn_prompt: str, purpose: str = "", reference_note: str = "", tenant_id: str | int | None = None) -> str:
++    """用本公司 Gemini 4 Hydrogen 将中文场景描述精准编译为纯英文高写实、零汉字伪影的摄影提示词"""
+     import re as _re
+ 
+-    api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+-    base_url = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com").rstrip("/")
+-    model = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+-
++    # The director already writes English prompts; preserve them without another model call.
++    if len(cn_prompt.strip()) >= 35 and not _re.search(r"[\u4e00-\u9fa5]", cn_prompt):
++        return cn_prompt.strip()
++    from providers.gemini_director import MODEL, tenant_key
++    api_key = tenant_key(tenant_id) if tenant_id is not None else ''
+     if not api_key:
+         return _fallback_en_scene_prompt(cn_prompt)
+ 
+@@ -76,24 +77,23 @@
+         user_txt += f"\n参考色调与构图补充：{reference_note}"
+ 
+     payload = {
+-        "model": model,
+-        "temperature": 0.2,
+-        "max_tokens": 512,
+-        "messages": [
+-            {"role": "system", "content": sys_msg},
+-            {"role": "user", "content": user_txt},
+-        ],
++        "systemInstruction": {"parts": [{"text": sys_msg}]},
++        "contents": [{"role": "user", "parts": [{"text": user_txt}]}],
++        "generationConfig": {"maxOutputTokens": 2048, "thinkingConfig": {"thinkingLevel": "LOW"}},
+     }
+     req = urllib.request.Request(
+-        f"{base_url}/chat/completions",
+-        data=json.dumps(payload).encode("utf-8"),
+-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
++        f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
++        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
++        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+         method="POST",
+     )
+     try:
+         with urllib.request.urlopen(req, timeout=45) as resp:
+             data = json.loads(resp.read().decode("utf-8"))
+-        en_out = (data["choices"][0]["message"].get("content") or "").strip()
++        candidate = (data.get("candidates") or [{}])[0]
++        if candidate.get("finishReason") != "STOP":
++            return _fallback_en_scene_prompt(cn_prompt)
++        en_out = "".join(p.get("text", "") for p in candidate.get("content", {}).get("parts", []) if not p.get("thought")).strip()
+         # 校验必须为有效纯英文（不含中文字符且长度足够），否则走领域纯英文兜底防止 FLUX 乱生成
+         if len(en_out) >= 35 and not _re.search(r"[\u4e00-\u9fa5]", en_out):
+             return en_out
+@@ -102,8 +102,9 @@
+     return _fallback_en_scene_prompt(cn_prompt)
+ 
+ 
+-def generate_pending_images(job_id: str, force: bool = False) -> None:
+-    job_dir = WORKSPACES_DIR / job_id
++def generate_pending_images(job_id: str, force: bool = False, tenant_id: str | int | None = None) -> None:
++    from engine_config import get_job_workspace_dir
++    job_dir = get_job_workspace_dir(job_id, tenant_id)
+     pending_path = job_dir / "pending_ai_images.json"
+     supp_dir = job_dir / "supplements"
+     supp_dir.mkdir(parents=True, exist_ok=True)
+@@ -119,7 +120,7 @@
+     base_seed = 20261208
+     for idx, item in enumerate(todo):
+         out_file = supp_dir / item["fileName"]
+-        en_prompt = translate_to_flux_prompt(item["prompt"], item.get("purpose", ""))
++        en_prompt = translate_to_flux_prompt(item["prompt"], item.get("purpose", ""), tenant_id=tenant_id)
+         item["flux_en_prompt"] = en_prompt
+         seed = base_seed if item["shotId"] == "shot_01" else base_seed + idx * 17
+         for attempt in range(3):
+@@ -149,6 +150,7 @@
+     p = argparse.ArgumentParser()
+     p.add_argument("--job", required=True)
+     p.add_argument("--force", action="store_true")
++    p.add_argument("--tenant-id", required=True)
+     args = p.parse_args()
+     generate_pending_images(args.job, force=args.force)
+ 
+--- before/engine/scripts/orchestrator.py
++++ after/engine/scripts/orchestrator.py
+@@ -460,7 +460,7 @@
+                 reused_cache=reused_cat,
+             )
+ 
+-            # ==================== Step 2: DeepSeek 脚本与分镜策划 ====================
++            # ==================== Step 2: Gemini 4 Hydrogen 脚本与分镜策划 ====================
+             current_step = "2_script_plan"
+             t_step = self._begin_step(current_step)
+             if self.manifest_path.exists() and not replan:
+--- before/engine/scripts/providers/image_providers.py
++++ after/engine/scripts/providers/image_providers.py
+@@ -564,6 +564,7 @@
+         pref = (preferred_provider or "hf_flux_free").strip()
+         if pref not in ("hf_flux_free", "gemini_nano_banana"):
+             pref = "hf_flux_free"
++        self.tenant_id = tenant_id
+         self.preferred_provider = pref
+         self.free_first = free_first
+         self.hf_adapter = HuggingFaceFluxFreeAdapter(simulate_quota_exhausted=simulate_hf_exhausted)
+@@ -630,7 +631,7 @@
+ 
+             if force_this or not item.get("flux_en_prompt"):
+                 item["flux_en_prompt"] = translate_to_flux_prompt(
+-                    item.get("prompt", ""), item.get("purpose", ""), reference_note=ref_note
++                    item.get("prompt", ""), item.get("purpose", ""), reference_note=ref_note, tenant_id=self.tenant_id
+                 )
+ 
+             seed = base_seed + idx * 17
+--- before/engine/scripts/providers/base.py
++++ after/engine/scripts/providers/base.py
+@@ -11,7 +11,6 @@
+ import os
+ import re
+ import subprocess
+-import urllib.request
+ import uuid
+ from abc import ABC, abstractmethod
+ from datetime import datetime
+@@ -174,164 +173,6 @@
+         pass
+ 
+ 
+-class DeepSeekPlannerAdapter(ScriptPlannerProvider):
+-    """DeepSeek-V4.1-Flash 两阶段编导适配器（Stage1 高网感独立文案主笔 -> Stage2 剪辑风格拆镜选片）"""
+-
+-    def __init__(self, api_key: str, base_url: str = "https://api.deepseek.com", model: str = "deepseek-flash"):
+-        from copywriter import resolve_deepseek_flash_model
+-
+-        self.api_key = api_key.strip()
+-        self.base_url = base_url.rstrip("/")
+-        self.model = resolve_deepseek_flash_model(model)
+-
+-    def plan_storyboard(
+-        self,
+-        topic: str,
+-        audience: str,
+-        company_name: str,
+-        verified_facts: List[str],
+-        candidates: List[Dict[str, Any]],
+-        ledger: CostLedgerManager,
+-        creative_brief: Optional[Dict[str, Any]] = None,
+-        style_spec: Optional[Dict[str, Any]] = None,
+-        tenant_id: Optional[str | int] = None,
+-    ) -> Dict[str, Any]:
+-        from copywriter import generate_copy_variants
+-        from planner import build_planner_prompts
+-
+-        if not self.api_key:
+-            raise RuntimeError("未配置 DEEPSEEK_API_KEY，无法调用 DeepSeek-V4.1-Flash 编导服务。")
+-
+-        effective_brief: Dict[str, Any] = dict(creative_brief or {})
+-        style = style_spec or {}
+-        is_feed_stream = style.get("presetId") in ("feed_stream", "documentary")
+-        show_brand = False if is_feed_stream and style.get("showBrandBadge") is None else bool(style.get("showBrandBadge", True))
+-
+-        req_fp = sha256_id({
+-            "model": self.model,
+-            "topic": topic,
+-            "audience": audience,
+-            "company": company_name,
+-            "brief": effective_brief,
+-            "stylePreset": style.get("presetId", ""),
+-            "ts": datetime.now().strftime("%Y%m%d%H%M%S"),
+-        })
+-        entry = ledger.reserve(
+-            step="2_script_plan",
+-            provider="deepseek",
+-            model=self.model,
+-            request_fingerprint=req_fp,
+-            estimated_cny=0.03,
+-        )
+-
+-        total_in = 0
+-        total_out = 0
+-
+-        # Stage 1: 若前端尚未传入用户已确认的定稿文案，则先调用 4.1-Flash 高推理主笔生成去八股鲜活文案
+-        existing_approved = effective_brief.get("approvedCopy")
+-        has_approved_copy = isinstance(existing_approved, dict) and bool(
+-            str(existing_approved.get("fullText") or "").strip()
+-            or (isinstance(existing_approved.get("paragraphs"), list) and len(existing_approved["paragraphs"]) > 0)
+-        )
+-        if not has_approved_copy:
+-            try:
+-                draft_res = generate_copy_variants(
+-                    topic=topic,
+-                    audience=audience,
+-                    company_name=company_name,
+-                    verified_facts=verified_facts,
+-                    creative_brief=effective_brief,
+-                    tenant_id=tenant_id,
+-                    candidates=candidates,
+-                    variant_count=1,
+-                    show_brand=show_brand,
+-                )
+-                u1 = draft_res.get("usage") or {}
+-                total_in += int(u1.get("promptTokens", 0))
+-                total_out += int(u1.get("completionTokens", 0))
+-                if draft_res.get("variants"):
+-                    effective_brief["approvedCopy"] = draft_res["variants"][0]
+-            except Exception as stage1_err:
+-                print(f"[planner] Stage1 独立主笔降级提示: {stage1_err}", flush=True)
+-
+-        sys_prompt, user_msg = build_planner_prompts(
+-            topic=topic,
+-            audience=audience,
+-            company_name=company_name,
+-            verified_facts=verified_facts,
+-            candidates=candidates,
+-            creative_brief=effective_brief,
+-            style_spec=style_spec,
+-        )
+-
+-        last_parse_err: Optional[Exception] = None
+-        parsed_obj: Optional[Dict[str, Any]] = None
+-
+-        for attempt in range(2):
+-            payload: Dict[str, Any] = {
+-                "model": self.model,
+-                "reasoning_effort": "low",
+-                "temperature": 0.32 if attempt == 0 else 0.25,
+-                "max_tokens": 8192,
+-                "messages": [
+-                    {"role": "system", "content": sys_prompt},
+-                    {"role": "user", "content": user_msg},
+-                ],
+-            }
+-            # DeepSeek 官方已知特性：json_object 模式偶发返回空字符串；首轮启用，若遇空串次轮自动降级用正则提取 JSON
+-            if attempt == 0:
+-                payload["response_format"] = {"type": "json_object"}
+-
+-            req = urllib.request.Request(
+-                f"{self.base_url}/chat/completions",
+-                data=json.dumps(payload).encode("utf-8"),
+-                headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+-                method="POST",
+-            )
+-            try:
+-                with urllib.request.urlopen(req, timeout=120) as resp:
+-                    body = json.loads(resp.read().decode("utf-8"))
+-            except urllib.error.HTTPError as he:
+-                ledger.mark_failed_unbilled(entry, f"HTTP {he.code}: {he.reason}")
+-                raise
+-            except TimeoutError as te:
+-                ledger.mark_unknown_hold(entry, f"DeepSeek 响应超时: {te}")
+-                raise
+-            except Exception as e:
+-                ledger.mark_failed_unbilled(entry, str(e))
+-                raise
+-
+-            usage = body.get("usage") or {}
+-            total_in += int(usage.get("prompt_tokens", 0))
+-            total_out += int(usage.get("completion_tokens", 0))
+-
+-            content = ((body.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+-            content = content.strip()
+-            if content.startswith("```"):
+-                content = re.sub(r"^```(?:json)?\s*", "", content)
+-                content = re.sub(r"\s*```$", "", content)
+-            m = re.search(r"\{[\s\S]*\}", content)
+-            candidate_str = m.group(0) if m else content
+-            try:
+-                obj = json.loads(candidate_str)
+-                if isinstance(obj, dict) and isinstance(obj.get("shots"), list) and len(obj["shots"]) > 0:
+-                    parsed_obj = obj
+-                    break
+-                last_parse_err = ValueError("DeepSeek 返回 JSON 缺少有效的 shots 数组")
+-            except Exception as pe:
+-                last_parse_err = pe
+-
+-        actual_cny = (total_in / 1_000_000.0) * 2.0 + (total_out / 1_000_000.0) * 8.0
+-        if parsed_obj is None:
+-            ledger.mark_failed_unbilled(entry, f"JSON 解析失败: {last_parse_err}")
+-            raise RuntimeError(f"DeepSeek 脚本生成返回无效 JSON: {last_parse_err}")
+-
+-        ledger.mark_succeeded(
+-            entry, actual_cny=actual_cny, tokens_in=total_in, tokens_out=total_out, note="分镜脚本策划完成"
+-        )
+-        return parsed_obj
+-
+-
+ class ImportedScriptPlannerAdapter(ScriptPlannerProvider):
+     """外部脚本 JSON 直接导入适配器（零 API 费用）"""
+ 
+--- before/web/src/platform/video/api.ts
++++ after/web/src/platform/video/api.ts
+@@ -1807,7 +1807,7 @@
+ }
+ 
+ /**
+- * DeepSeek-V4.1-Flash 独立文案生成接口：
++ * Gemini 4 Hydrogen 独立文案生成接口：
+  * 根据选题 + 文案创作方向 + 语气 + 目标时长 + 本企业知识库与实拍目录，
+  * 一次性生成 3 套切入视角完全不同的高网感口播文案（自动避重历史文案），供用户确认/微调后再选择剪辑风格。
+  */
+@@ -1876,8 +1876,8 @@
+       let err = ''
+       const timer = setTimeout(() => {
+         child.kill('SIGKILL')
+-        reject(new VideoDomainError('COPY_TIMEOUT', 'DeepSeek-V4.1-Flash 文案生成超时，请稍后重试。', 504))
+-      }, 95_000)
++        reject(new VideoDomainError('COPY_TIMEOUT', 'Gemini 4 Hydrogen 文案生成超时，请稍后重试。', 504))
++      }, 190_000)
+ 
+       child.stdout.on('data', (chunk: Buffer) => {
+         out += chunk.toString('utf8')
+--- before/web/src/platform/components/VideoWorkspace/VideoProjectDetailClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoProjectDetailClient.tsx
+@@ -120,7 +120,7 @@
+   const [shotDrafts, setShotDrafts] = useState<Record<string, ShotDraft>>({})
+   const [previewTab, setPreviewTab] = useState<'srt' | 'copy'>('copy')
+ 
+-  // 详情页 4.1-Flash 多角度文案重刷状态
++  // 详情页 Gemini 4 Hydrogen 多角度文案重刷状态
+   const [replanCopyLoading, setReplanCopyLoading] = useState(false)
+   const [replanVariants, setReplanVariants] = useState<VideoApprovedCopy[]>([])
+   const [replanSelectedId, setReplanSelectedId] = useState('')
+@@ -956,7 +956,7 @@
+                                   ]),
+                                 ).slice(-12),
+                               )
+-                              showSuccess('DeepSeek 4.1-Flash 已生成 3 套全新切入角度文案供您挑选')
++                              showSuccess('Gemini 4 Hydrogen 已生成 3 套全新切入角度文案供您挑选')
+                             } catch (err) {
+                               showWorkspaceError(err instanceof Error ? err.message : '生成候选文案失败')
+                             } finally {
+@@ -966,10 +966,10 @@
+                         >
+                           <RefreshCw size={13} className={replanCopyLoading ? 'vw-spin' : ''} />
+                           {replanCopyLoading
+-                            ? '4.1-Flash 思考写稿中…'
++                            ? 'Gemini 4 Hydrogen 思考写稿中…'
+                             : replanVariants.length > 0
+                               ? '换一批新角度候选文案'
+-                              : '✨ 先用 4.1-Flash 刷 3 版文案挑选'}
++                              : '✨ 先用 Gemini 4 Hydrogen 刷 3 版文案挑选'}
+                         </button>
+ 
+                         <button
+@@ -1002,8 +1002,8 @@
+                                 actionOverride: 'plan_only',
+                               },
+                               approvedCopy
+-                                ? '已锁定您选定的 4.1-Flash 文案并重新排布分镜（随后可去 Tab ② 切换剪辑风格）'
+-                                : '已按新创作方向由 4.1-Flash 重新生成文案与分镜（生成后暂停供您确认）',
++                                ? '已锁定您选定的 Gemini 4 Hydrogen 文案并重新排布分镜（随后可去 Tab ② 切换剪辑风格）'
++                                : '已按新创作方向由 Gemini 4 Hydrogen 重新生成文案与分镜（生成后暂停供您确认）',
+                             )
+                           }}
+                         >
+@@ -1191,7 +1191,7 @@
+                 <div>
+                   <h2>剪辑风格与视觉包装调整</h2>
+                   <span style={{ fontSize: 12, color: '#687385' }}>
+-                    调整剪辑风格不会重新调用 DeepSeek，也不会重新生成 AI 图片，仅快速重合成包装层
++                    调整剪辑风格不会重新调用 Gemini 4 Hydrogen，也不会重新生成 AI 图片，仅快速重合成包装层
+                   </span>
+                 </div>
+                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+@@ -1235,7 +1235,7 @@
+                 <div>
+                   <h2>配音音色、音量与背景音乐替换</h2>
+                   <span style={{ fontSize: 12, color: '#687385' }}>
+-                    修改背景音乐或混音音量时，不重扫素材、不调 DeepSeek、不重生图，仅重混音合成
++                    修改背景音乐或混音音量时，不重扫素材、不调 Gemini 4 Hydrogen、不重生图，仅重混音合成
+                   </span>
+                 </div>
+                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+--- before/web/src/platform/components/VideoWorkspace/VideoImageAIClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoImageAIClient.tsx
+@@ -226,11 +226,11 @@
+         </div>
+       </div>
+ 
+-      <section className="vw-card" aria-label="分镜编导配置">
+-        <div className="vw-card__header"><h2>分镜编导 · Gemini 4 Hydrogen</h2></div>
++      <section className="vw-card" aria-label="文案与分镜编导配置">
++        <div className="vw-card__header"><h2>文案与分镜编导 · Gemini 4 Hydrogen</h2></div>
+         <article className="vw-model-provider-card is-default">
+           <h3>Gemini 4 Hydrogen（gemini-4-hydrogen）</h3>
+-          <p>负责看素材关键帧、拆分镜头、选片与安排 AI 场景。初步口播文案仍由 DeepSeek 生成，可在制作前编辑确认。</p>
++          <p>负责看素材关键帧、拆分镜头、选片与安排 AI 场景。初步口播文案与分镜编导均由 Gemini 4 Hydrogen 完成，文案可在制作前编辑确认。</p>
+           <p>{loading ? '正在读取本公司密钥状态…' : providers.find((p) => p.id === 'gemini_nano_banana')?.connected
+             ? '已配置本公司 Gemini API Key，与本公司生图共用；配音密钥独立。'
+             : '未配置本公司 Gemini API Key，请点击右上角「配置 API Key」填写。'}</p>
+@@ -409,7 +409,7 @@
+ 
+             <div className="vw-field">
+               <label>
+-                配置本公司 GEMINI_API_KEY（Gemini 4 Hydrogen 编导与 Nano Banana 3 生图共用）
++                配置本公司 GEMINI_API_KEY（Gemini 4 Hydrogen 文案、编导与 Nano Banana 3 生图共用）
+               </label>
+               <div style={{ display: 'flex', gap: 6 }}>
+                 <input
+--- before/web/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
+@@ -97,9 +97,9 @@
+   const [allowPaidImages, setAllowPaidImages] = useState(false)
+   const [requireFinalReview, setRequireFinalReview] = useState(true)
+ 
+-  // DeepSeek-V4.1-Flash 独立文案生成与定稿状态（先生成确认文案 -> Gemini 4 Hydrogen 编导配画面）
++  // Gemini 4 Hydrogen 独立文案生成与定稿状态（先生成确认文案 -> Gemini 4 Hydrogen 编导配画面）
+   const [copyLoading, setCopyLoading] = useState(false)
+-  const [copyModelLabel, setCopyModelLabel] = useState('deepseek-flash')
++  const [copyModelLabel, setCopyModelLabel] = useState('gemini-4-hydrogen')
+   const [copyElapsedSec, setCopyElapsedSec] = useState<number | null>(null)
+   const [copyVariants, setCopyVariants] = useState<VideoApprovedCopy[]>([])
+   const [selectedVariantId, setSelectedVariantId] = useState<string>('')
+@@ -298,7 +298,7 @@
+         showSuccess(
+           isRefreshBatch
+             ? '已为您避开前序套路，重新生成 3 套全新切入角度的文案'
+-            : 'DeepSeek 4.1-Flash 已生成 3 套不同角度文案，请挑选或微调后再选剪辑风格',
++            : 'Gemini 4 Hydrogen 已生成 3 套不同角度文案，请挑选或微调后再选剪辑风格',
+         )
+       }
+     } catch (err) {
+@@ -482,10 +482,10 @@
+             <div>
+               <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                 <Sparkles size={18} color="#2860ed" />
+-                新建 AI 视频任务向导（DeepSeek 4.1-Flash 先定文案 · Gemini 4 Hydrogen 编导配画面）
++                新建 AI 视频任务向导（Gemini 4 Hydrogen 文案与编导）
+               </h2>
+               <span style={{ fontSize: 12, color: '#687385' }}>
+-                第 ① 步定选题与文案方向 → 第 ② 步用 4.1-Flash 生成多角度鲜活文案并确认 → 第 ③ 步选择剪辑风格与背景音乐 → 第 ④ 步由 Gemini 4 Hydrogen 生成分镜预览，审核后再出片
++                第 ① 步定选题与文案方向 → 第 ② 步用 Gemini 4 Hydrogen 生成多角度鲜活文案并确认 → 第 ③ 步选择剪辑风格与背景音乐 → 第 ④ 步由 Gemini 4 Hydrogen 生成分镜预览，审核后再出片
+               </span>
+             </div>
+ 
+@@ -541,7 +541,7 @@
+             {(
+               [
+                 [1, '① 选题与文案方向'],
+-                [2, `② 生成与确认文案${copyConfirmed ? '（已确认）' : '（4.1-Flash）'}`],
++                [2, `② 生成与确认文案${copyConfirmed ? '（已确认）' : '（Gemini 4 Hydrogen）'}`],
+                 [3, `③ 剪辑风格与背景音乐（${EDITING_STYLE_PRESETS[styleSpec.presetId]?.name || '自定义'}）`],
+                 [4, '④ 生成分镜预览'],
+               ] as const
+@@ -855,7 +855,7 @@
+             </div>
+           )}
+ 
+-          {/* 步骤 2：DeepSeek 4.1-Flash 生成 3 套不同切入角度文案 -> 挑选/改字定稿 */}
++          {/* 步骤 2：Gemini 4 Hydrogen 生成 3 套不同切入角度文案 -> 挑选/改字定稿 */}
+           {wizardStep === 2 && (
+             <div>
+               <div
+@@ -873,7 +873,7 @@
+                 }}
+               >
+                 <div style={{ fontSize: 12.5, color: '#1e3a8a' }}>
+-                  <strong>DeepSeek-V4.1-Flash（{copyModelLabel}）独立文案主笔：</strong>{' '}
++                  <strong>Gemini 4 Hydrogen（{copyModelLabel}）独立文案主笔：</strong>{' '}
+                   自动结合当前方向「
+                   {CREATION_DIRECTIONS.find((d) => d.id === creativeBrief.creationDirection)?.label}
+                   」与实拍素材品类，并避开历史重复开头，一次生成 3 种截然不同的切入视角。
+@@ -893,7 +893,7 @@
+                   >
+                     <RefreshCw size={13} className={copyLoading ? 'vw-spin' : ''} />
+                     {copyLoading
+-                      ? '4.1-Flash 正在深度思考写稿…'
++                      ? 'Gemini 4 Hydrogen 正在深度思考写稿…'
+                       : copyVariants.length > 0
+                         ? '换一批新角度文案（自动避重）'
+                         : '立即生成 3 套候选文案'}
+@@ -914,7 +914,7 @@
+                     fontSize: 13.5,
+                   }}
+                 >
+-                  <strong>✨ DeepSeek-V4.1-Flash 正在思考 3 套完全不同套路的口播方案…</strong>
++                  <strong>✨ Gemini 4 Hydrogen 正在思考 3 套完全不同套路的口播方案…</strong>
+                   <p style={{ marginTop: 6, fontSize: 12, color: '#64748b' }}>
+                     正在执行去 AI 八股自检、短拍节奏打磨与企业历史脚本去重（约需 10~20 秒）
+                   </p>
+@@ -982,7 +982,7 @@
+                     disabled={copyLoading}
+                     onChange={(e) => { setDraftCopyText(e.target.value); setCopyConfirmed(false) }}
+                     placeholder={
+-                      '点击上方「立即生成 3 套候选文案」由 DeepSeek 4.1-Flash 自动撰写，或直接在此粘贴/编写您的口播词（每行代表一段口播，编导可拆成多个镜头）…'
++                      '点击上方「立即生成 3 套候选文案」由 Gemini 4 Hydrogen 自动撰写，或直接在此粘贴/编写您的口播词（每行代表一段口播，编导可拆成多个镜头）…'
+                     }
+                   />
+                 </div>
+@@ -1162,7 +1162,7 @@
+                   }}
+                 >
+                   <span>
+-                    您尚未在第 ② 步预生成文案；建议先生成并挑选满意文案后再定剪辑风格（若直接启动，后台也会自动调用 4.1-Flash 生成文案）。
++                    您尚未在第 ② 步预生成文案；建议先生成并挑选满意文案后再定剪辑风格（若直接启动，后台也会自动调用 Gemini 4 Hydrogen 生成文案）。
+                   </span>
+                   <button
+                     type="button"
+@@ -1235,7 +1235,7 @@
+                   onClick={() => void generateCopyDrafts(false)}
+                 >
+                   <Sparkles size={13} />
+-                  {copyLoading ? '正在生成文案…' : '✨ 按此方向生成 DeepSeek 4.1 文案 →'}
++                  {copyLoading ? '正在生成文案…' : '✨ 按此方向生成 Gemini 4 Hydrogen 文案 →'}
+                 </button>
+               )}
+               {wizardStep === 2 && (
+--- before/web/tests/int/video-tts.int.spec.ts
++++ after/web/tests/int/video-tts.int.spec.ts
+@@ -140,7 +140,7 @@
+     fireEvent.click(await screen.findByRole('button', { name: '新建视频任务' }))
+     fireEvent.change(screen.getByLabelText('视频选题 / 核心表达（必填）'), { target: { value: '影壁选材' } })
+     expect(screen.queryByRole('button', { name: /直接全自动成片/ })).toBeNull()
+-    fireEvent.click(screen.getByRole('button', { name: /按此方向生成 DeepSeek/ }))
++    fireEvent.click(screen.getByRole('button', { name: /按此方向生成 Gemini 4 Hydrogen/ }))
+     const editor = await screen.findByLabelText('口播文案（可直接修改，编导会按画面需要拆镜）')
+     await waitFor(() => expect((editor as HTMLTextAreaElement).value).toContain('原始第一句'))
+     fireEvent.change(editor, { target: { value: '这是我修改后的第一句。\n这是我修改后的第二句。\n这是我修改后的第三句。' } })
+--- /dev/null
++++ after/engine/tests/test_gemini_copywriter.py
+@@ -0,0 +1,79 @@
++"""User requires both draft generation and directing to use Gemini, with company isolation."""
++import json
++import sys
++import tempfile
++import unittest
++import urllib.error
++from pathlib import Path
++from unittest.mock import patch
++sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
++import copywriter as c
++import image_gen
++from providers import gemini_director as g
++
++
++class Response:
++    def __init__(self, content, finish='STOP'):
++        self.body={'candidates':[{'finishReason':finish,'content':{'parts':[{'text':'private thought','thought':True},{'text':content}]}}],
++                   'usageMetadata':{'promptTokenCount':100,'candidatesTokenCount':200,'thoughtsTokenCount':300}}
++    def __enter__(self): return self
++    def __exit__(self,*args): pass
++    def read(self): return json.dumps(self.body).encode()
++
++
++def draft(count=3):
++    return '\n'.join(f'''===方案{i}===
++【视角标签】：搭配视角{i}
++【短标题】：按墙面尺寸搭配影壁砖雕
++【封面眉标】：影壁选配
++【封面主字】：先看墙再配砖
++【封面副标】：先量尺寸再确认搭配
++【分镜口播】：
++1. 先量墙面，再看搭配。
++2. 主景放中间，边框留空间。
++3. 先看效果，再确认清单。
++4. 实物看细节，别光看图片。
++【发布摘要】：按墙面条件选择适合的影壁。''' for i in range(1,count+1))
++
++
++class CopywriterTests(unittest.TestCase):
++    def run_draft(self):
++        with patch.object(c,'load_recent_tenant_history',return_value=[]),patch.object(c,'extract_catalog_domain_ammo',return_value='本公司实拍'):
++            return c.generate_copy_variants('影壁搭配',tenant_id=36,creative_brief={'durationMode':'25'},variant_count=3)
++    def test_three_editable_variants_use_exact_model_and_no_sampling_parameters(self):
++        with patch.object(g,'tenant_key',return_value='fixture'),patch.object(c.urllib.request,'urlopen',return_value=Response(draft())) as call:
++            result=self.run_draft()
++        self.assertEqual(result['model'],'gemini-4-hydrogen')
++        self.assertEqual(len(result['variants']),3)
++        self.assertTrue(all(v['fullText'] and v['paragraphs'] for v in result['variants']))
++        self.assertNotIn('private thought',json.dumps(result))
++        self.assertEqual(result['usage']['reasoningTokens'],300)
++        req=call.call_args.args[0]; payload=json.loads(req.data)
++        self.assertIn('gemini-4-hydrogen:generateContent',req.full_url)
++        self.assertEqual(req.get_header('X-goog-api-key'),'fixture')
++        self.assertEqual(payload['generationConfig']['thinkingConfig']['thinkingLevel'],'HIGH')
++        for key in ['temperature','presence_penalty','frequency_penalty','reasoning_effort']:
++            self.assertNotIn(key,payload)
++    def test_missing_current_tenant_key_cannot_use_other_company_or_global_key(self):
++        with tempfile.TemporaryDirectory() as folder,patch.object(g,'ENGINE_ROOT',Path(folder)),patch.object(c.urllib.request,'urlopen') as call:
++            Path(folder,'.runtime_ai_keys.json').write_text(json.dumps({'GEMINI_API_KEY':'global','GEMINI_API_KEY__tenant_37':'other'}))
++            with self.assertRaisesRegex(RuntimeError,'本公司'): self.run_draft()
++            call.assert_not_called()
++    def test_truncated_or_missing_variants_are_not_presented_as_success(self):
++        for response in [Response(draft(),'MAX_TOKENS'),Response(''),Response(draft(1))]:
++            with patch.object(g,'tenant_key',return_value='fixture'),patch.object(c.urllib.request,'urlopen',return_value=response):
++                with self.assertRaises(RuntimeError): self.run_draft()
++    def test_http_error_is_sanitized_and_never_retried(self):
++        with patch.object(g,'tenant_key',return_value='fixture'),patch.object(c.urllib.request,'urlopen',side_effect=urllib.error.HTTPError('https://example/?key=secret',403,'secret',None,None)) as call:
++            with self.assertRaisesRegex(RuntimeError,'HTTP 403') as error: self.run_draft()
++            self.assertNotIn('secret',str(error.exception));self.assertEqual(call.call_count,1)
++    def test_flux_english_preserved_and_chinese_uses_company_gemini(self):
++        english='A realistic courtyard screen wall, gray brick, no text or watermarks.'
++        with patch.object(image_gen.urllib.request,'urlopen') as call:
++            self.assertEqual(image_gen.translate_to_flux_prompt(english,tenant_id=36),english);call.assert_not_called()
++        with patch.object(g,'tenant_key',return_value='fixture') as key,patch.object(image_gen.urllib.request,'urlopen',return_value=Response(english)) as call:
++            self.assertEqual(image_gen.translate_to_flux_prompt('庭院影壁墙',tenant_id=36),english)
++            key.assert_called_once_with(36)
++            self.assertIn('gemini-4-hydrogen:generateContent',call.call_args.args[0].full_url)
++
++if __name__=='__main__': unittest.main()

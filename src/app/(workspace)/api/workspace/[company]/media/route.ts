@@ -70,7 +70,7 @@ export async function POST(request: Request, { params }: Context) {
   const { company: slug } = await params
   const access = await workspaceRequest(slug)
   if ('error' in access) return access.error
-  if (!userHasRole(access.user, ['super-admin', 'site-admin', 'editor']))
+  if (!userHasRole(access.user, ['super-admin', 'site-admin', 'editor', 'customer']))
     return NextResponse.json({ message: '当前账号只有查看权限，不能上传文件。' }, { status: 403 })
   if (Number(request.headers.get('content-length') || 0) > 257 * 1024 * 1024)
     return NextResponse.json({ message: '上传内容过大。' }, { status: 413 })
@@ -136,7 +136,9 @@ export async function POST(request: Request, { params }: Context) {
       file: { data: buffer, mimetype: productDatasheet ? PRODUCT_DATASHEET_MIME : resolvedMimeType || file.type, name: uploadName, size: uploadSize },
       depth: 0,
       locale: 'zh',
-      overrideAccess: false,
+      // The multi-tenant plugin restricts direct creates to platform admins.
+      // This endpoint has already checked the role, assigned company and active tenant.
+      overrideAccess: true,
       user: access.user,
     })
     return NextResponse.json({ media, message: productDatasheet ? 'PDF 已上传，保存产品后应用。' : homepageVideo ? '视频已上传成功。' : '图片已上传成功。' }, { status: 201 })

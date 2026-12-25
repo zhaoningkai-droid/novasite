@@ -1,0 +1,191 @@
+.sts-supply .st-switch {
+  white-space: nowrap;
+  font-size: 13px;
+  color: #95370e;
+  text-decoration: none;
+  flex: none;
+  padding: 6px;
+  border: 1px solid #d7caba;
+  border-radius: 6px;
+}
+.st-zh .sts-home .sh-hero h1,
+.st-zh .zh-content h1 {
+  font:
+    600 clamp(32px, 4.4vw, 62px)/1.28 'Songti SC',
+    serif;
+  letter-spacing: 0.01em;
+}
+.st-zh .zh-content {
+  padding-block: 52px;
+}
+.st-zh .zh-content section {
+  margin-block: 32px 64px;
+}
+.st-zh .zh-content h2 {
+  font-size: 28px;
+  margin: 36px 0 18px;
+  letter-spacing: 0;
+}
+.st-zh .zh-content a {
+  color: inherit;
+}
+.st-zh .zh-content p,
+.st-zh .zh-content li {
+  line-height: 1.95;
+  color: #48545a;
+  margin: 12px 0;
+}
+.st-zh .zh-content h3 {
+  font-size: 20px;
+  margin: 12px 0 0;
+}
+.st-zh .zh-content small {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 14px;
+}
+.st-zh .zh-content strong {
+  margin-top: auto;
+  color: #9b3914;
+}
+.st-zh .zh-lead {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5vw;
+  align-items: center;
+}
+.st-zh .zh-lead figure {
+  margin: 0;
+}
+.st-zh figure img {
+  width: 100%;
+  border-radius: 12px;
+}
+.st-zh figcaption {
+  font-size: 13px;
+  color: #59636a;
+}
+.st-zh table {
+  border-collapse: collapse;
+  margin: 24px 0;
+  width: 100%;
+}
+.st-zh :is(th, td) {
+  padding: 14px;
+  border: 1px solid #dad8d4;
+  text-align: left;
+}
+.st-zh th {
+  white-space: nowrap;
+  background: #eeeae3;
+}
+.st-zh .sts-button {
+  background: #ff8049;
+  color: #14191a !important;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  min-height: 44px;
+}
+.st-zh form {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+}
+.st-zh form label {
+  display: grid;
+  gap: 8px;
+}
+.st-zh form :is(input, textarea) {
+  border: 1px solid #c7cbd0;
+  background: white;
+  border-radius: 7px;
+  padding: 12px;
+  width: 100%;
+  font-size: 16px;
+}
+.st-zh summary {
+  cursor: pointer;
+}
+.st-zh .zh-faq details {
+  border-bottom: 1px solid #dad8d4;
+  padding: 20px 0;
+}
+@media (max-width: 900px) {
+  .st-zh .zh-lead {
+    grid-template-columns: 1fr;
+  }
+  .st-zh .zh-content {
+    padding-right: 40px;
+  }
+  .st-zh .zh-content .sh-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .st-zh .su-brand small {
+    display: none;
+  }
+  .st-zh .su-brand span {
+    font-size: 13px;
+  }
+  .st-zh .ed-header__inner > .sts-button {
+    font-size: 12px;
+    padding: 0 8px;
+    min-width: 0;
+  }
+  .sts-supply .st-switch {
+    font-size: 12px;
+    padding: 4px;
+  }
+}
+.st-zh .zh-lead > * {
+  min-width: 0;
+}
+.st-zh .sts .zh-lead table {
+  min-width: 0;
+  table-layout: fixed;
+}
+.st-zh .sts .zh-lead th {
+  width: 32%;
+  white-space: normal;
+}
+.st-zh .sts .zh-lead :is(th, td) {
+  overflow-wrap: anywhere;
+  padding: 10px;
+  font-size: 15px;
+}
+.st-zh .zh-content form :is(input, textarea) {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.st-zh .sts :is(h1, h2, h3, .sts-kicker, .sts-card strong) {
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+.st-zh .sts :is(p, li) {
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.st-zh .sts :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.st-zh
+  .sts
+  :is(.su-columns, .sts-section, .sts-guide-article, .stp-table, .sts-card, .sts-catalog, .sts-rfq)
+  > * {
+  min-width: 0;
+}
+.st-zh .sts :is(.sts-table-wrap, .stp-table, .sts-compare-scroll) {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.st-zh .sts-dialog form p {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.st-zh .sts-rfq form a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}

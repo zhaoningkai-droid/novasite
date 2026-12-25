@@ -1,0 +1,12 @@
+{
+  "status": "running",
+  "budget": 0.0,
+  "shots": 8,
+  "AIShots": 4,
+  "cost": {
+    "max_budget_cny": 0.0,
+    "spent_cny": 2.4261,
+    "reserved_cny": 0.37,
+    "total_calls": 5
+  }
+}

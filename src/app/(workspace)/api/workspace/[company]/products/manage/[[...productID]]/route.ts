@@ -26,7 +26,7 @@ async function save(request: Request, context: Context, creating: boolean) {
   if (!cookieStore.get('payload-token')?.value) return NextResponse.json({ message: '登录已失效，请重新登录。' }, { status: 401 })
   const { user } = await getMeUser()
   if (!user) return NextResponse.json({ message: '登录已失效，请重新登录。' }, { status: 401 })
-  if (!userHasRole(user, ['super-admin', 'site-admin', 'editor']))
+  if (!userHasRole(user, ['super-admin', 'site-admin', 'editor', 'customer']))
     return NextResponse.json({ message: '当前账号只有查看权限，不能保存产品。' }, { status: 403 })
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
   if (!company || cookieStore.get('payload-tenant')?.value !== String(company.id)) return NextResponse.json({ message: '当前公司已切换，请刷新页面后重试。' }, { status: 409 })
@@ -60,7 +60,7 @@ async function save(request: Request, context: Context, creating: boolean) {
     !Number.isSafeInteger(Number(body.sortOrder ?? 0)) || Number(body.sortOrder ?? 0) < 0)
     return NextResponse.json({ message: '分类、图片编号或排序无效，请检查后重试。' }, { status: 422 })
   const payload = await getPayload({ config })
-  const [categoryCheck, mediaCheck] = await Promise.all([payload.find({ collection: 'product-categories', limit: 1, overrideAccess: false, user, where: { and: [{ id: { equals: category } }, { tenant: { equals: company.id } }] } }), payload.find({ collection: 'media', limit: 6, overrideAccess: false, user, where: { and: [{ id: { in: gallery } }, { tenant: { equals: company.id } }] } })])
+  const [categoryCheck, mediaCheck] = await Promise.all([payload.find({ collection: 'product-categories', limit: 1, overrideAccess: true, user, where: { and: [{ id: { equals: category } }, { tenant: { equals: company.id } }] } }), payload.find({ collection: 'media', limit: 6, overrideAccess: true, user, where: { and: [{ id: { in: gallery } }, { tenant: { equals: company.id } }] } })])
   if (!categoryCheck.docs[0] || mediaCheck.docs.length !== gallery.length) return NextResponse.json({ message: '分类或图片不属于当前公司，不能保存。' }, { status: 403 })
   if (mediaCheck.docs.some((item) => !['image/jpeg', 'image/png', 'image/webp'].includes(item.mimeType || '') ||
     (item.filesize || 0) > 500 * 1024))
@@ -76,12 +76,12 @@ async function save(request: Request, context: Context, creating: boolean) {
   if (creating) data.slug = `workspace-${company.id}-${createKey}`
   const id = Number(productID[0])
   if (!creating && (!Number.isInteger(id) || id < 1)) return NextResponse.json({ message: '产品编号无效。' }, { status: 400 })
-  const existing = creating ? null : await payload.find({ collection: 'products', draft: true, limit: 1, overrideAccess: false, user, where: { and: [{ id: { equals: id } }, { tenant: { equals: company.id } }] } })
+  const existing = creating ? null : await payload.find({ collection: 'products', draft: true, limit: 1, overrideAccess: true, user, where: { and: [{ id: { equals: id } }, { tenant: { equals: company.id } }] } })
   if (!creating && !existing?.docs[0]) return NextResponse.json({ message: '未找到当前公司的产品。' }, { status: 404 })
   if (datasheetProvided) {
     if (datasheet !== null) {
       const documents = await payload.find({
-        collection: 'media', depth: 0, limit: 1, overrideAccess: false, user,
+        collection: 'media', depth: 0, limit: 1, overrideAccess: true, user,
         where: { and: [{ id: { equals: datasheet } }, { tenant: { equals: company.id } }] },
       })
       const document = documents.docs[0]
@@ -94,7 +94,7 @@ async function save(request: Request, context: Context, creating: boolean) {
     data.datasheet = datasheet
   }
   if (creating) {
-    const prior = await payload.find({ collection: 'products', limit: 1, overrideAccess: false, user, where: { and: [{ slug: { equals: data.slug } }, { tenant: { equals: company.id } }] } })
+    const prior = await payload.find({ collection: 'products', limit: 1, overrideAccess: true, user, where: { and: [{ slug: { equals: data.slug } }, { tenant: { equals: company.id } }] } })
     if (prior.docs[0]) {
       const published = prior.docs[0]._status === 'published'
       return NextResponse.json({ id: prior.docs[0].id, published, message: published ? '已恢复本次发布结果，客户网站已同步更新。' : '已恢复本次草稿，客户网站暂未更新。' })
@@ -110,21 +110,21 @@ async function save(request: Request, context: Context, creating: boolean) {
         return NextResponse.json({ id: original.id, published: original.published, message: original.published ? '已恢复本次发布结果，客户网站已同步更新。' : '已恢复本次草稿，客户网站暂未更新。' })
       }
       const task = payload
-        .create({ collection: 'products', data, draft: !publish, locale: sourceLocale, overrideAccess: false, user })
+        .create({ collection: 'products', data, draft: !publish, locale: sourceLocale, overrideAccess: true, user })
         .then((doc) => ({ id: doc.id, published: doc._status === 'published' }))
         .finally(() => inFlightCreates.delete(flightKey))
       inFlightCreates.set(flightKey, task)
       const created = await task
       result = created
     } else {
-      result = await payload.update({ collection: 'products', context: { workspaceBaseEdit: true }, data, draft: !publish, id, locale: sourceLocale, overrideAccess: false, user })
+      result = await payload.update({ collection: 'products', context: { workspaceBaseEdit: true }, data, draft: !publish, id, locale: sourceLocale, overrideAccess: true, user })
     }
   } catch (error) {
     if (error instanceof APIError && error.status === 409) return NextResponse.json({message:error.message},{status:409})
     // A retry can arrive after the first create succeeded. Slugs are deterministic per editor draft,
     // so return the original document instead of creating a second product.
     if (creating) {
-      const prior = await payload.find({ collection: 'products', limit: 1, overrideAccess: false, user, where: { and: [{ slug: { equals: data.slug } }, { tenant: { equals: company.id } }] } })
+      const prior = await payload.find({ collection: 'products', limit: 1, overrideAccess: true, user, where: { and: [{ slug: { equals: data.slug } }, { tenant: { equals: company.id } }] } })
       if (prior.docs[0]) {
         const published = prior.docs[0]._status === 'published'
         return NextResponse.json({ id: prior.docs[0].id, published, message: published ? '已恢复本次发布结果，客户网站已同步更新。' : '已恢复本次草稿，客户网站暂未更新。' })

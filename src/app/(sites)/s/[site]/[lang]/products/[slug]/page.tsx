@@ -1,3 +1,6 @@
+import { detailAlternates } from '@/platform/commercial/detail-seo'
+import { zhPage, zhMeta } from '@/platform/antique-tile/Zh'
+import {editedSEO,readEdits} from '@/platform/antique-tile/edits'
 import { renderSelectedTemplate } from '@/platform/new-templates/selected'
 import configPromise from '@payload-config'
 import type { Metadata } from 'next'
@@ -16,6 +19,8 @@ import {
 } from '@/platform/site'
 import { productCoverURL, productImageURLs } from '@/platform/productImages'
 import { ExecutiveTenantProductDetail } from '@/platform/legacy-templates/ExecutiveTenantPages'
+import { getMatrixPage, isSinoTile } from '@/platform/antique-tile/content'
+import { MatrixDetail } from '@/platform/antique-tile/Pages'
 
 type Props = { params: Promise<{ lang: string; site: string; slug: string }> }
 
@@ -107,22 +112,33 @@ const getSpecifications = async (siteID: number, productID: number, lang: SiteLo
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, site: siteSlug, slug } = await params
+  if (lang === 'zh') { const localized = await zhMeta(await params, 'products'); if (localized) return localized }
+
   if (!isSiteLocale(lang)) return {}
   const site = await getSite(siteSlug, lang)
   if (!site) return {}
   const product = await getProduct(site.id, slug, lang)
   if (!product) return {}
+  if (isSinoTile(site, lang)) {
+    const page = getMatrixPage('products', slug)
+    if (!page) return {}
+    const url = `${getBaseURL(site, siteSlug)}/en/products/${slug}`
+    const seo = editedSEO(page,await readEdits(site.id))
+    return { title: { absolute: seo.title }, description: seo.description, ...await detailAlternates(site, lang, 'products', slug, siteSlug), openGraph: { title: seo.title, description: seo.description, url } }
+  }
   const url = `${getBaseURL(site, siteSlug)}/${lang}/products/${slug}`
   return {
     title: product.title,
     description: product.summary || undefined,
-    alternates: { canonical: url },
+    ...await detailAlternates(site, lang, 'products', slug, siteSlug),
     openGraph: { title: product.title, description: product.summary || undefined, url },
   }
 }
 
 export default async function ProductPage({ params }: Props) {
   const { lang, site: siteSlug, slug } = await params
+  if (lang === 'zh') { const localized = await zhPage(await params, 'products'); if (localized) return localized }
+
   if (!isSiteLocale(lang)) notFound()
   const site = await getSite(siteSlug, lang)
   if (!site) notFound()
@@ -131,6 +147,11 @@ export default async function ProductPage({ params }: Props) {
 
   const product = await getProduct(site.id, slug, lang)
   if (!product) notFound()
+  if (isSinoTile(site, lang)) {
+    const page = getMatrixPage('products', slug)
+    if (!page) notFound()
+    return <MatrixDetail page={page} site={site} />
+  }
   const specifications = await getSpecifications(site.id, product.id, lang)
   const selectedTemplateKey =
     site.selectedTemplate && typeof site.selectedTemplate === 'object'
@@ -157,7 +178,7 @@ export default async function ProductPage({ params }: Props) {
         locale: lang,
         depth: 1,
         limit: 5,
-        sort: 'sortOrder,-publishedAt',
+        sort: ['sortOrder', '-publishedAt', 'id'],
         overrideAccess: true,
         where: {
           and: [

@@ -1,0 +1,10 @@
+Generation method: built-in image_gen; transparent_background=true.
+
+Use case: logo-brand.
+Design a single exceptionally refined minimalist standalone symbol for Toheno, an industrial technology and precision fastening company. PURE SYMBOL ONLY, absolutely no words, letters as typography, captions, company name, presentation board or mockups.
+
+Art direction: quiet confidence, timeless Swiss modernist identity, bold reduction, intelligent negative space. Construct a unique compact abstract mark from just TWO interlocking geometric forms with consistent weight and carefully balanced proportions. The meeting of the forms should suggest a precise secure connection and subtly imply a capital T through negative space, without drawing a literal letter. A slightly softened square-based silhouette, an elegant small intentional break in the contour. Aim for a memorable visual idea, not an engineering illustration. Strong shape readable at 16 pixels, suitable for stamping into metal, laser engraving and black ink printing.
+
+One single solid deep ink navy color #132D3E. Flat uniform fill, crisp vector-like geometric edges. No orange or second color. No gradients, shadows, texture, bevels or 3D. No literal hexagon, nut, bolt, gear, chain link, globe, shield, badge, arrows or swooshes. Avoid generic stock industrial icons, avoid complicated outlines, avoid excessively angular aggressive sports-logo styling. The result should feel like a carefully crafted original graphic identity, simple enough to remember and redraw.
+
+Center the single symbol on a genuinely transparent square canvas, with generous clear space around it. Symbol occupies approximately 55 percent of canvas width. Real alpha transparency, no checkerboard drawn into the artwork.

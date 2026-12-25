@@ -1,0 +1,20 @@
+[
+  {
+    "call_id": "call_4d414fc8a3",
+    "step": "2_script_plan",
+    "shot_id": null,
+    "provider": "google_gemini",
+    "model": "gemini-4-hydrogen",
+    "request_fingerprint": "33cd21593e0544b2b3a9",
+    "status": "succeeded",
+    "estimated_cny": 1.8897,
+    "actual_cny": 1.1185,
+    "external_task_id": null,
+    "tokens_in": 59112,
+    "tokens_out": 8062,
+    "created_at": "2026-12-10T11:18:04.887206",
+    "finished_at": "2026-12-10T11:18:44.201758",
+    "note": "按标准 token 价格和估算汇率记账，非供应商账单；含推理 token。",
+    "cost_is_estimate": true
+  }
+]

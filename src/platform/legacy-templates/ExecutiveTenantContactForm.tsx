@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 
 import type { SiteLocale } from '@/platform/site-locales'
 import { templateCopy } from '@/platform/new-templates/copy'
-import { inquiryRequiredFields } from '@/platform/inquiry/required-fields'
+import { tenantInquiryRequiredFields } from '@/platform/inquiry/required-fields'
 import { useInquirySubmission } from '@/platform/inquiry/useInquirySubmission'
 
 const addressLabels: Record<SiteLocale, string> = {
@@ -28,7 +28,7 @@ export function ExecutiveTenantContactForm({
 }) {
   const t = templateCopy(locale)
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
-  const required = inquiryRequiredFields(requiredFields)
+  const required = tenantInquiryRequiredFields(site, requiredFields)
   const submitInquiry = useInquirySubmission()
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -51,7 +51,12 @@ export function ExecutiveTenantContactForm({
         </p>
       ) : null}
       <form className="ed-contact-form" onSubmit={submit}>
-        {required.company ? <label><span>{t.company} *</span><input autoComplete="organization" maxLength={180} name="company" required /></label> : null}
+        {required.company || site === 'sinotile-sourcing' ? (
+          <label>
+            <span>{t.company}{mark('company')}</span>
+            <input autoComplete="organization" maxLength={180} name="company" required={required.company} />
+          </label>
+        ) : null}
         <label>
           <span>
             {t.name}
@@ -89,6 +94,11 @@ export function ExecutiveTenantContactForm({
             {mark('message')}
           </span>
           <textarea
+            placeholder={
+              site === 'dexin-gujian' && locale === 'zh'
+                ? '请填写至少 10 个字，例如：苏州庭院屋面约 120 平方米，想了解小青瓦及配件报价，下月到货。'
+                : undefined
+            }
             maxLength={4000}
             minLength={required.message ? 10 : undefined}
             name="message"

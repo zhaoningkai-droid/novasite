@@ -1,3 +1,4 @@
+import { contentDeleters } from '@/access/roles'
 import type { CollectionConfig } from 'payload'
 
 import { contentEditors, siteAdmins } from '../access/roles'
@@ -9,7 +10,7 @@ export const ProductSpecifications: CollectionConfig = {
   labels: { singular: '产品技术参数', plural: '产品技术参数' },
   access: {
     create: contentEditors,
-    delete: siteAdmins,
+    delete: contentDeleters,
     read: contentEditors,
     update: contentEditors,
   },

@@ -15,7 +15,7 @@ type Values = { intro: string; modules: Module[]; title: string }
 const clone = (value: Values): Values => ({ ...value, modules: value.modules.map((item) => ({ ...item })) })
 
 export function AboutEditor({ companyID, companySlug, initial }: { companyID: number; companySlug: string; initial: Values }) {
-  const { canManageSite } = useWorkspacePermissions()
+  const { canEditSiteContent: canManageSite, customerMode } = useWorkspacePermissions()
   const [saved, setSaved] = useState<Values>(() => clone(initial))
   const [draft, setDraft] = useState<Values>(() => clone(initial))
   const [editing, setEditing] = useState(false)
@@ -72,7 +72,7 @@ export function AboutEditor({ companyID, companySlug, initial }: { companyID: nu
   return <section className="workspace-fixed-editor about-manager">
     <header><div><h1>关于我们</h1></div>
       <div className="content-translation-header-actions">
-        <ContentTranslationAction
+        {!customerMode && <ContentTranslationAction
           companySlug={companySlug}
           resource="about"
           id={companyID}
@@ -80,7 +80,7 @@ export function AboutEditor({ companyID, companySlug, initial }: { companyID: nu
           refreshKey={JSON.stringify(saved)}
           onLockedChange={setTranslationLocked}
           onStatusChange={setTranslationStatus}
-        />
+        />}
         <button disabled={translationLocked || !canManageSite} onClick={open} type="button">
           <Pencil size={17} aria-hidden="true" />编辑内容
         </button>

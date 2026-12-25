@@ -1,0 +1,476 @@
+--- before/engine/scripts/worker_daemon.py
++++ after/engine/scripts/worker_daemon.py
+@@ -216,7 +216,7 @@
+             style_spec=project.get("styleSpec") or {},
+             audio_spec=project.get("audioSpec") or {},
+             image_ai_config=tenant_settings.get("imageAIConfig") or {},
+-            max_budget_cny=float(project.get("maxBudgetCny") or 0.0),
++            max_budget_cny=0.0 if tenant.get("slug") == "dexin-gujian" else 3.0,
+             allow_paid_images=bool(project.get("allowPaidImages")),
+             require_storyboard_review=effective_require_sb_review,
+             require_final_review=bool(project.get("requireFinalReview")),
+--- before/engine/scripts/orchestrator.py
++++ after/engine/scripts/orchestrator.py
+@@ -429,7 +429,7 @@
+         """执行从素材库增量同步到成片质检的完整自动化流水线"""
+         self.state["status"] = "running"
+         self.save_state()
+-        self.log("orchestrator", f"启动工作流调度 (max_budget=¥{self.ledger.max_budget_cny:.2f})")
++        self.log("orchestrator", "启动工作流调度 (" + ("不设费用上限" if self.ledger.max_budget_cny == 0 else f"预算上限 ¥{self.ledger.max_budget_cny:.2f}") + ")")
+ 
+         current_step = "init"
+         t_step = time.perf_counter()
+--- before/engine/scripts/providers/gemini_director.py
++++ after/engine/scripts/providers/gemini_director.py
+@@ -145,7 +145,7 @@
+             # Conservative upper bound, not an assertion of provider billing. Account for image + thought tokens.
+             upper_input = len((system + json.dumps(parts, ensure_ascii=False)).encode()) if not image_parts else len((system + user).encode()) + len(image_parts) // 2 * 2048 + 2048
+             reserve = round((upper_input * INPUT_USD + MAX_OUTPUT_TOKENS * OUTPUT_USD) / 1_000_000 * USD_CNY_ESTIMATE, 4)
+-            if last_error and ledger.spent_cny + ledger.reserved_cny + reserve > ledger.max_budget_cny:
++            if last_error and ledger.max_budget_cny > 0 and ledger.spent_cny + ledger.reserved_cny + reserve > ledger.max_budget_cny:
+                 raise RuntimeError(f'Gemini 分镜未通过校验：{last_error}；剩余预算不足以重新规划，未开始生图或渲染。')
+             entry = ledger.reserve('2_script_plan', 'google_gemini', MODEL,
+                                    sha256_id({'tenant': str(tenant_id), 'payload': payload}), reserve)
+--- before/engine/scripts/providers/base.py
++++ after/engine/scripts/providers/base.py
+@@ -94,9 +94,10 @@
+             )
+ 
+         # 2. 检查任务总预算硬上限
+-        if estimated_cny > 0 and (self.spent_cny + self.reserved_cny + estimated_cny) > self.max_budget_cny + 1e-6:
++        if self.max_budget_cny > 0 and estimated_cny > 0 and (self.spent_cny + self.reserved_cny + estimated_cny) > self.max_budget_cny + 1e-6:
+             raise BudgetExceededError(
+-                f"任务预算不足：当前已花费 ¥{self.spent_cny:.4f}，本次预估 ¥{estimated_cny:.4f}，"
++                f"任务预算不足：已花费 ¥{self.spent_cny:.4f} + 待确认预留 ¥{self.reserved_cny:.4f} + 本次调用预估 ¥{estimated_cny:.4f}，"
++                f"预计累计 ¥{self.spent_cny + self.reserved_cny + estimated_cny:.4f}，"
+                 f"超过任务预算上限 ¥{self.max_budget_cny:.2f}。"
+             )
+ 
+--- before/web/src/platform/video/store.ts
++++ after/web/src/platform/video/store.ts
+@@ -1,3 +1,4 @@
++import { videoCompanyBudgetCny } from './budget-policy'
+ import { randomUUID } from 'node:crypto'
+ import type { PostgresAdapter } from '@payloadcms/db-postgres'
+ import {
+@@ -116,8 +117,18 @@
+  * 租户隔离的视频项目与配置存储（所有 SQL 强制绑定 tenant_id）
+  */
+ export function createVideoTenantStore(pool: Pool, tenantId: number, actorId: number) {
++  let budgetPromise: Promise<number> | undefined
++  const budgetLimit = () => {
++    budgetPromise ??= pool.query('SELECT slug FROM public.tenants WHERE id = $1', [tenantId])
++      .then((result) => videoCompanyBudgetCny(String(result.rows[0]?.slug || '')))
++    return budgetPromise
++  }
++  const mapProject = async (row: Record<string, unknown>): Promise<VideoProjectRecord> => ({
++    ...mapProjectRow(row), maxBudgetCny: await budgetLimit(),
++  })
+   return {
+     async getSettings(): Promise<VideoTenantSettings> {
++      const companyBudget = await budgetLimit()
+       const res = await pool.query(
+         `SELECT * FROM platform_video.tenant_settings WHERE tenant_id = $1`,
+         [tenantId],
+@@ -128,7 +139,7 @@
+           tenantId,
+           sourceDir: '',
+           verifiedFacts: [],
+-          defaultMaxBudgetCny: 2.0,
++          defaultMaxBudgetCny: companyBudget,
+           allowPaidImageFallback: false,
+           defaultStyleSpec: getDefaultStyleSpec(),
+           defaultAudioSpec: getDefaultAudioSpec(),
+@@ -144,7 +155,7 @@
+         tenantId,
+         sourceDir: String(row.source_dir || ''),
+         verifiedFacts: Array.isArray(row.verified_facts) ? (row.verified_facts as string[]) : [],
+-        defaultMaxBudgetCny: Number(row.default_max_budget_cny || 2.0),
++        defaultMaxBudgetCny: companyBudget,
+         allowPaidImageFallback: allowPaid,
+         defaultStyleSpec: mergeStyleSpec(row.default_style_spec),
+         defaultAudioSpec: mergeAudioSpec(row.default_audio_spec),
+@@ -175,10 +186,7 @@
+         input.verifiedFacts !== undefined
+           ? input.verifiedFacts.map((s) => String(s).trim()).filter(Boolean)
+           : current.verifiedFacts
+-      const defaultMaxBudgetCny =
+-        input.defaultMaxBudgetCny !== undefined
+-          ? Math.max(0, Number(input.defaultMaxBudgetCny))
+-          : current.defaultMaxBudgetCny
++      const defaultMaxBudgetCny = await budgetLimit()
+ 
+       const imageAIConfig = input.imageAIConfig
+         ? { ...current.imageAIConfig, ...input.imageAIConfig }
+@@ -254,7 +262,7 @@
+         `SELECT * FROM platform_video.projects WHERE ${conds.join(' AND ')} ORDER BY updated_at DESC, id DESC LIMIT 100`,
+         params,
+       )
+-      return res.rows.map(mapProjectRow)
++      return Promise.all(res.rows.map(mapProject))
+     },
+ 
+     async getProject(id: string): Promise<VideoProjectRecord | null> {
+@@ -262,7 +270,7 @@
+         `SELECT * FROM platform_video.projects WHERE tenant_id = $1 AND id = $2::uuid`,
+         [tenantId, id],
+       )
+-      return res.rows[0] ? mapProjectRow(res.rows[0]) : null
++      return res.rows[0] ? mapProject(res.rows[0]) : null
+     },
+ 
+     async createProject(input: {
+@@ -289,8 +297,7 @@
+       const jobCode = `vid-${dateStr}-${id.slice(0, 6)}`
+       const title = String(input.title || topicPrompt).trim().slice(0, 180)
+       const targetAudience = String(input.targetAudience || '目标行业采购商与终端业主').trim().slice(0, 180)
+-      const maxBudgetCny =
+-        input.maxBudgetCny !== undefined ? Math.max(0, Number(input.maxBudgetCny)) : settings.defaultMaxBudgetCny
++      const maxBudgetCny = await budgetLimit()
+       const allowPaidImages =
+         input.allowPaidImages !== undefined ? Boolean(input.allowPaidImages) : settings.allowPaidImageFallback
+ 
+@@ -342,7 +349,7 @@
+           actorId,
+         ],
+       )
+-      return mapProjectRow(res.rows[0])
++      return mapProject(res.rows[0])
+     },
+ 
+     async updateShotAndQueue(
+@@ -551,7 +558,7 @@
+           ],
+         )
+         await client.query('COMMIT')
+-        return mapProjectRow(res.rows[0])
++        return mapProject(res.rows[0])
+       } catch (err) {
+         await client.query('ROLLBACK').catch(() => {})
+         throw err
+@@ -570,8 +577,7 @@
+ 
+       const allowPaid =
+         options?.allowPaidImages !== undefined ? Boolean(options.allowPaidImages) : existing.allowPaidImages
+-      const maxBudget =
+-        options?.maxBudgetCny !== undefined ? Math.max(0, Number(options.maxBudgetCny)) : existing.maxBudgetCny
++      const maxBudget = await budgetLimit()
+ 
+       const res = await pool.query(
+         `UPDATE platform_video.projects SET
+@@ -589,7 +595,7 @@
+          RETURNING *`,
+         [tenantId, id, action, options?.forceShotId ?? null, allowPaid, maxBudget, actorId],
+       )
+-      return mapProjectRow(res.rows[0])
++      return mapProject(res.rows[0])
+     },
+ 
+     async cancelProject(id: string): Promise<VideoProjectRecord> {
+@@ -606,7 +612,7 @@
+         [tenantId, id, actorId],
+       )
+       if (!res.rows[0]) throw new VideoDomainError('NOT_FOUND', '未找到当前企业的视频任务。', 404)
+-      return mapProjectRow(res.rows[0])
++      return mapProject(res.rows[0])
+     },
+ 
+     async approveProject(id: string, stage: 'storyboard' | 'final'): Promise<VideoProjectRecord> {
+@@ -629,7 +635,7 @@
+            RETURNING *`,
+           [tenantId, id, JSON.stringify(wf), actorId],
+         )
+-        return mapProjectRow(res.rows[0])
++        return mapProject(res.rows[0])
+       }
+ 
+       const res = await pool.query(
+@@ -644,7 +650,7 @@
+          RETURNING *`,
+         [tenantId, id, actorId],
+       )
+-      return mapProjectRow(res.rows[0])
++      return mapProject(res.rows[0])
+     },
+   }
+ }
+@@ -717,6 +723,7 @@
+           slug: `tenant-${project.tenantId}`,
+           name: '',
+         }
++        project.maxBudgetCny = videoCompanyBudgetCny(String(tenant.slug))
+         const settings = settingsRes.rows[0] || {}
+         const allowPaid = Boolean(settings.allow_paid_image_fallback)
+ 
+--- before/web/src/platform/components/VideoWorkspace/VideoProjectDetailClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoProjectDetailClient.tsx
+@@ -1,6 +1,7 @@
+ 'use client'
+ 
+ import Link from 'next/link'
++import { videoBudgetLabel } from '@/platform/video/budget-policy'
+ import { useSearchParams } from 'next/navigation'
+ import { useCallback, useEffect, useState } from 'react'
+ import {
+@@ -437,7 +438,7 @@
+           </h1>
+           <p>
+             任务编号：{project.jobCode} · 累计费用：<strong>¥{project.spentCny.toFixed(4)}</strong>{' '}
+-            / 预算上限 ¥{project.maxBudgetCny.toFixed(2)}
++            / {videoBudgetLabel(project.maxBudgetCny)}
+           </p>
+         </div>
+ 
+@@ -620,7 +621,7 @@
+                 onClick={() =>
+                   void triggerAction(
+                     'retry_images',
+-                    { allowPaidImages: true, maxBudgetCny: Math.max(1.0, project.maxBudgetCny) },
++                    { allowPaidImages: true, maxBudgetCny: project.maxBudgetCny },
+                     '已授权本次任务启用已配置的备用生图 API 继续生产',
+                   )
+                 }
+--- before/web/src/platform/components/VideoWorkspace/VideoMaterialsClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoMaterialsClient.tsx
+@@ -1,4 +1,6 @@
+ 'use client'
++
++import { videoCompanyBudgetCny, videoBudgetLabel } from '@/platform/video/budget-policy'
+ 
+ import Link from 'next/link'
+ import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
+@@ -59,7 +61,7 @@
+ 
+   const [sourceDir, setSourceDir] = useState('')
+   const [verifiedFactsText, setVerifiedFactsText] = useState('')
+-  const [defaultMaxBudgetCny, setDefaultMaxBudgetCny] = useState('2.0')
++  const defaultMaxBudgetCny = videoCompanyBudgetCny(company.slug)
+   const [allowPaidImageFallback, setAllowPaidImageFallback] = useState(false)
+   const [defaultStyleSpec, setDefaultStyleSpec] = useState<VideoStyleSpec>(getDefaultStyleSpec)
+   const [defaultAudioSpec, setDefaultAudioSpec] = useState<VideoAudioSpec>(getDefaultAudioSpec)
+@@ -86,7 +88,6 @@
+     setUploadedFootage(res.uploadedFootage)
+     setSourceDir(res.settings.sourceDir || '')
+     setVerifiedFactsText((res.settings.verifiedFacts || []).join('\n'))
+-    setDefaultMaxBudgetCny(String(res.settings.defaultMaxBudgetCny ?? 2.0))
+     setAllowPaidImageFallback(Boolean(res.settings.allowPaidImageFallback))
+     setDefaultStyleSpec(res.settings.defaultStyleSpec || getDefaultStyleSpec())
+     setDefaultAudioSpec(res.settings.defaultAudioSpec || getDefaultAudioSpec())
+@@ -514,16 +515,8 @@
+ 
+               <div className="vw-field-grid">
+                 <div className="vw-field" style={{ marginBottom: 0 }}>
+-                  <label htmlFor="vw-def-budget">默认单条任务预算上限（元）</label>
+-                  <input
+-                    id="vw-def-budget"
+-                    type="number"
+-                    step="0.1"
+-                    min="0"
+-                    max="50"
+-                    value={defaultMaxBudgetCny}
+-                    onChange={(e) => setDefaultMaxBudgetCny(e.target.value)}
+-                  />
++                  <label htmlFor="vw-def-budget">当前公司单条任务费用规则</label>
++                  <input id="vw-def-budget" readOnly value={videoBudgetLabel(defaultMaxBudgetCny)} />
+                 </div>
+                 <div className="vw-field" style={{ justifyContent: 'flex-end', marginBottom: 0 }}>
+                   <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+--- before/web/src/platform/components/VideoWorkspace/VideoImageAIClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoImageAIClient.tsx
+@@ -1,6 +1,7 @@
+ 'use client'
+ 
+ import Link from 'next/link'
++import { videoCompanyBudgetCny, videoBudgetLabel } from '@/platform/video/budget-policy'
+ import { useCallback, useEffect, useState } from 'react'
+ import {
+   ArrowLeft,
+@@ -442,28 +443,8 @@
+                 }
+               />
+               <span>
+-                当默认免费 FLUX 额度耗尽时，允许自动回退到已配置的 Nano Banana 3（单任务生图预算上限 ¥
+-                <input
+-                  type="number"
+-                  step="0.2"
+-                  min="0"
+-                  max="20"
+-                  value={config.maxImageBudgetCny}
+-                  onChange={(e) =>
+-                    setConfig((prev) => ({
+-                      ...prev,
+-                      maxImageBudgetCny: Number(e.target.value || 0),
+-                    }))
+-                  }
+-                  style={{
+-                    width: 64,
+-                    margin: '0 4px',
+-                    padding: '2px 6px',
+-                    border: '1px solid #cbd5e1',
+-                    borderRadius: 5,
+-                  }}
+-                />
+-                元）
++                当默认免费 FLUX 额度耗尽时，允许自动回退到已配置的 Nano Banana 3。
++                当前公司整条任务：{videoBudgetLabel(videoCompanyBudgetCny(company.slug))}。
+               </span>
+             </label>
+           </div>
+--- before/web/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
++++ after/web/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
+@@ -1,6 +1,7 @@
+ 'use client'
+ 
+ import Link from 'next/link'
++import { videoCompanyBudgetCny, videoBudgetLabel } from '@/platform/video/budget-policy'
+ import { useRouter } from 'next/navigation'
+ import { useCallback, useEffect, useRef, useState } from 'react'
+ import {
+@@ -93,7 +94,7 @@
+   const [creativeBrief, setCreativeBrief] = useState<VideoCreativeBrief>(getDefaultCreativeBrief)
+   const [styleSpec, setStyleSpec] = useState<VideoStyleSpec>(getDefaultStyleSpec)
+   const [audioSpec, setAudioSpec] = useState<VideoAudioSpec>(getDefaultAudioSpec)
+-  const [maxBudgetCny, setMaxBudgetCny] = useState('2.0')
++  const maxBudgetCny = videoCompanyBudgetCny(company.slug)
+   const [allowPaidImages, setAllowPaidImages] = useState(false)
+   const [requireFinalReview, setRequireFinalReview] = useState(true)
+ 
+@@ -154,7 +155,6 @@
+     if (settings) {
+       setStyleSpec(structuredClone(settings.defaultStyleSpec || getDefaultStyleSpec()))
+       setAudioSpec(structuredClone(settings.defaultAudioSpec || getDefaultAudioSpec()))
+-      setMaxBudgetCny(String(settings.defaultMaxBudgetCny ?? 2.0))
+       setAllowPaidImages(Boolean(settings.allowPaidImageFallback))
+     }
+     setWizardStep(1)
+@@ -357,7 +357,7 @@
+           topicPrompt: topicPrompt.trim(),
+           targetAudience: targetAudience.trim(),
+           productIds: selectedProducts,
+-          maxBudgetCny: Number(maxBudgetCny || 0),
++          maxBudgetCny: maxBudgetCny,
+           allowPaidImages,
+           requireStoryboardReview: initialAction === 'plan_only',
+           requireFinalReview,
+@@ -1258,22 +1258,7 @@
+                 </button>
+               )}
+               <span style={{ color: '#687385' }}>
+-                预算上限 ¥
+-                <input
+-                  type="number"
+-                  step="0.2"
+-                  min="0"
+-                  max="50"
+-                  value={maxBudgetCny}
+-                  onChange={(e) => setMaxBudgetCny(e.target.value)}
+-                  style={{
+-                    width: 58,
+-                    margin: '0 4px',
+-                    padding: '3px 6px',
+-                    border: '1px solid #cbd5e1',
+-                    borderRadius: 6,
+-                  }}
+-                />
++                {videoBudgetLabel(maxBudgetCny)}
+                 · 免费生图优先
+               </span>
+             </div>
+--- before/web/tests/int/video-tts.int.spec.ts
++++ after/web/tests/int/video-tts.int.spec.ts
+@@ -47,6 +47,7 @@
+     const companyAudio = { ...getDefaultAudioSpec(), ttsProvider: 'gemini_flash_lite_tts',
+       geminiTtsVoice: 'Charon', ttsVoice: 'zh-CN-XiaoxiaoNeural' }
+     const query = vi.fn(async (sql: string, values?: unknown[]) => {
++      if (sql.includes('SELECT slug FROM public.tenants')) return { rows: [{ slug: 'test-company' }] }
+       if (sql.includes('SELECT * FROM platform_video.tenant_settings')) return { rows: [{
+         default_audio_spec: companyAudio, updated_at: new Date().toISOString(),
+       }] }
+--- /dev/null
++++ after/web/src/platform/video/budget-policy.ts
+@@ -0,0 +1,8 @@
++/** 0 represents an unlimited task budget. Resolve the slug from the authenticated company. */
++export function videoCompanyBudgetCny(companySlug: string): number {
++  return companySlug === 'dexin-gujian' ? 0 : 3
++}
++
++export function videoBudgetLabel(maxBudgetCny: number): string {
++  return maxBudgetCny === 0 ? '不设费用上限' : `预算上限 ¥${maxBudgetCny.toFixed(2)}`
++}
+--- /dev/null
++++ after/web/tests/int/video-budget.int.spec.ts
+@@ -0,0 +1,45 @@
++// Scenarios: screenshot's cumulative-cost rejection; Dexin unlimited; all other companies capped at 3.
++import { describe, expect, it, vi } from 'vitest'
++import { videoCompanyBudgetCny, videoBudgetLabel } from '../../src/platform/video/budget-policy'
++import { createVideoTenantStore } from '../../src/platform/video/store'
++
++function fixture(slug: string) {
++  const row = { id: 'test-project', tenant_id: 36, max_budget_cny: 2,
++    created_at: new Date().toISOString(), updated_at: new Date().toISOString(), status: 'failed' }
++  const query = vi.fn(async (sql: string, values?: unknown[]) => {
++    if (sql.includes('SELECT slug FROM public.tenants')) return { rows: [{ slug }] }
++    if (sql.includes('SELECT * FROM platform_video.tenant_settings')) return { rows: [] }
++    if (sql.includes('INSERT INTO platform_video.projects')) return { rows: [{ ...row, max_budget_cny: values?.[9] }] }
++    if (sql.includes('UPDATE platform_video.projects SET') && sql.includes('queued_action')) return { rows: [{ ...row, max_budget_cny: values?.[5] }] }
++    return { rows: [row] }
++  })
++  return { query, store: createVideoTenantStore({ query } as never, 36, 1) }
++}
++
++describe('company video budget enforcement', () => {
++  it('uses the company slug, with a safe capped default', () => {
++    expect(videoCompanyBudgetCny('dexin-gujian')).toBe(0)
++    expect(videoCompanyBudgetCny('another-company')).toBe(3)
++    expect(videoCompanyBudgetCny('')).toBe(3)
++    expect(videoBudgetLabel(0)).toBe('不设费用上限')
++    expect(videoBudgetLabel(3)).toBe('预算上限 ¥3.00')
++  })
++  for (const [slug, budget] of [['dexin-gujian', 0], ['other-company', 3]] as const) {
++    it(`${slug}: settings, old tasks and newly created tasks all use company policy`, async () => {
++      const { store, query } = fixture(slug)
++      expect((await store.getSettings()).defaultMaxBudgetCny).toBe(budget)
++      expect((await store.getProject('test-project'))?.maxBudgetCny).toBe(budget)
++      expect((await store.listProjects())[0].maxBudgetCny).toBe(budget)
++      expect((await store.createProject({ topicPrompt: '影壁方案', maxBudgetCny: 999 })).maxBudgetCny).toBe(budget)
++      const insert = query.mock.calls.find(([sql]) => sql.includes('INSERT INTO platform_video.projects'))
++      expect(insert?.[1]?.[9]).toBe(budget)
++    })
++    it(`${slug}: resuming an old 2-yuan task ignores a caller-supplied unlimited or inflated budget`, async () => {
++      const { store, query } = fixture(slug)
++      const project = await store.enqueueAction('test-project', 'run', { maxBudgetCny: 999 })
++      expect(project.maxBudgetCny).toBe(budget)
++      const update = query.mock.calls.find(([sql]) => sql.includes('queued_action'))
++      expect(update?.[1]?.[5]).toBe(budget)
++    })
++  }
++})
+--- /dev/null
++++ after/engine/tests/test_video_budget.py
+@@ -0,0 +1,26 @@
++"""Regression for screenshot: spent 0.9013 + next-call upper estimate 1.6181 = 2.5194."""
++import sys,unittest
++from pathlib import Path
++sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
++from providers.base import CostLedgerManager,BudgetExceededError,DuplicateUnknownCallError
++
++class BudgetTests(unittest.TestCase):
++    def ledger(self,limit):
++        return CostLedgerManager([{'status':'succeeded','actual_cny':0.9013}],limit,lambda:None)
++    def reserve(self,l,value=1.6181):
++        return l.reserve('plan','google_gemini','gemini-4-hydrogen','test',value)
++    def test_screenshot_rejected_at_two_allowed_at_three(self):
++        with self.assertRaisesRegex(BudgetExceededError,'预计累计 ¥2.5194'):self.reserve(self.ledger(2))
++        self.assertEqual(self.reserve(self.ledger(3))['status'],'reserved')
++    def test_unlimited_records_cost_without_rejecting_large_estimates(self):
++        ledger=self.ledger(0);entry=self.reserve(ledger,100)
++        ledger.mark_succeeded(entry,55)
++        self.assertAlmostEqual(ledger.spent_cny,55.9013)
++    def test_reserved_calls_count_towards_other_company_limit(self):
++        ledger=self.ledger(3);self.reserve(ledger)
++        with self.assertRaises(BudgetExceededError):ledger.reserve('image','google','image','next',0.6)
++    def test_unlimited_does_not_disable_unknown_call_deduplication(self):
++        ledger=self.ledger(0);entry=self.reserve(ledger);ledger.mark_unknown_hold(entry,'timeout')
++        with self.assertRaises(DuplicateUnknownCallError):self.reserve(ledger)
++
++if __name__=='__main__':unittest.main()

@@ -1,0 +1,49 @@
+--- before/scripts/orchestrator.py
++++ after/scripts/orchestrator.py
+@@ -481,7 +481,9 @@
+ 
+                 catalog_doc = json.loads(self.catalog_path.read_text(encoding="utf-8"))
+                 catalog_map = {a["asset_id"]: a for a in catalog_doc.get("assets", [])}
+-                candidates = select_candidate_pool(catalog_doc, req["topic"] or "中式庭院砖雕", max_candidates=45)
++                approved = (req.get("creative_brief") or {}).get("approvedCopy") or {}
++                retrieval_text = (req["topic"] or "") + "\n" + str(approved.get("fullText") or "\n".join(approved.get("paragraphs") or []))
++                candidates = select_candidate_pool(catalog_doc, retrieval_text, max_candidates=45)
+ 
+                 if req.get("script_json"):
+                     planner_provider = ImportedScriptPlannerAdapter(Path(req["script_json"]))
+@@ -621,7 +623,8 @@
+             )
+             trans_sec = trans_frames / fps
+             pacing = style_spec_mf.get("pacing", "standard")
+-            audio_spec = manifest["audioSpec"]
++            from speech_direction import directed_audio_spec
++            audio_spec = directed_audio_spec(manifest["audioSpec"], style_spec_mf, manifest.get("speechDirection"))
+             shots = manifest["shots"]
+             tts_adapter = EdgeYunjianTTSAdapter()
+ 
+@@ -647,7 +650,8 @@
+                     "v": "hl_v2",
+                     "provider": audio_spec.get("ttsProvider") or "edge_tts",
+                     "geminiVoice": audio_spec.get("geminiTtsVoice") or "Kore",
+-                    "ttsVersion": "gemini-3.8-flash-lite-tts-v1",
++                    "ttsVersion": "gemini-performance-v2",
++                    "speechStyle": audio_spec.get("speechStyle"),
+                     "text": shot["narrationText"],
+                     "voice": audio_spec["ttsVoice"],
+                     "rate": audio_spec["ttsRate"],
+@@ -751,6 +755,7 @@
+                     eff_motion_for_hash = {**lm_raw, "engine": _eng, "intensity": round(_int, 3)}
+ 
+                 v_hash = sha256_short({
++                    "version": "selected-window-v2",
+                     "sourceKind": sk,
+                     "durFrames": dur_frames,
+                     "realAsset": shot.get("realAsset"),
+@@ -793,6 +798,7 @@
+                             out_mp4=media_abs,
+                             start_sec=float(ra["trimStartSec"]),
+                             target_out_dur_sec=exact_clip_sec,
++                            source_duration_sec=avail_dur,
+                             playback_rate=eff_rate,
+                             is_hdr=bool(ra.get("isHdr", True)),
+                             orientation=ra.get("orientation", "portrait"),

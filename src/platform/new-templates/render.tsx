@@ -1,8 +1,11 @@
+import { SupplyDirectory, SupplyQuote } from './SupplyTools'
+import { renderTrinaTenantPage } from '@/platform/trinasolar-demo/TenantHome'
 import { renderAllyTenantPage } from '@/platform/allynav-template'
 import { isAllyKey } from '@/platform/allynav-template/key'
 import { renderReferenceTenantPage } from '@/platform/reference-templates/tenant'
 import { isReferenceKey } from '@/platform/reference-templates/keys'
-import { getPayload, type Where } from 'payload'
+import type { Where } from 'payload'
+import { templatePayload as getPayload } from '@/platform/commercial/demo-data'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import config from '@payload-config'
@@ -67,6 +70,7 @@ function Cards({ items, kind = 'products' }: { items: Card[]; kind?: string }) {
   )
 }
 export async function renderTemplatePage(options: Options) {
+  if (options.template.key === 'trinasolar-energy-v1') return renderTrinaTenantPage(options)
   if (isAllyKey(options.template.key)) return renderAllyTenantPage(options)
   if (isReferenceKey(options.template.key))
     return renderReferenceTenantPage({
@@ -88,11 +92,53 @@ export async function renderTemplatePage(options: Options) {
       site={site.slug}
       locale={locale}
       preview={preview}
+      demo={base.startsWith('/template-demo/')}
       product={product}
       productId={productId}
       requiredFields={(homepage?.inquiryRequiredFields || {}) as Record<string, boolean>}
     />
   )
+  const supply = template.tone === 'supply'
+  const quote = (name = '', id?: number) => (
+    <SupplyQuote label={t.quote}>{inquiry(name, id)}</SupplyQuote>
+  )
+  const directory = async (items: Product[]) => {
+    const specs = await payload.find({
+      ...access,
+      collection: 'product-specifications',
+      depth: 0,
+      pagination: false,
+      where: {
+        and: [
+          tenant,
+          { product: { in: items.map((p) => p.id) } },
+          { localeCode: { equals: locale } },
+        ],
+      },
+    })
+    const byProduct = new Map(
+      specs.docs.map((doc) => [
+        typeof doc.product === 'number' ? doc.product : doc.product.id,
+        doc.items || [],
+      ]),
+    )
+    return (
+      <SupplyDirectory
+        key={base + items.map((p) => p.id).join(',')}
+        locale={locale}
+        items={items.map((p) => ({
+          id: p.id,
+          title: p.title,
+          summary: p.summary || '',
+          image: productCoverURL(p, ''),
+          href: href('/products/' + p.slug),
+          specs: (byProduct.get(p.id) ?? p.specifications ?? []).flatMap((s) =>
+            s.label && s.value ? [[s.label, s.value] as [string, string]] : [],
+          ),
+        }))}
+      />
+    )
+  }
   const heading = (title: string, destination?: string) => (
     <div className="nt-heading">
       <h2>{title}</h2>
@@ -285,7 +331,14 @@ export async function renderTemplatePage(options: Options) {
     }
     return (
       <main id="nt-main">
-        <Carousel banners={banners} locale={locale} company={site.branding.companyName} />
+        <Carousel
+          banners={banners}
+          locale={locale}
+          company={site.branding.companyName}
+          singleHeading={supply}
+          autoplay={supply}
+          quote={supply && homepage?.showInquiryForm !== false ? quote() : undefined}
+        />
         {template.modules.map((key) => modules[key])}
       </main>
     )
@@ -484,9 +537,13 @@ export async function renderTemplatePage(options: Options) {
               ) : (
                 <RichText data={product.description} enableGutter={false} />
               )}
-              <a className="nt-button" href="#product-inquiry">
-                {t.quote}
-              </a>
+              {supply ? (
+                quote(product.title, product.id)
+              ) : (
+                <a className="nt-button" href="#product-inquiry">
+                  {t.quote}
+                </a>
+              )}
               {datasheet ? (
                 <a
                   className="nt-button nt-button--outline"
@@ -654,7 +711,9 @@ export async function renderTemplatePage(options: Options) {
           </nav>
         ) : null}
         <div>
-          {result.docs.length ? (
+          {supply && collection === 'products' && result.docs.length ? (
+            await directory(result.docs as Product[])
+          ) : result.docs.length ? (
             <Cards
               kind={section}
               items={result.docs.map((item) =>

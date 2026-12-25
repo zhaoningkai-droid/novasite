@@ -1,3 +1,4 @@
+import { contentDeleters } from '@/access/roles'
 import { APIError, type CollectionConfig } from 'payload'
 
 import { anyone } from '../access/anyone'
@@ -7,7 +8,7 @@ import { assertTenantFAQCapacity } from '../platform/faq-limits'
 export const FAQs: CollectionConfig = {
   slug: 'faqs',
   labels: { singular: '常见问题', plural: 'FAQ' },
-  access: { create: contentEditors, delete: siteAdmins, read: anyone, update: contentEditors },
+  access: { create: contentEditors, delete: contentDeleters, read: anyone, update: contentEditors },
   hooks: {
     beforeChange: [
       async ({ data, operation, req }) => {

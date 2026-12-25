@@ -1,11 +1,14 @@
 import { APIError, type Endpoint } from 'payload'
+import { commercialEnabled } from '@/platform/commercial/rules'
+import { inquiryPool } from '@/platform/inquiry/persist'
+import { classifyRequestHost } from '@/platform/commercial/request-host.server'
 import { classifyPlatformHost, platformDomainsEnabled } from '@/platform/platform-hosts'
 import {
   inquiryPersistenceEnabled,
   persistInquiry,
   type InquiryData,
 } from '@/platform/inquiry/persist'
-import { inquiryRequiredFields, inquiryTextLimits } from '@/platform/inquiry/required-fields'
+import { tenantInquiryRequiredFields, inquiryTextLimits } from '@/platform/inquiry/required-fields'
 import { inquiryProductID, inquiryText, readInquiryRequest } from '@/platform/inquiry/request'
 import { isPublishedPreviewInquiry } from '@/platform/inquiry/preview-origin'
 
@@ -48,7 +51,7 @@ export const submitInquiryEndpoint: Endpoint = {
     const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
     const clientKey = forwarded || req.headers.get('x-real-ip') || 'local'
     const siteSlug = input.site
-    const host = platformDomainsEnabled() ? classifyPlatformHost(req.headers.get('host')) : null
+    const host = platformDomainsEnabled() ? await classifyRequestHost(req.headers.get('host')) : null
     if (
       host &&
       !(host.kind === 'tenant' && host.slug === siteSlug) &&
@@ -82,7 +85,7 @@ export const submitInquiryEndpoint: Endpoint = {
     const configured =
       (site.fixedPages?.homepage as { inquiryRequiredFields?: Record<string, boolean> } | undefined)
         ?.inquiryRequiredFields || {}
-    const required = inquiryRequiredFields(configured)
+    const required = tenantInquiryRequiredFields(site.slug, configured)
     if (
       (required.name && !name) ||
       (required.company && !company) ||
@@ -113,7 +116,9 @@ export const submitInquiryEndpoint: Endpoint = {
     }
     const data: InquiryData = {
       tenant: site.id,
-      name,
+      // The lead collection retains its historical required name field. For
+      // this one two-field RFQ, store an explicit internal absence marker.
+      name: site.slug === 'sinotile-sourcing' && !name ? 'Not provided' : name,
       company,
       address,
       email,
@@ -128,7 +133,12 @@ export const submitInquiryEndpoint: Endpoint = {
       status: 'new',
     }
     try {
-      if (inquiryPersistenceEnabled()) {
+      // Commercial customers always use durable deduplication, even when the
+      // legacy local-compatibility switch is off.
+      const commercialClient = commercialEnabled() && Boolean((await inquiryPool(req.payload).query(
+        'SELECT 1 FROM platform_commercial.clients WHERE tenant_id=$1', [site.id],
+      )).rowCount)
+      if (inquiryPersistenceEnabled() || commercialClient) {
         const result = await persistInquiry({
           payload: req.payload,
           req,

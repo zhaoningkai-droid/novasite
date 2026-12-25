@@ -1,0 +1,1 @@
+Recolor v2 symbol to flat vibrant blue #1677FF; preserve exact geometry and transparent background. No text, gradients, shadows or texture. Built-in image_gen edit.

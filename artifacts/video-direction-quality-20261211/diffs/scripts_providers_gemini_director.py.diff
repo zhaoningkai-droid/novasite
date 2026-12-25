@@ -1,0 +1,110 @@
+--- before/scripts/providers/gemini_director.py
++++ after/scripts/providers/gemini_director.py
+@@ -4,13 +4,14 @@
+ import base64
+ import io
+ import json
++import math
+ import re
+ import urllib.error
+ import urllib.request
+ from pathlib import Path
+ from typing import Any
+ 
+-from PIL import Image, ImageOps
++from PIL import Image, ImageOps, ImageDraw
+ 
+ from engine_config import ENGINE_ROOT
+ from planner import build_planner_prompts
+@@ -18,7 +19,7 @@
+ 
+ MODEL = 'gemini-4-hydrogen'
+ MAX_OUTPUT_TOKENS = 16384
+-MAX_VISUAL_CANDIDATES = 18
++MAX_VISUAL_CANDIDATES = 24
+ # Standard USD / million tokens, including thinking. Currency conversion is an estimate.
+ INPUT_USD = 1.50
+ OUTPUT_USD = 7.50
+@@ -59,6 +60,19 @@
+             if asset not in allowed or asset in used:
+                 raise ValueError('实拍只能选择已看到关键帧的候选素材，且不能重复选片。')
+             used.add(asset)
++            candidate = next(c for c in candidates if c['asset_id'] == asset)
++            window = candidate.get('clean_window_sec')
++            if window and ('selectedStartSec' not in shot or 'selectedEndSec' not in shot):
++                raise ValueError('实拍分镜必须明确选择起止时间。')
++            if window:
++                start = shot['selectedStartSec']
++                end = shot.get('selectedEndSec', window[1])
++                if (isinstance(start, bool) or isinstance(end, bool)
++                    or not isinstance(start, (int, float)) or not isinstance(end, (int, float))
++                    or not math.isfinite(start) or not math.isfinite(end)
++                    or not window[0] <= start < end <= window[1]
++                    or end - start < min(1.0, window[1] - window[0])):
++                    raise ValueError('所选实拍起止时间必须在素材可用区间内，并保留足够时长。')
+         elif kind in ('ai_image', 'before_after_pair'):
+             if real_only:
+                 raise ValueError('纯实拍模式禁止 AI 生图。')
+@@ -78,6 +92,12 @@
+         extra = set(re.findall(r'\d+(?:\.\d+)?', '\n'.join(strings(overlay)))) - known_numbers
+         if extra:
+             raise ValueError('画面卡片出现未核实的数字，禁止编造分项价格、尺寸或参数。')
++    speech = plan.get('speechDirection')
++    if speech is not None:
++        if not isinstance(speech, dict) or speech.get('voice') not in {'Kore', 'Puck', 'Charon', 'Fenrir', 'Aoede'}:
++            raise ValueError('编导必须选用支持的统一配音音色。')
++        if not isinstance(speech.get('style'), str) or not 1 <= len(speech['style']) <= 600:
++            raise ValueError('编导必须提供简洁明确的播讲要求。')
+     if copy and normalize(narration) != normalize(copy):
+         raise ValueError('分镜必须完整保留确认后的口播原文与顺序，可以拆镜，不能改写或遗漏。')
+     if not real_only and images < 1:
+@@ -97,25 +117,27 @@
+             stamps = asset.get('sample_timestamps') or []
+             window = asset.get('clean_window_sec') or [0, float('inf')]
+             eligible = [i for i in range(len(frames)) if i < len(stamps) and window[0] <= stamps[i] <= window[1]]
+-            indices = list(dict.fromkeys([eligible[0], eligible[-1]])) if eligible else []
+-            thumbnails = []
++            indices = list(dict.fromkeys(eligible[round(j * (len(eligible) - 1) / 3)] for j in range(4))) if eligible else []
++            thumbnails, shown_stamps = [], []
+             for i in indices:
+                 try:
+                     with Image.open(Path(frames[i])) as im:
+-                        thumbnails.append(ImageOps.contain(im.convert('RGB'), (256, 384)))
++                        thumbnails.append(ImageOps.contain(im.convert('RGB'), (192, 288)))
++                        shown_stamps.append(stamps[i])
+                 except (OSError, ValueError):
+                     continue
+-            c = dict(candidate, visualFrameCount=len(thumbnails))
++            c = dict(candidate, visualFrameCount=len(thumbnails), visualTimestamps=shown_stamps)
+             visible.append(c)
+             if not thumbnails:
+                 continue
+-            canvas = Image.new('RGB', (256 * len(thumbnails), 384), '#202020')
++            canvas = Image.new('RGB', (192 * len(thumbnails), 312), '#202020')
+             for i, thumb in enumerate(thumbnails):
+-                canvas.paste(thumb, (256 * i + (256 - thumb.width) // 2, (384 - thumb.height) // 2))
++                canvas.paste(thumb, (192 * i + (192 - thumb.width) // 2, (288 - thumb.height) // 2))
++                ImageDraw.Draw(canvas).text((192 * i + 8, 291), f'{shown_stamps[i]:.2f}s', fill='white')
+             buffer = io.BytesIO()
+             canvas.save(buffer, format='JPEG', quality=75)
+             parts.extend([
+-                {'text': f"素材 {candidate['asset_id']} 可用区间首尾关键帧（左到右）。标签仅供参考，以实际画面为准："},
++                {'text': f"素材 {candidate['asset_id']} 可用区间内均匀采样关键帧（左到右，底部为原片秒数）。标签仅供参考，以实际画面为准："},
+                 {'inlineData': {'mimeType': 'image/jpeg', 'data': base64.b64encode(buffer.getvalue()).decode()}},
+             ])
+         return visible, parts
+@@ -132,7 +154,13 @@
+ 素材中看到其他公司文字、水印、包装箱、仓库杂物、遮挡主体时，不选该片。画面内容必须能证明本句口播；产品特写不能充当完整庭院或影壁墙落地效果。
+ 没有 visualFrameCount 的素材不允许选择。禁止重复同一实拍。AI 场景是方案效果示意，不能声称是已交付案例；生图提示词必须具体对应本句的场景、构图、材质、尺度和光线，禁止文字、水印或虚构客户事实。
+ 只有核实资料及已确认文案中的价格、尺寸可用于画面卡片，禁止把总价自行拆成单项价。不能凭空添加编号数字。
+-为了画面对得上口播，可以把一段长台词拆成多个短镜头；所有 narrationText 按序拼接必须与已确认口播逐字一致（只允许空白变化）。最终严格输出一个 JSON 对象。'''
++为了画面对得上口播，可以把一段长台词拆成多个短镜头；所有 narrationText 按序拼接必须与已确认口播逐字一致（只允许空白变化）。
++新增执行要求：
++1. 每个 real_video 必须给出 selectedStartSec、selectedEndSec，在 clean_window_sec 内选择与本句最相关的连续片段，参考 visualTimestamps 和画面，不要机械从开头截取。附 selectionReason 说明画面如何证明台词；不要把标签当作实物证明。
++2. 按完整意思拆镜，不要把“多看看”“像这样”单独切一镜。信息流通常每镜2.5–5秒，关键展示可以稍长，拒绝无意义碎切和长时间拖慢。起承转合由主题决定，避免连续同景别。
++3. 顶层增加 speechDirection: {"voice":"Puck|Aoede|Charon|Kore|Fenrir", "style":"整条视频统一播讲要求"}。根据视频风格、企业和受众选合适音色：Puck活泼、Aoede轻松、Charon解说、Kore坚定、Fenrir兴奋。信息流要像真人直接分享，产品介绍从容有质感，科普清楚可信；不要一律低沉播音腔。style写明语速、情绪、停顿和重音，不改写台词，全片同一音色。
++4. 大部分画面 overlay 用 none；只在真正需要解释处简洁强调，不要每镜堆卡片。
++最终严格输出一个 JSON 对象。'''
+         parts = [{'text': user}, *image_parts]
+         last_error = None
+         for attempt in range(2):

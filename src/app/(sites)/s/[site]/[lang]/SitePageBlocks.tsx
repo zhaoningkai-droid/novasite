@@ -7,6 +7,7 @@ import { RFQForm } from './RFQForm'
 import { HeroCarousel } from './HeroCarousel'
 
 type Props = {
+  base?: string
   cases: Case[]
   locale: SiteLocale
   news: News[]
@@ -99,7 +100,10 @@ function SiteLink({ link, siteSlug, locale }: { link: PageLink; siteSlug: string
   return <Link className={className} href={href} {...props}>{link.label}</Link>
 }
 
-export function SitePageBlocks({ cases, locale, news, page, posts, productCategories, products, site, siteSlug }: Props) {
+export function SitePageBlocks({ base, cases, locale, news, page, posts, productCategories, products, site, siteSlug }: Props) {
+  const pageHref = (slug: string, lang: SiteLocale, path = '') =>
+    base ? base + path : siteHref(slug, lang, path)
+
   const t = copy[locale]
   const homepage = site.fixedPages?.homepage as HomepageSettings | undefined
   const about = site.fixedPages?.about as AboutSettings | undefined
@@ -116,7 +120,7 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
       : ''
 
   if (templateKey === 'atelier-industry-v1') {
-    const href = (path: string) => siteHref(siteSlug, locale, path)
+    const href = (path: string) => pageHref(siteSlug, locale, path)
     const heading = (title: string, path?: string) => (
       <div className="atelier-heading"><h2>{title}</h2>
         {path ? <Link href={href(path)} aria-label={title}>↗</Link> : null}
@@ -236,7 +240,7 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
                 page.hero.links.map(({ link }, index) => <SiteLink key={index} link={link} locale={locale} siteSlug={siteSlug} />)
               ) : (
                 <>
-                  <Link className="site-button" href={siteHref(siteSlug, locale, '/products')}>{t.explore}</Link>
+                  <Link className="site-button" href={pageHref(siteSlug, locale, '/products')}>{t.explore}</Link>
                   <Link className="site-button site-button--ghost" href="#contact">{t.quote}</Link>
                 </>
               )}
@@ -305,7 +309,7 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
                 <span className="site-eyebrow">{t.about}</span>
                 {aboutTitle ? <h2>{aboutTitle}</h2> : null}
                 {aboutText ? <p>{aboutText}</p> : null}
-                <Link className="site-button" href={siteHref(siteSlug, locale, '/about')}>{locale === 'zh' ? '查看企业介绍' : 'View company profile'}</Link>
+                <Link className="site-button" href={pageHref(siteSlug, locale, '/about')}>{locale === 'zh' ? '查看企业介绍' : 'View company profile'}</Link>
               </div>
               {aboutImage ? <div className="executive-about__image" style={{ backgroundImage: `url(${aboutImage})` }} /> : null}
             </div>
@@ -339,11 +343,11 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
                   <span className="site-eyebrow">{locale === 'zh' ? '客户案例 / 展会' : 'Cases / exhibitions'}</span>
                   <h2>{t.cases}</h2>
                 </div>
-                <Link className="site-text-link" href={siteHref(siteSlug, locale, '/cases')}>{locale === 'zh' ? '查看全部案例' : 'View all cases'} →</Link>
+                <Link className="site-text-link" href={pageHref(siteSlug, locale, '/cases')}>{locale === 'zh' ? '查看全部案例' : 'View all cases'} →</Link>
               </div>
               <div className="executive-case-grid">
                 {cases.slice(0, 4).map((item, index) => (
-                  <Link className={index === 0 ? 'executive-case-card featured' : 'executive-case-card'} href={siteHref(siteSlug, locale, `/cases/${item.slug}`)} key={item.id}>
+                  <Link className={index === 0 ? 'executive-case-card featured' : 'executive-case-card'} href={pageHref(siteSlug, locale, `/cases/${item.slug}`)} key={item.id}>
                     {imageURL(item.cover) ? <img alt={item.title} src={imageURL(item.cover)} /> : null}
                     <div><small>{item.country || item.industry || t.cases}</small><h3>{item.title}</h3><p>{item.summary}</p></div>
                   </Link>
@@ -362,7 +366,7 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
               </div>
               <div className="executive-category-grid">
                 {productCategories.map((category) => (
-                  <Link href={siteHref(siteSlug, locale, `/products?category=${category.slug}`)} key={category.id}>
+                  <Link href={pageHref(siteSlug, locale, `/products?category=${category.slug}`)} key={category.id}>
                     {imageURL(category.cover) ? <img alt={category.name} src={imageURL(category.cover)} /> : null}
                     <strong>{category.name}</strong>
                     {category.description ? <span>{category.description}</span> : null}
@@ -381,11 +385,11 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
                   <span className="site-eyebrow">{locale === 'zh' ? '产品展示' : 'Products'}</span>
                   <h2>{t.products}</h2>
                 </div>
-                <Link className="site-text-link" href={siteHref(siteSlug, locale, '/products')}>{t.allProducts} →</Link>
+                <Link className="site-text-link" href={pageHref(siteSlug, locale, '/products')}>{t.allProducts} →</Link>
               </div>
               <div className="executive-product-layout">
                 {leadProduct ? (
-                  <Link className="executive-product-lead" href={siteHref(siteSlug, locale, `/products/${leadProduct.slug}`)}>
+                  <Link className="executive-product-lead" href={pageHref(siteSlug, locale, `/products/${leadProduct.slug}`)}>
                     {productCoverURL(leadProduct, '') ? (
                       <div style={{ backgroundImage: `url(${productCoverURL(leadProduct, '')})` }} />
                     ) : null}
@@ -402,7 +406,7 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
                     const tags = productTags(product)
                     const keywords = productKeywords(product)
                     return (
-                      <Link className="executive-product-card" href={siteHref(siteSlug, locale, `/products/${product.slug}`)} key={product.id}>
+                      <Link className="executive-product-card" href={pageHref(siteSlug, locale, `/products/${product.slug}`)} key={product.id}>
                         {productCoverURL(product, '') ? <img alt={product.title} src={productCoverURL(product, '')} /> : null}
                         <div>
                           <h3>{product.title}</h3>
@@ -445,11 +449,11 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
                   <span className="site-eyebrow">{locale === 'zh' ? '新闻资讯' : t.knowledge}</span>
                   <h2>{t.news}</h2>
                 </div>
-                <Link className="site-text-link" href={siteHref(siteSlug, locale, '/news')}>{locale === 'zh' ? '查看全部新闻' : 'View all news'} →</Link>
+                <Link className="site-text-link" href={pageHref(siteSlug, locale, '/news')}>{locale === 'zh' ? '查看全部新闻' : 'View all news'} →</Link>
               </div>
               <div className="executive-news-grid">
                 {news.map((item) => (
-                  <Link href={siteHref(siteSlug, locale, `/news/${item.slug}`)} key={item.id}>
+                  <Link href={pageHref(siteSlug, locale, `/news/${item.slug}`)} key={item.id}>
                     {imageURL(item.cover) ? <img alt={item.title} src={imageURL(item.cover)} /> : null}
                     <div><time>{item.publishedAt ? new Date(item.publishedAt).toLocaleDateString(locale) : t.news}</time><h3>{item.title}</h3>{item.summary ? <p>{item.summary}</p> : null}</div>
                   </Link>
@@ -467,11 +471,11 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
                   <span className="site-eyebrow">{t.blog}</span>
                   <h2>{t.latest}</h2>
                 </div>
-                <Link className="site-text-link" href={siteHref(siteSlug, locale, '/blog')}>{locale === 'zh' ? '查看全部博客' : 'View all blog posts'} →</Link>
+                <Link className="site-text-link" href={pageHref(siteSlug, locale, '/blog')}>{locale === 'zh' ? '查看全部博客' : 'View all blog posts'} →</Link>
               </div>
               <div className="executive-blog-grid">
                 {featuredPosts.map((post, index) => (
-                  <Link className={index === 0 ? 'executive-blog-card featured' : 'executive-blog-card'} href={siteHref(siteSlug, locale, `/blog/${post.slug}`)} key={post.id}>
+                  <Link className={index === 0 ? 'executive-blog-card featured' : 'executive-blog-card'} href={pageHref(siteSlug, locale, `/blog/${post.slug}`)} key={post.id}>
                     {imageURL(post.heroImage || post.meta?.image) ? <img alt={post.title} src={imageURL(post.heroImage || post.meta?.image)} /> : null}
                     <div>
                       <time>{post.publishedAt ? new Date(post.publishedAt).toLocaleDateString(locale) : t.blog}</time>
@@ -514,7 +518,7 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
           <div className="site-actions">
             {page.hero.links?.length ? page.hero.links.map(({ link }, index) => <SiteLink key={index} link={link} locale={locale} siteSlug={siteSlug} />) : (
               <>
-                <Link className="site-button" href={siteHref(siteSlug, locale, '/products')}>{t.explore}</Link>
+                <Link className="site-button" href={pageHref(siteSlug, locale, '/products')}>{t.explore}</Link>
                 <Link className="site-button site-button--ghost" href="#contact">{t.quote}</Link>
               </>
             )}
@@ -544,7 +548,7 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
         <section className="about-feature" data-site-company-intro id="about">
           <div className="site-wrap about-feature__inner">
             {imageURL(primaryAboutModule?.image) ? <div className="about-feature__media" style={{ backgroundImage: `url(${imageURL(primaryAboutModule?.image)})` }} /> : null}
-            <div className="about-feature__copy"><span className="site-eyebrow">{t.about}</span><h2>{about?.title || primaryAboutModule?.title || t.about}</h2><p>{about?.intro || primaryAboutModule?.description}</p><Link className="site-button" href={siteHref(siteSlug, locale, '/about')}>{locale === 'zh' ? '了解更多' : 'Learn more'}</Link></div>
+            <div className="about-feature__copy"><span className="site-eyebrow">{t.about}</span><h2>{about?.title || primaryAboutModule?.title || t.about}</h2><p>{about?.intro || primaryAboutModule?.description}</p><Link className="site-button" href={pageHref(siteSlug, locale, '/about')}>{locale === 'zh' ? '了解更多' : 'Learn more'}</Link></div>
           </div>
         </section>
       ) : null}
@@ -558,9 +562,9 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
         </div>
       </section> : null}
 
-      {homepage?.showCases !== false && cases.length ? <section className="site-section site-section--white" data-site-catalog="cases"><div className="site-wrap"><div className="site-section__heading"><div><span className="site-eyebrow">{locale === 'zh' ? '客户案例 / 展会' : 'Cases / Exhibitions'}</span><h2>{t.cases}</h2></div><Link className="site-text-link" href={siteHref(siteSlug, locale, '/cases')}>{locale === 'zh' ? '查看全部案例' : 'View all cases'} →</Link></div><div className="case-showcase">{cases.map((item) => <Link className="case-card" href={siteHref(siteSlug, locale, `/cases/${item.slug}`)} key={item.id}>{imageURL(item.cover) ? <img alt={item.title} src={imageURL(item.cover)} /> : null}<div><small>{item.country || item.industry || t.cases}</small><h3>{item.title}</h3>{item.summary ? <p>{item.summary}</p> : null}</div></Link>)}</div></div></section> : null}
+      {homepage?.showCases !== false && cases.length ? <section className="site-section site-section--white" data-site-catalog="cases"><div className="site-wrap"><div className="site-section__heading"><div><span className="site-eyebrow">{locale === 'zh' ? '客户案例 / 展会' : 'Cases / Exhibitions'}</span><h2>{t.cases}</h2></div><Link className="site-text-link" href={pageHref(siteSlug, locale, '/cases')}>{locale === 'zh' ? '查看全部案例' : 'View all cases'} →</Link></div><div className="case-showcase">{cases.map((item) => <Link className="case-card" href={pageHref(siteSlug, locale, `/cases/${item.slug}`)} key={item.id}>{imageURL(item.cover) ? <img alt={item.title} src={imageURL(item.cover)} /> : null}<div><small>{item.country || item.industry || t.cases}</small><h3>{item.title}</h3>{item.summary ? <p>{item.summary}</p> : null}</div></Link>)}</div></div></section> : null}
 
-      {productCategories.length ? <section className="site-section product-category-band" data-site-catalog="categories"><div className="site-wrap"><div className="industrial-section-title"><span className="site-eyebrow">{locale === 'zh' ? '产品分类' : 'Product Range'}</span><h2>{t.products}</h2></div><div className="category-grid">{productCategories.map((category) => <Link className="category-tile" href={siteHref(siteSlug, locale, `/products?category=${category.slug}`)} key={category.id}>{imageURL(category.cover) ? <img alt={category.name} src={imageURL(category.cover)} /> : null}<strong>{category.name}</strong>{category.description ? <span>{category.description}</span> : null}</Link>)}</div></div></section> : null}
+      {productCategories.length ? <section className="site-section product-category-band" data-site-catalog="categories"><div className="site-wrap"><div className="industrial-section-title"><span className="site-eyebrow">{locale === 'zh' ? '产品分类' : 'Product Range'}</span><h2>{t.products}</h2></div><div className="category-grid">{productCategories.map((category) => <Link className="category-tile" href={pageHref(siteSlug, locale, `/products?category=${category.slug}`)} key={category.id}>{imageURL(category.cover) ? <img alt={category.name} src={imageURL(category.cover)} /> : null}<strong>{category.name}</strong>{category.description ? <span>{category.description}</span> : null}</Link>)}</div></div></section> : null}
 
       {homepage?.showFeaturedProducts !== false && products.length ? (
         <section className="site-section site-section--white" data-site-catalog="products">
@@ -570,7 +574,7 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
                 <span className="site-eyebrow">{locale === 'zh' ? '产品展示' : 'Products'}</span>
                 <h2>{t.products}</h2>
               </div>
-              <Link className="site-text-link" href={siteHref(siteSlug, locale, '/products')}>
+              <Link className="site-text-link" href={pageHref(siteSlug, locale, '/products')}>
                 {t.allProducts} →
               </Link>
             </div>
@@ -582,7 +586,7 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
                 return (
                   <Link
                     className="site-card product-card"
-                    href={siteHref(siteSlug, locale, `/products/${product.slug}`)}
+                    href={pageHref(siteSlug, locale, `/products/${product.slug}`)}
                     key={product.id}
                   >
                     {coverURL ? (
@@ -650,13 +654,13 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
                 <span className="site-eyebrow">{locale === 'zh' ? '新闻资讯' : t.knowledge}</span>
                 <h2>{t.news}</h2>
               </div>
-              <Link className="site-text-link" href={siteHref(siteSlug, locale, '/news')}>{locale === 'zh' ? '查看全部新闻' : 'View all news'} →</Link>
+              <Link className="site-text-link" href={pageHref(siteSlug, locale, '/news')}>{locale === 'zh' ? '查看全部新闻' : 'View all news'} →</Link>
             </div>
             <div className="news-grid">
               {news.map((item) => {
                 const coverURL = imageURL(item.cover)
                 return (
-                  <Link className="site-card" href={siteHref(siteSlug, locale, `/news/${item.slug}`)} key={item.id}>
+                  <Link className="site-card" href={pageHref(siteSlug, locale, `/news/${item.slug}`)} key={item.id}>
                     {coverURL ? <div className="site-card__image" style={{ backgroundImage: `url(${coverURL})` }} /> : null}
                     <div className="site-card__body">
                       <small>{item.publishedAt ? new Date(item.publishedAt).toLocaleDateString(locale) : t.news}</small>
@@ -682,7 +686,7 @@ export function SitePageBlocks({ cases, locale, news, page, posts, productCatego
               {featuredPosts.map((post) => {
                 const coverURL = imageURL(post.heroImage || post.meta?.image)
                 return (
-                  <Link className="site-card" href={siteHref(siteSlug, locale, `/blog/${post.slug}`)} key={post.id}>
+                  <Link className="site-card" href={pageHref(siteSlug, locale, `/blog/${post.slug}`)} key={post.id}>
                     {coverURL ? <div className="site-card__image" style={{ backgroundImage: `url(${coverURL})` }} /> : null}
                     <div className="site-card__body">
                       <small>{post.publishedAt ? new Date(post.publishedAt).toLocaleDateString(locale) : t.blog}</small>

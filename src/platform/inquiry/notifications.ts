@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import nodemailer from 'nodemailer'
 import type { Payload } from 'payload'
 import { inquiryNotificationsEnabled, inquiryPersistenceEnabled, inquiryPool } from './persist'
+import { commercialEnabled } from '@/platform/commercial/rules'
 
 type Notification = { id: string; tenant_id: number; lead_id: number; attempts: number }
 type MailFailure = { code?: string; command?: string; responseCode?: number }
@@ -24,7 +25,7 @@ export function inquirySMTPSettings() {
   return { host, port, from, user: read('SMTP_USER'), pass: read('SMTP_PASSWORD'), name: headerText(process.env.SMTP_FROM_NAME || 'NovaSite') }
 }
 
-function failureDisposition(error: unknown): { retry: boolean; ambiguous: boolean; code: string } {
+export function failureDisposition(error: unknown): { retry: boolean; ambiguous: boolean; code: string } {
   const failure = error && typeof error === 'object' ? error as MailFailure : {}
   const code = /^[A-Z0-9_]{1,40}$/i.test(failure.code || '') ? failure.code! : 'MAIL_ERROR'
   // A definite SMTP rejection means the message was not accepted; retry 4xx,
@@ -83,8 +84,18 @@ export async function runOneInquiryNotification(payload: Payload) {
     ])
     const lead = inquiries.docs[0]
     if (!lead) { await finish('failed', 'INQUIRY_NOT_FOUND'); return true }
-    // Recipient comes from this company's saved contact info, never request body.
-    const recipient = company.contact?.email?.trim() || ''
+    // Existing sites keep their original recipient. Commercial customers require
+    // the administrator-confirmed destination, independently of the public email.
+    let recipient = company.contact?.email?.trim() || ''
+    if (commercialEnabled()) {
+      // JSON lookup safely returns null before the additive migration is applied.
+      const client = (await db.query(`SELECT to_jsonb(c)->>'notification_email' AS email,
+        to_jsonb(c)->>'notification_confirmed_at' AS confirmed FROM platform_commercial.clients c WHERE tenant_id=$1`,[job.tenant_id])).rows[0]
+      if (client) {
+        if (!client.confirmed || !validEmail(client.email || '')) { await finish('failed','RECIPIENT_NOT_CONFIRMED');return true }
+        recipient = client.email
+      }
+    }
     if (!validEmail(recipient)) { await finish('failed', 'RECIPIENT_NOT_CONFIGURED'); return true }
     if (leaseLost) return true
     const companyName = company.branding?.companyName || company.name

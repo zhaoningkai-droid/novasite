@@ -1,4 +1,5 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
+import type { PostgresAdapter } from '@payloadcms/db-postgres'
 
 import {
   FixedToolbarFeature,
@@ -22,6 +23,17 @@ export const Media: CollectionConfig = {
     group: '素材资源',
     defaultColumns: ['filename', 'alt', 'updatedAt'],
     useAsTitle: 'filename',
+  },
+  hooks: {
+    beforeDelete: [async ({ req, id }) => {
+      const pool = (req.payload.db as unknown as PostgresAdapter).pool
+      const exists = await pool.query("SELECT to_regclass('platform_social.assets') AS name")
+      if (!exists.rows[0]?.name) return
+      const linked = await pool.query(`SELECT 1 FROM platform_social.assets a
+        JOIN platform_social.plans p ON p.tenant_id=a.tenant_id AND p.asset_id=a.id
+        WHERE a.media_id=$1 AND a.deleted_at IS NULL AND p.state IN ('draft','enabled','closed') LIMIT 1`,[id])
+      if (linked.rowCount) throw new APIError('视频仍被未结束的社媒计划引用，请先取消关联计划。', 409)
+    }],
   },
   folders: true,
   access: {

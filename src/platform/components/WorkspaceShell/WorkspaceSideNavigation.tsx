@@ -3,10 +3,13 @@
 import Link from 'next/link'
 import {
   CircleHelp,
+  Clapperboard,
   FileText,
   FolderOpen,
+  ImagePlus,
   SearchCheck,
   Send,
+  SlidersHorizontal,
   ChartNoAxesCombined,
   ChevronDown,
   ContactRound,
@@ -16,10 +19,23 @@ import {
   Inbox,
   MenuSquare,
   Package,
+  Settings,
   UsersRound,
+  Share2,
+  CalendarDays,
+  History,
+  Video,
 } from 'lucide-react'
 import { usePathname } from 'next/navigation'
-import { geoKeywordPath, isGeoWorkspace, isKnowledgeWorkspace } from '@/platform/geo/navigation'
+import {
+  geoKeywordPath,
+  isGeoWorkspace,
+  isKnowledgeWorkspace,
+  isVideoWorkspace,
+  videoWorkspacePath,
+} from '@/platform/geo/navigation'
+
+import { isSocialWorkspace, socialPath } from '@/platform/social/navigation'
 
 type Props = {
   canEditContent: boolean
@@ -38,6 +54,73 @@ export function WorkspaceSideNavigation({
   onNavigate,
 }: Props) {
   const pathname = usePathname()
+  if (isSocialWorkspace(pathname)) {
+    const links = [
+      { section: 'accounts', label: '账号管理', icon: UsersRound },
+      { section: 'publish', label: '视频发布', icon: Video },
+      { section: 'plans', label: '发布计划', icon: CalendarDays },
+      { section: 'records', label: '发布记录', icon: History },
+    ]
+    return <aside className="workspace-side-navigation" aria-label="社媒运营功能导航"><nav>
+      {links.filter(link => canEditContent || link.section === 'records').map(link => {
+        const Icon = link.icon
+        const href = socialPath(companySlug, link.section)
+        return <div key={link.section}>
+          {link.section === 'publish' && <div className="workspace-side-navigation__label">内容发布</div>}
+          <Link className="workspace-side-navigation__link" href={href} onClick={onNavigate}
+            aria-current={pathname === href ? 'page' : undefined}>
+            <Icon size={16} aria-hidden="true" /><span>{link.label}</span>
+          </Link>
+        </div>
+      })}
+      <span className="workspace-side-navigation__link" aria-disabled="true" style={{ opacity: .5 }}>
+        <Share2 size={16} aria-hidden="true" />社媒数据（暂未开放）
+      </span>
+    </nav></aside>
+  }
+  if (isVideoWorkspace(pathname)) {
+    const videoBase = videoWorkspacePath(companySlug)
+    const materialsActive = pathname.endsWith('/video/materials')
+    const imageAiActive = pathname.endsWith('/video/image-ai')
+    const tasksActive = !materialsActive && !imageAiActive
+    return (
+      <aside className="workspace-side-navigation" aria-label="AI 云剪功能导航">
+        <nav>
+          {canEditContent && (
+            <>
+              <Link
+                aria-current={tasksActive ? 'page' : undefined}
+                className="workspace-side-navigation__link"
+                href={videoBase}
+                onClick={onNavigate}
+              >
+                <Clapperboard size={16} aria-hidden="true" />
+                <span>视频任务与创作</span>
+              </Link>
+              <Link
+                aria-current={imageAiActive ? 'page' : undefined}
+                className="workspace-side-navigation__link"
+                href={`${videoBase}/image-ai`}
+                onClick={onNavigate}
+              >
+                <ImagePlus size={16} aria-hidden="true" />
+                <span>模型配置</span>
+              </Link>
+              <Link
+                aria-current={materialsActive ? 'page' : undefined}
+                className="workspace-side-navigation__link"
+                href={`${videoBase}/materials`}
+                onClick={onNavigate}
+              >
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                <span>实拍素材与默认配置</span>
+              </Link>
+            </>
+          )}
+        </nav>
+      </aside>
+    )
+  }
   if (isKnowledgeWorkspace(pathname))
     return (
       <aside className="workspace-side-navigation" aria-label="企业知识库功能导航">
@@ -190,6 +273,7 @@ export function WorkspaceSideNavigation({
             icon: Package,
             active: path.startsWith('/content'),
           },
+          { href: `${base}/profile`, label: 'SEO 文案', icon: Settings, active: path === '/profile' },
           { href: `${base}/about`, label: '关于我们', icon: UsersRound, active: path === '/about' },
           { href: `${base}/faqs`, label: '常见问题', icon: CircleHelp, active: path === '/faqs' },
           {

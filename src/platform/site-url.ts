@@ -1,8 +1,8 @@
 import type { SiteLocale } from './site-locales'
 
 /** Build a tenant site URL without importing server-only Payload modules. */
-export const siteHref = (site: string, locale: SiteLocale, path = '') =>
-  `/s/${site}/${locale}${path}`
+export const siteHref = (site: string, locale: SiteLocale, path = '', clean = false) =>
+  clean ? `/${locale}${path}` : `/s/${site}/${locale}${path}`
 
 /** Optional display input can be a bare domain or a full HTTP(S) address. */
 export function optionalSiteOrigin(value: string | null | undefined): string | null {

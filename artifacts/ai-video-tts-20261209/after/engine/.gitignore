@@ -1,0 +1,14 @@
+.env
+.venv/
+.npm-cache/
+public/jobs/
+node_modules/
+workspaces/
+catalog/keyframes_full/
+catalog/poc10/
+logs/
+*.pyc
+__pycache__/
+.DS_Store
+.runtime_ai_keys.json
+.private/

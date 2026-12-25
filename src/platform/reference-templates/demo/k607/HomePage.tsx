@@ -922,12 +922,12 @@ export function Footer() {
         <button autoFocus aria-label="关闭二维码" onClick={() => dialog.current?.close()}>
           <X />
         </button>
-        <img
+        {qrOpen && <img
           src={qrs.find((q) => q.label === qrOpen)?.image}
           alt={`${qrOpen}二维码`}
           width="300"
           height="300"
-        />
+        />}
         <p>{qrOpen}</p>
       </dialog>
     </>

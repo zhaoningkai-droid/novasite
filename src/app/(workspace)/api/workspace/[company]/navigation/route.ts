@@ -13,7 +13,7 @@ type Context = { params: Promise<{ company: string }> }
 export async function PATCH(request: Request, { params }: Context) {
   try {
     const { company: slug } = await params
-    const scoped = await workspaceSettingsScope(slug, settingsAdminRoles)
+    const scoped = await workspaceSettingsScope(slug, [...settingsAdminRoles, 'customer'])
     if ('error' in scoped) return scoped.error
     const body = settingsObject(await request.json().catch(() => null))
     if (body.localeCode !== 'zh') throw new SettingsInputError('网站导航统一使用简体中文维护。')

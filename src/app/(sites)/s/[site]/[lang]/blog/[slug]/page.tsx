@@ -1,3 +1,4 @@
+import { detailAlternates } from '@/platform/commercial/detail-seo'
 import { renderSelectedTemplate } from '@/platform/new-templates/selected'
 import configPromise from '@payload-config'
 import type { Metadata } from 'next'
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: post.meta?.title || post.title,
     description: post.meta?.description,
-    alternates: { canonical: `${base}/${lang}${path}`, languages: Object.fromEntries(locales.map((locale) => [locale, `${base}/${locale}${path}`])) },
+    ...await detailAlternates(site, lang, 'posts', slug, siteSlug),
     openGraph: { title: post.meta?.title || post.title, description: post.meta?.description || undefined, type: 'article', url: `${base}/${lang}${path}` },
   }
 }

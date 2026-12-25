@@ -1,6 +1,7 @@
 import { APIError, type Access, type CollectionSlug, type Field, type Payload, type PayloadRequest, type Plugin, type Where } from 'payload'
 import type { User } from '@/payload-types'
 import { userHasRole } from '@/access/roles'
+import { classifyRequestHost } from '../commercial/request-host.server'
 import { classifyPlatformHost, platformDomainsEnabled } from '../platform-hosts'
 import { isSiteLocale } from '../site-locales'
 import { mediaAccessControlEnabled, validMediaFilename } from './access-mode'
@@ -48,7 +49,7 @@ export async function authorizeMediaFile(payload: Payload, headers: Headers, fil
   if (!validMediaFilename(filename)) return null
   let host: ReturnType<typeof classifyPlatformHost> | undefined
   if (platformDomainsEnabled()) {
-    try { host = classifyPlatformHost(headers.get('host')) } catch { throw unavailable() }
+    try { host = await classifyRequestHost(headers.get('host')) } catch { throw unavailable() }
     if (host.kind !== 'admin' && host.kind !== 'tenant') return null
   }
   try {
@@ -72,6 +73,10 @@ export async function authorizeMediaFile(payload: Payload, headers: Headers, fil
     if (company.status !== 'published') return null
     const locales = [...new Set(company.enabledLocales || [])].filter(isSiteLocale)
     if (!locales.length) return null
+    if (company.slug === 'sinotile-sourcing' && locales.includes('en')) {
+      const { publishedCover } = await import('../antique-tile/cover')
+      if (await publishedCover((payload.db as unknown as import('@payloadcms/db-postgres').PostgresAdapter).pool, companyID, media.id)) return media.id
+    }
     const filenames = new Set<string>([media.filename || ''])
     for (const size of Object.values(media.sizes || {})) if (size?.filename) filenames.add(size.filename)
     const target = { id: media.id, filenames, authority: headers.get('host') }

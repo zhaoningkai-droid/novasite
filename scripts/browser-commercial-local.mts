@@ -1,0 +1,67 @@
+import { chromium } from '@playwright/test'
+import sharp from 'sharp'
+import { testCatalog } from './commercial-test-catalog.mts'
+import assert from 'node:assert/strict'
+const base=process.env.COMMERCIAL_TEST_ORIGIN || ''
+if (base!=='http://localhost:3199') throw new Error('Only local test origin allowed')
+const browser=await chromium.launch({headless:true})
+const context=await browser.newContext({viewport:{width:1440,height:900}})
+try {
+  const login=await context.request.post(base+'/api/login',{form:{email:'admin@example.test',password:'local-test-password-123'},maxRedirects:0})
+  assert.equal(login.status(),303)
+  const ids=await testCatalog(base)
+  const image=await context.request.post(base+'/api/platform/commercial/assets',{multipart:{file:{
+    name:'test.png',mimeType:'image/png',buffer:await sharp({create:{width:640,height:360,channels:3,background:'#2479aa'}}).png().toBuffer()
+  }}})
+  assert.equal(image.status(),200,await image.text())
+  const asset=await image.json()
+  const catalog=await (await context.request.get(base+'/api/platform/commercial')).json()
+  const response=await context.request.post(base+'/api/platform/commercial',{data:{action:'catalog',templateId:ids[0],code:catalog.catalog.find((c:any)=>c.template_id===ids[0]).code,name:'测试模板',category:'工业',summary:'隔离测试',locale:'zh',coverId:asset.id,visible:true}})
+  assert.equal(response.status(),200,await response.text())
+  const code=(await response.json()).code
+  const page=await context.newPage()
+  await page.goto(base+'/showcase')
+  await page.getByText('测试模板').waitFor()
+  await page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(new Error('denied'))},configurable:true})")
+  await page.getByRole('button',{name:'复制编号'}).first().click()
+  assert.equal(await page.getByRole('textbox',{name:'手动复制'}).inputValue(),code)
+  await page.getByRole('link',{name:'全部行业'}).click()
+  await page.getByText('测试模板').waitFor()
+
+  await page.screenshot({path:'docs/evidence/customer-v1/step-02/showcase-desktop.png',fullPage:true})
+  await page.getByRole('link',{name:'在线预览'}).first().click()
+  await page.waitForURL('**/showcase/'+code)
+  await page.reload()
+  await page.getByRole('button',{name:'平板'}).click()
+  assert.equal(await page.locator('iframe').getAttribute('style'),'width: 768px; max-width: 100%;')
+  await page.getByRole('button',{name:'手机'}).click()
+  assert.equal(await page.locator('iframe').getAttribute('style'),'width: 375px; max-width: 100%;')
+  await page.locator('iframe').contentFrame().locator('body').waitFor()
+  await page.setViewportSize({width:390,height:844})
+  await page.goto(base+'/showcase')
+  await page.screenshot({path:'docs/evidence/customer-v1/step-02/showcase-mobile.png',fullPage:true})
+  await page.goto(base+'/showcase-admin')
+  await page.getByRole('navigation',{name:'超级管理员',exact:true}).waitFor()
+  await page.getByRole('button',{name:'开通客户网站'}).waitFor()
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await page.screenshot({path:'docs/evidence/customer-v1/step-02/admin-mobile.png'})
+  await page.setViewportSize({width:1440,height:900})
+  await page.screenshot({path:'docs/evidence/customer-v1/step-02/admin-desktop.png'})
+  const internal=await context.request.get(base+'/api/templates?depth=0&where[key][equals]=power-engineering-v1')
+  const internalID=(await internal.json()).docs[0].id
+  const conflict=await context.request.post(base+'/api/platform/commercial',{data:{action:'catalog',templateId:internalID,code,name:'Conflict',category:'测试',locale:'zh',visible:false}})
+  assert.equal(conflict.status(),409)
+  const slug='catalog-test-'+Date.now()
+  const provision=await context.request.post(base+'/api/platform/commercial',{data:{action:'provision',requestId:crypto.randomUUID(),name:'Catalog test',slug,email:slug+'@example.test',templateId:ids[0],plan:'basic',dealFen:19900,locales:['zh']}})
+  assert.equal(provision.status(),200,await provision.text())
+  const previewPath=base+'/template-preview/'+slug+'/power-705-v1/zh'
+  assert.equal((await context.request.get(previewPath)).status(),200)
+  const hidden=await context.request.post(base+'/api/platform/commercial',{data:{action:'catalog',templateId:ids[0],code,name:'测试模板',category:'工业',summary:'隔离测试',locale:'zh',coverId:asset.id,visible:false}})
+  assert.equal(hidden.status(),200)
+  assert.equal((await context.request.get(base+'/showcase/'+code)).status(),404)
+  assert.equal((await context.request.get(previewPath)).status(),200)
+  assert.equal((await context.request.get(base+'/showcase/assets/'+asset.id)).status(),404)
+  const rejected=await context.request.post(base+'/api/platform/commercial',{data:{action:'provision',requestId:crypto.randomUUID(),name:'Hidden',slug:'hidden-test-'+Date.now(),email:'hidden@example.test',templateId:ids[0],plan:'basic',dealFen:19900,locales:['zh']}})
+  assert.equal(rejected.status(),409)
+  console.log('Local browser showcase, preview width, copy fallback, delisting and admin checks passed')
+} finally {await browser.close()}

@@ -1,0 +1,56 @@
+[
+  {
+    "shotId": "shot_01",
+    "startFrame": 11,
+    "startSec": 0.36666666666666664,
+    "startMs": 367,
+    "durationFrames": 158,
+    "voRelPath": "test/shot_01_mixed_vo.wav",
+    "voEndSec": 5.3999999999999995
+  },
+  {
+    "shotId": "shot_02",
+    "startFrame": 162,
+    "startSec": 5.4,
+    "startMs": 5400,
+    "durationFrames": 60,
+    "voRelPath": "test/shot_02_mixed_vo.wav",
+    "voEndSec": 7.4
+  },
+  {
+    "shotId": "shot_03",
+    "startFrame": 222,
+    "startSec": 7.4,
+    "startMs": 7400,
+    "durationFrames": 71,
+    "voRelPath": "test/shot_03_mixed_vo.wav",
+    "voEndSec": 9.533333333333333
+  },
+  {
+    "shotId": "shot_04",
+    "startFrame": 286,
+    "startSec": 9.533333333333333,
+    "startMs": 9533,
+    "durationFrames": 53,
+    "voRelPath": "test/shot_04_mixed_vo.wav",
+    "voEndSec": 11.3
+  },
+  {
+    "shotId": "shot_05",
+    "startFrame": 339,
+    "startSec": 11.3,
+    "startMs": 11300,
+    "durationFrames": 206,
+    "voRelPath": "test/shot_05_mixed_vo.wav",
+    "voEndSec": 17.933333333333334
+  },
+  {
+    "shotId": "shot_06",
+    "startFrame": 538,
+    "startSec": 17.933333333333334,
+    "startMs": 17933,
+    "durationFrames": 173,
+    "voRelPath": "test/shot_06_mixed_vo.wav",
+    "voEndSec": 23.344520833333334
+  }
+]

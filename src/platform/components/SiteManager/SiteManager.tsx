@@ -124,8 +124,8 @@ export function SiteManager({
   const [error, setError] = useState(false)
   const [saving, setSaving] = useState(false)
   const [translationLocked, setTranslationLocked] = useState(false)
-  const previewURL = new URL(`/s/${companySlug}/${savedValue.defaultLocale}`, initial.previewDomain)
-    .href
+  const previewPath = `/s/${companySlug}/${savedValue.defaultLocale}`
+  const previewURL = initial.previewDomain ? new URL(previewPath, initial.previewDomain).href : previewPath
   const dirty = JSON.stringify(value) !== JSON.stringify(savedValue)
   useWorkspaceUnsaved(dirty, saving)
   const router = useRouter()
@@ -724,7 +724,11 @@ export function SiteManager({
                       item.key === 'executive-industrial-pro-v1' ? '古建首页效果示意' : '布局示意'
                     }
                   >
-                    {isReferenceKey(item.key) ? (
+                    {item.key === 'spec-supply-v1' ? (
+                      <img className="reference-template-thumb" src="/template-demos/spec-supply.webp" alt={item.name} />
+                    ) : item.key === 'trinasolar-energy-v1' ? (
+                      <img className="reference-template-thumb" src="/sites/trinasolar/abe752e486-buintroduce_img1.jpg" alt="智慧能源模板" />
+                    ) : isReferenceKey(item.key) ? (
                       <img
                         className="reference-template-thumb"
                         src={`/template-demos/reference/${referenceCode(item.key)}.webp`}
@@ -778,7 +782,7 @@ export function SiteManager({
                   <div className="site-manager__template-actions">
                     <a
                       href={
-                        [
+                        item.key === 'trinasolar-energy-v1' ? `/template-demo/${item.key}/en` : [
                           'executive-industrial-pro-v1',
                           'power-705-v1',
                           'autoparts-571-v1',

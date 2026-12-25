@@ -1,3 +1,4 @@
+import {editedMatrix,readEdits} from '@/platform/antique-tile/edits'
 import { selectedNewTemplate } from '@/platform/new-templates/selected'
 import { TemplateShell } from '@/platform/new-templates/Shell'
 import '@/platform/new-templates/templates.css'
@@ -20,14 +21,20 @@ import { ContactQRCodes } from '@/platform/components/ContactQRCodes/ContactQRCo
 import { sortedNavigation } from '@/platform/navigation-model'
 import { GeistSans } from 'geist/font/sans'
 import { headers } from 'next/headers'
+import { platformDomainsEnabled } from '@/platform/platform-hosts'
 import { Ga4Collector } from '@/platform/analytics/Ga4Collector'
 import { ga4TrackingTarget } from '@/platform/analytics/ga4-config'
 import { ga4RealtimeEvent } from '@/platform/analytics/ga4-realtime-key.server'
+import { SupplyFooter, SupplyBrand } from '@/platform/antique-tile/SupplyFrame'
+import '@/platform/antique-tile/supply.css'
+import { FloatingChat, QuoteButton } from '@/platform/antique-tile/RFQForm'
+import { isSinoTile, matrixByDimension, type Dimension } from '@/platform/antique-tile/content'
 
 import '../../../../(frontend)/globals.css'
 import './site.css'
 import './atelier.css'
 import '@/app/(sites)/template-demo/[key]/[lang]/executive-demo.css'
+import '@/platform/antique-tile/antique-tile.css'
 
 type Props = { children: React.ReactNode; params: Promise<{ lang: string; site: string }> }
 
@@ -52,10 +59,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: {
       canonical: `${baseURL}/${lang}`,
       languages: Object.fromEntries(
-        enabledLocales.map((locale) => [locale, `${baseURL}/${locale}`]),
+        (isSinoTile(site, lang) ? [lang] : enabledLocales).map((locale) => [locale, `${baseURL}/${locale}`]),
       ),
     },
-    robots: site.seo?.indexingEnabled
+    robots: site.seo?.indexingEnabled && (!platformDomainsEnabled() || (await headers()).get('x-novasite-site-slug') === siteSlug) && (!isSinoTile(site, lang) && !(lang==='zh'&&isSinoTile(site,'en')) ||
+      (site.status === 'published' && (await headers()).get('x-novasite-site-slug') === siteSlug))
       ? { index: true, follow: true }
       : { index: false, follow: false },
     openGraph: { title, description, type: 'website', url: `${baseURL}/${lang}` },
@@ -76,8 +84,15 @@ export default async function SiteLayout({ children, params }: Props) {
   const ga4 = ga4TrackingTarget(site, (await headers()).get('host'))
   // Only public tracking configuration reaches the browser; the report property and key stay server-side.
   const tracking = ga4 ? { slug: ga4.slug, measurementId: ga4.measurementId, origin: ga4.origin, mode: ga4.mode, pathPrefix: ga4.pathPrefix, realtimeEventName: ga4RealtimeEvent(ga4) } : null
+  if (lang === 'zh' && isSinoTile(site,'en')) {
+    const {ZhFrame}=await import('@/platform/antique-tile/Zh')
+    return <html lang="zh-CN" data-theme="light"><body>
+    {tracking && <Ga4Collector target={tracking} locale={lang}/>}
+    <ZhFrame clean={(await headers()).get('x-novasite-site-slug')===siteSlug} english={enabledLocales.includes('en')}>{children}</ZhFrame>
+    </body></html>
+  }
   const newTemplate = selectedNewTemplate(site)
-  if (newTemplate)
+  if (newTemplate && !isSinoTile(site, lang))
     return (
       <html
         className={GeistSans.variable}
@@ -111,7 +126,7 @@ export default async function SiteLayout({ children, params }: Props) {
   const templateClass =
     templateKey === 'atelier-industry-v1'
       ? 'site-shell--atelier'
-      : templateKey === 'executive-industrial-pro-v1'
+      : templateKey === 'executive-industrial-pro-v1' || isSinoTile(site, lang)
         ? 'site-shell--executive'
         : templateKey === 'precision-light-v1'
           ? 'site-shell--technical'
@@ -161,14 +176,22 @@ export default async function SiteLayout({ children, params }: Props) {
               ? 'Menü'
               : 'Menu'
   // Old workspaces used `/faq`; normalize it on output so it stays a single working FAQ entry.
-  const navigation = [...storedNavigation, { href: '/faqs', label: faqLabel }].reduce<
+  const sinotile = isSinoTile(site, lang)
+  const cleanSinoTileLinks = sinotile && (await headers()).get('x-novasite-site-slug') === siteSlug
+  const sinoTileNavigation = sinotile ? [
+    { href: '/', label: 'Home' }, { href: '/products', label: 'Products' },
+    { href: '/materials', label: 'Materials' }, { href: '/solutions', label: 'Solutions' },
+    { href: '/specs', label: 'Specs & SKUs' }, { href: '/guides', label: 'Guides' }, { href: '/about', label: 'About' },
+    { href: '/contact', label: 'Contact' },
+  ] : storedNavigation
+  const navigation = [...sinoTileNavigation, { href: '/faqs', label: faqLabel }].reduce<
     typeof storedNavigation
   >((items, item) => {
     const href = item.href === '/faq' ? '/faqs' : item.href
     return href && items.some((existing) => existing.href === href) ? items : [...items, { ...item, href }]
   }, [])
   const footer = navigationDocument.docs[0]
-  const isExecutive = templateKey === 'executive-industrial-pro-v1'
+  const isExecutive = sinotile || templateKey === 'executive-industrial-pro-v1'
   const inquiryRequiredFields =
     (site.fixedPages?.homepage as { inquiryRequiredFields?: Record<string, boolean> } | undefined)
       ?.inquiryRequiredFields || {}
@@ -181,8 +204,8 @@ export default async function SiteLayout({ children, params }: Props) {
     { href: '/faqs', label: faqLabel },
     { href: '/contact', label: lang === 'zh' ? '联系我们' : 'Contact' },
   ]
-  const canonicalNavigation = isExecutive ? (storedNavigation.length ? navigation : defaultExecutiveNavigation)
-    .map((item, index) => ({ ...item, key: ({ '/products': 'products', '/news': 'news', '/cases': 'cases', '/faqs': 'faq', '/': 'home' } as Record<string, string>)[item.href] || `custom-${index}` })) : []
+  const canonicalNavigation = isExecutive ? (sinotile || storedNavigation.length ? navigation : defaultExecutiveNavigation)
+    .map((item, index) => ({ ...item, key: ({ '/products': 'products', '/materials': 'materials', '/solutions': 'solutions', '/specs': 'specs', '/news': 'news', '/cases': 'cases', '/faqs': 'faq', '/': 'home' } as Record<string, string>)[item.href] || `custom-${index}` })) : []
   let executiveGroups: ExecutiveNavigationGroup[] = []
   if (isExecutive) {
     const [productCategoryResult, newsCategoryResult, caseResult] = await Promise.all([
@@ -250,6 +273,30 @@ export default async function SiteLayout({ children, params }: Props) {
         })),
       },
     ]
+    for (const item of canonicalNavigation) {
+      if (!item.href || !('children' in item) || !Array.isArray(item.children) || executiveGroups.some((group) => group.key === item.key)) continue
+      const childLinks = item.children.flatMap((child: { href?: string | null; label: string }) =>
+        child.href ? [{ href: child.href, label: child.label }] : [],
+      )
+      if (childLinks.length) executiveGroups.push({
+        key: item.key,
+        label: item.label,
+        href: item.href,
+        children: [{ href: item.href, label: lang === 'zh' ? '查看全部' : 'View all' }, ...childLinks],
+      })
+    }
+  }
+  if (sinotile) {
+    const revisions=await readEdits(site.id)
+    const menuDimensions: Dimension[] = ['products', 'materials', 'solutions', 'specs']
+    executiveGroups = menuDimensions.map((dimension) => ({
+      key: dimension,
+      label: canonicalNavigation.find((item) => item.key === dimension)?.label || dimension,
+      href: `/${dimension}`,
+      children: matrixByDimension(dimension).map(p=>editedMatrix(p,revisions)).map((page) => ({
+        href: `/${dimension}/${page.slug}`, label: page.title, summary: page.summary,
+      })),
+    }))
   }
   const homepageFooter = site.fixedPages?.footer
   const executiveFooter = homepageFooter as
@@ -270,7 +317,7 @@ export default async function SiteLayout({ children, params }: Props) {
   const activeSocialLinks = Object.entries(socialLinks).filter(
     (entry): entry is [string, string] => typeof entry[1] === 'string' && Boolean(entry[1]),
   )
-  const toSiteHref = (href: string) => siteHref(siteSlug, lang, href === '/' ? '' : href)
+  const toSiteHref = (href: string) => siteHref(siteSlug, lang, href === '/' ? '' : href, cleanSinoTileLinks)
 
   const organization = {
     '@context': 'https://schema.org',
@@ -291,20 +338,24 @@ export default async function SiteLayout({ children, params }: Props) {
     >
       <body>
         <div
-          className={`site-shell ${templateClass}`}
+          className={`site-shell ${templateClass}${sinotile ? ' sts-supply' : ''}`}
           data-template={templateKey}
           style={{ '--site-primary': primary, '--site-accent': accent } as React.CSSProperties}
         >
           {isExecutive ? (
             <ExecutiveTenantHeader
+              brandSlot={sinotile ? <SupplyBrand href={siteHref(siteSlug, lang, '', cleanSinoTileLinks)} /> : undefined}
+              actionSlot={sinotile ? <QuoteButton compact subject="Traditional Chinese architectural materials" label="Request a quote" /> : undefined}
               companyName={site.branding.companyName}
               headerText={site.branding.headerText || ''}
-              enabledLocales={enabledLocales}
+              enabledLocales={sinotile ? enabledLocales.filter(l=>l==='zh'||l==='en') : enabledLocales}
               groups={executiveGroups}
               locale={lang}
               logo={logo?.url || undefined}
               navigation={canonicalNavigation}
               siteSlug={siteSlug}
+              variant={sinotile ? 'sinotile' : undefined}
+              cleanSitePaths={cleanSinoTileLinks}
             />
           ) : (
             <header className="site-header">
@@ -370,7 +421,7 @@ export default async function SiteLayout({ children, params }: Props) {
             />
           ) : null}
           {children}
-          {isExecutive ? (
+          {sinotile ? <SupplyFooter edits={await readEdits(site.id)} slug={siteSlug} clean={cleanSinoTileLinks}/> : isExecutive ? (
             <footer className="ed-footer">
               <div
                 className="ed-footer__background"
@@ -387,7 +438,7 @@ export default async function SiteLayout({ children, params }: Props) {
                   <a
                     aria-label={site.branding.companyName}
                     className="ed-brand"
-                    href={siteHref(siteSlug, lang)}
+                    href={siteHref(siteSlug, lang, '', cleanSinoTileLinks)}
                   >
                     {logo?.url ? (
                       <Image
@@ -502,6 +553,7 @@ export default async function SiteLayout({ children, params }: Props) {
               </div>
             </footer>
           )}
+          {isSinoTile(site, lang) ? <FloatingChat /> : null}
         </div>
         {tracking && <Ga4Collector target={tracking} locale={lang} />}
         <script

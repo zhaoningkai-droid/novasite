@@ -1,0 +1,72 @@
+.st-editor {
+  max-width: 1100px;
+  margin: 20px auto;
+  color: #253653;
+}
+.st-editor header,
+.st-editor fieldset > section {
+  background: white;
+  border: 1px solid #dae3ee;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+.st-editor header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  box-shadow: 0 5px 18px #2039580a;
+}
+.st-editor select,
+.st-editor textarea,
+.st-editor button {
+  border: 1px solid #d7dfeb;
+  border-radius: 6px;
+  padding: 10px;
+  color: inherit;
+  background: white;
+}
+.st-editor select {
+  flex: 1;
+  min-width: 160px;
+  max-width: 100%;
+}
+.st-editor button {
+  cursor: pointer;
+}
+.st-editor button[type='submit'] {
+  background: #235fec;
+  color: white;
+}
+.st-editor button:disabled {
+  opacity: 0.5;
+}
+.st-editor fieldset {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.st-editor fieldset > section > label {
+  display: block;
+  font: 600 14px system-ui;
+  margin-top: 20px;
+}
+.st-editor textarea {
+  display: block;
+  font: 400 16px/1.6 Arial;
+  width: 100%;
+  resize: vertical;
+  margin-top: 7px;
+  box-sizing: border-box;
+}
+.st-editor textarea:focus {
+  outline: 2px solid #2364fe;
+}
+.st-editor h2 {
+  font-size: 18px;
+  margin: 0;
+}

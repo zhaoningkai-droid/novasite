@@ -9,7 +9,10 @@ if (process.env.NODE_ENV !== 'production') {
 }
 const payload = await getPayload({ config })
 try {
-  for (const definition of newTemplates) {
+  const requestedKey = process.argv.find((arg) => arg.startsWith('--key='))?.slice(6)
+  const definitions = requestedKey ? newTemplates.filter((item) => item.key === requestedKey) : newTemplates
+  if (!definitions.length) throw new Error('Unknown template key')
+  for (const definition of definitions) {
     const found = await payload.find({
       collection: 'templates',
       depth: 0,

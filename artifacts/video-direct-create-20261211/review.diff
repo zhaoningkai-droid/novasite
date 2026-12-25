@@ -1,0 +1,594 @@
+--- before/src/platform/components/VideoWorkspace/VideoImageAIClient.tsx
++++ after/src/platform/components/VideoWorkspace/VideoImageAIClient.tsx
+@@ -235,7 +235,7 @@
+           <p>{loading ? '正在读取本公司密钥状态…' : providers.find((p) => p.id === 'gemini_nano_banana')?.connected
+             ? '已配置本公司 Gemini API Key，与本公司生图共用；配音密钥独立。'
+             : '未配置本公司 Gemini API Key，请点击右上角「配置 API Key」填写。'}</p>
+-          <p>普通任务至少安排一个 AI 场景镜头；纯实拍模式不生图。分镜审核确认后才生成图片与视频。新任务及重新规划分镜时生效。</p>
++          <p>普通任务至少安排一个 AI 场景镜头；纯实拍模式不生图。新建任务会自动完成编导、生图、配音与视频合成。</p>
+         </article>
+       </section>
+ 
+--- before/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
++++ after/src/platform/components/VideoWorkspace/VideoProjectListClient.tsx
+@@ -77,7 +77,7 @@
+ 
+   // 向导式创建工作流状态
+   const [creatorOpen, setCreatorOpen] = useState(false)
+-  const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(1)
++  const [wizardStep, setWizardStep] = useState<1 | 2>(1)
+   const [creating, setCreating] = useState(false)
+ 
+   const [topicPrompt, setTopicPrompt] = useState('')
+@@ -88,17 +88,14 @@
+   const [audioSpec, setAudioSpec] = useState<VideoAudioSpec>(getDefaultAudioSpec)
+   const maxBudgetCny = videoCompanyBudgetCny(company.slug)
+   const [allowPaidImages, setAllowPaidImages] = useState(false)
+-  const [requireFinalReview, setRequireFinalReview] = useState(true)
++  const requireFinalReview = true
+ 
+   // Gemini 4 Hydrogen 独立文案生成与定稿状态（按剪辑风格生成确认文案 -> Gemini 4 Hydrogen 编导配画面）
+   const [copyLoading, setCopyLoading] = useState(false)
+-  const [copyModelLabel, setCopyModelLabel] = useState('gemini-4-hydrogen')
+-  const [copyElapsedSec, setCopyElapsedSec] = useState<number | null>(null)
+   const [copyVariants, setCopyVariants] = useState<VideoApprovedCopy[]>([])
+   const [selectedVariantId, setSelectedVariantId] = useState<string>('')
+   const [draftShortTitle, setDraftShortTitle] = useState('')
+   const [draftCopyText, setDraftCopyText] = useState('')
+-  const [copyConfirmed, setCopyConfirmed] = useState(false)
+   const [draftAngleLabel, setDraftAngleLabel] = useState('')
+   const [draftRecommendedStyle, setDraftRecommendedStyle] =
+     useState<VideoStyleSpec['presetId']>('feed_stream')
+@@ -140,8 +137,13 @@
+     return () => clearInterval(timer)
+   }, [projects, loadData])
+ 
++  useEffect(() => {
++    // Preserve unsaved copy while migrating an already open four-step creator after hot reload.
++    if (creatorOpen) setWizardStep((step) => step === 1 ? 1 : 2)
++  }, [creatorOpen])
++
+   const openCreator = () => {
+-    setCopyConfirmed(false)
++    
+     if (settings) {
+       setStyleSpec(getEditingStyleForDirection(creativeBrief.creationDirection))
+       setAudioSpec(structuredClone(settings.defaultAudioSpec || getDefaultAudioSpec()))
+@@ -159,7 +161,7 @@
+ 
+   const selectCopyVariant = useCallback(
+     (v: VideoApprovedCopy, _autoSyncRecommendedStyle = true) => {
+-      setCopyConfirmed(false)
++      
+       setSelectedVariantId(v.id || '')
+       setDraftShortTitle(v.shortTitle || '')
+       setDraftAngleLabel(v.angleLabel || '')
+@@ -180,7 +182,7 @@
+       return
+     }
+     setWizardStep(2)
+-    setCopyConfirmed(false)
++    
+     setCopyLoading(true)
+     try {
+       const res = await fetchVideoJSON<{
+@@ -204,8 +206,6 @@
+       })
+ 
+       const list = Array.isArray(res.variants) ? res.variants : []
+-      if (res.model) setCopyModelLabel(res.model)
+-      if (typeof res.elapsedSec === 'number') setCopyElapsedSec(res.elapsedSec)
+       setCopyVariants(list)
+ 
+       if (list.length > 0) {
+@@ -226,7 +226,7 @@
+         showSuccess(
+           isRefreshBatch
+             ? '已为您避开前序套路，重新生成 3 套全新切入角度的文案'
+-            : 'Gemini 4 Hydrogen 已生成 3 套不同角度文案，请挑选或微调后再选剪辑风格',
++            : 'Gemini 4 Hydrogen 已生成 3 套不同角度文案，请挑选或修改文案，选择音乐后直接生成视频',
+         )
+       }
+     } catch (err) {
+@@ -259,16 +259,17 @@
+     }
+   }
+ 
+-  const submitNewProject = async (initialAction: 'plan_only') => {
++  const submitNewProject = async () => {
++    if (creating) return
+     if (!topicPrompt.trim()) {
+       setWizardStep(1)
+       showWorkspaceError('请先在第 1 步填写视频主题或核心表达方向。')
+       return
+     }
+     const approvedCopy = buildApprovedCopyPayload()
+-    if (!copyConfirmed || !approvedCopy || copyLoading) {
++    if (!approvedCopy || copyLoading) {
+       setWizardStep(2)
+-      showWorkspaceError('请先编辑并确认口播文案，再生成分镜预览。')
++      showWorkspaceError('请先填写口播文案，再生成视频。')
+       return
+     }
+     const nextBrief: VideoCreativeBrief = {
+@@ -287,16 +288,16 @@
+           productIds: selectedProducts,
+           maxBudgetCny: maxBudgetCny,
+           allowPaidImages,
+-          requireStoryboardReview: initialAction === 'plan_only',
++          requireStoryboardReview: false,
+           requireFinalReview,
+-          initialAction,
++          initialAction: 'run',
+           creativeBrief: nextBrief,
+           styleSpec,
+           audioSpec,
+         }),
+       })
+       showSuccess(
+-        '正在按已确认文案生成分镜预览，确认画面后再合成视频',
++        '视频任务已提交，正在自动编导、生成画面并合成视频',
+       )
+       setCreatorOpen(false)
+       router.push(`${baseRoute}/${res.item.id}`)
+@@ -405,35 +406,12 @@
+       {creatorOpen && (
+         <div className="vw-card" style={{ border: '1.5px solid #9bb5ff', background: '#fcfdff' }}>
+           <div className="vw-wizard-steps">
+-            {(
+-              [
+-                [1, '① 视频内容'],
+-                [2, `② 确认文案${copyConfirmed ? '（已确认）' : ''}`],
+-                [3, '③ 背景音乐'],
+-                [4, '④ 生成分镜预览'],
+-              ] as const
+-            ).map(([num, label]) => (
+-              <button
+-                key={num}
+-                type="button"
+-                className={`vw-wizard-step ${wizardStep === num ? 'is-active' : ''} ${
+-                  wizardStep > num ? 'is-done' : ''
+-                }`}
+-                onClick={() => {
+-                  if (num >= 3 && !copyConfirmed) {
+-                    setWizardStep(2)
+-                    showWorkspaceError('请先编辑并确认文案，再选择剪辑风格。')
+-                    return
+-                  }
+-                  setWizardStep(num)
+-                }}
+-              >
+-                {label}
+-              </button>
+-            ))}
++            <button type="button" className={`vw-wizard-step ${wizardStep === 1 ? 'is-active' : ''}`}
++              onClick={() => setWizardStep(1)}>① 视频内容</button>
++            <button type="button" className={`vw-wizard-step ${wizardStep === 2 ? 'is-active' : ''}`}
++              onClick={() => setWizardStep(2)}>② 文案与音乐</button>
+           </div>
+ 
+-          {/* 步骤 1：选题、产品素材关联 + 文案创作方向 */}
+           {wizardStep === 1 && (
+             <div>
+               <div className="vw-field">
+@@ -460,7 +438,7 @@
+                       onClick={() => {
+                         setCreativeBrief((prev) => ({ ...prev, creationDirection: d.id }))
+                         setStyleSpec(getEditingStyleForDirection(d.id))
+-                        setCopyConfirmed(false)
++                        
+                       }}
+                     >
+                       <strong>{d.label}</strong>
+@@ -568,49 +546,6 @@
+           {/* 步骤 2：Gemini 4 Hydrogen 生成 3 套不同切入角度文案 -> 挑选/改字定稿 */}
+           {wizardStep === 2 && (
+             <div>
+-              <div
+-                style={{
+-                  display: 'flex',
+-                  flexWrap: 'wrap',
+-                  alignItems: 'center',
+-                  justifyContent: 'space-between',
+-                  gap: 10,
+-                  padding: '10px 14px',
+-                  borderRadius: 10,
+-                  background: '#eff6ff',
+-                  border: '1px solid #bfdbfe',
+-                  marginBottom: 14,
+-                }}
+-              >
+-                <div style={{ fontSize: 12.5, color: '#1e3a8a' }}>
+-                  <strong>Gemini 4 Hydrogen（{copyModelLabel}）独立文案主笔：</strong>{' '}
+-                  自动结合当前方向「
+-                  {CREATION_DIRECTIONS.find((d) => d.id === creativeBrief.creationDirection)?.label}
+-                  」与实拍素材品类，并避开历史重复开头，一次生成 3 种截然不同的切入视角。
+-                  {copyElapsedSec !== null && !copyLoading && (
+-                    <span style={{ marginLeft: 8, color: '#2563eb' }}>
+-                      （本次推理耗时 {copyElapsedSec}s）
+-                    </span>
+-                  )}
+-                </div>
+-
+-                <div style={{ display: 'flex', gap: 8 }}>
+-                  <button
+-                    type="button"
+-                    className="vw-btn vw-btn--sm vw-btn--primary"
+-                    disabled={copyLoading}
+-                    onClick={() => void generateCopyDrafts(copyVariants.length > 0)}
+-                  >
+-                    <RefreshCw size={13} className={copyLoading ? 'vw-spin' : ''} />
+-                    {copyLoading
+-                      ? 'Gemini 4 Hydrogen 正在深度思考写稿…'
+-                      : copyVariants.length > 0
+-                        ? '换一批新角度文案（自动避重）'
+-                        : '立即生成 3 套候选文案'}
+-                  </button>
+-                </div>
+-              </div>
+-
+               {copyLoading && (
+                 <div
+                   style={{
+@@ -624,13 +559,11 @@
+                     fontSize: 13.5,
+                   }}
+                 >
+-                  <strong>✨ Gemini 4 Hydrogen 正在思考 3 套完全不同套路的口播方案…</strong>
+-                  <p style={{ marginTop: 6, fontSize: 12, color: '#64748b' }}>
+-                    正在执行去 AI 八股自检、短拍节奏打磨与企业历史脚本去重（约需 10~20 秒）
+-                  </p>
++                  <strong>正在生成文案…</strong>
+                 </div>
+               )}
+ 
++              <div className="vw-field-grid" style={{ alignItems: 'start' }}>
+               <div
+                 style={{
+                   padding: 14,
+@@ -650,26 +583,12 @@
+                   }}
+                 >
+                   <strong style={{ fontSize: 13.5, color: '#0f172a' }}>
+-                    先编辑口播文案，确认后再制作（此处不会生成视频）
++                    编辑文案
+                   </strong>
+-                  {draftCopyText.trim() && (
+-                    <span style={{ fontSize: 12, color: '#2563eb' }}>
+-                      当前共{' '}
+-                      {
+-                        draftCopyText
+-                          .split('\n')
+-                          .map((s) => s.trim())
+-                          .filter(Boolean).length
+-                      }{' '}
+-                      镜 ·{' '}
+-                      {(draftCopyText.match(/[\u4e00-\u9fa5a-zA-Z0-9]/g) || []).length} 字（预计约{' '}
+-                      {Math.round(
+-                        ((draftCopyText.match(/[\u4e00-\u9fa5a-zA-Z0-9]/g) || []).length / 4.6) *
+-                          10,
+-                      ) / 10}{' '}
+-                      秒）
+-                    </span>
+-                  )}
++                  <button type="button" className="vw-btn vw-btn--sm" disabled={copyLoading || creating}
++                    onClick={() => void generateCopyDrafts(copyVariants.length > 0)}>
++                    {copyLoading ? '正在生成文案…' : '换一批文案'}
++                  </button>
+                 </div>
+ 
+                 <div className="vw-field" style={{ marginBottom: 10 }}>
+@@ -678,7 +597,7 @@
+                     type="text"
+                     id="video-copy-title"
+                     value={draftShortTitle}
+-                    onChange={(e) => { setDraftShortTitle(e.target.value); setCopyConfirmed(false) }}
++                    onChange={(e) => setDraftShortTitle(e.target.value)}
+                     placeholder="生成文案后自动填入，也可手动输入…"
+                   />
+                 </div>
+@@ -690,12 +609,28 @@
+                     id="video-copy-text"
+                     value={draftCopyText}
+                     disabled={copyLoading}
+-                    onChange={(e) => { setDraftCopyText(e.target.value); setCopyConfirmed(false) }}
++                    onChange={(e) => setDraftCopyText(e.target.value)}
+                     placeholder={
+-                      '点击上方「立即生成 3 套候选文案」由 Gemini 4 Hydrogen 自动撰写，或直接在此粘贴/编写您的口播词（每行代表一段口播，编导可拆成多个镜头）…'
++                      '输入或修改口播文案…'
+                     }
+                   />
+                 </div>
++                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
++                <button
++                  type="button"
++                  className="vw-btn vw-btn--primary"
++                  disabled={creating || copyLoading || !draftCopyText.trim()}
++                  onClick={() => void submitNewProject()}
++                >
++                  <FileText size={15} />
++                  {creating ? '正在提交…' : '生成视频'}
++                </button>
++                </div>
++              </div>
++
++                <VideoAudioConfigPanel section="music" companySlug={company.slug}
++                  value={audioSpec} bgmTracks={bgmTracks}
++                  onBgmTracksChange={setBgmTracks} onChange={setAudioSpec} />
+               </div>
+ 
+               {!copyLoading && copyVariants.length > 0 && (
+@@ -709,9 +644,7 @@
+                 >
+                   {copyVariants.map((v, idx) => {
+                     const isSelected = v.id === selectedVariantId
+-                    const recStyleName =
+-                      EDITING_STYLE_PRESETS[v.recommendedStylePreset || 'feed_stream']?.name ||
+-                      '信息流剪辑'
++
+                     return (
+                       <div
+                         key={v.id || idx}
+@@ -744,9 +677,7 @@
+                             >
+                               方案 {String.fromCharCode(65 + idx)} · {v.angleLabel || '差异化视角'}
+                             </span>
+-                            <span style={{ fontSize: 11.5, color: '#64748b' }}>
+-                              {v.shotCount || v.paragraphs.length} 镜 · {v.charCount} 字
+-                            </span>
++
+                           </div>
+                           <div
+                             style={{
+@@ -787,7 +718,7 @@
+                             fontSize: 11.5,
+                           }}
+                         >
+-                          <span style={{ color: '#475569' }}>建议风格：{recStyleName}</span>
++
+                           <span
+                             style={{
+                               fontWeight: 600,
+@@ -807,100 +738,7 @@
+             </div>
+           )}
+ 
+-          {/* 步骤 3：文案确认后，再选择视频剪辑风格 */}
+-          {wizardStep === 3 && (
+-            <div>
+-              {draftCopyText.trim() ? (
+-                <div
+-                  style={{
+-                    display: 'flex',
+-                    flexWrap: 'wrap',
+-                    alignItems: 'center',
+-                    justifyContent: 'space-between',
+-                    gap: 10,
+-                    padding: '10px 14px',
+-                    borderRadius: 10,
+-                    background: '#f0fdf4',
+-                    border: '1px solid #bbf7d0',
+-                    marginBottom: 14,
+-                    fontSize: 12.5,
+-                    color: '#166534',
+-                  }}
+-                >
+-                  <div>
+-                    <strong>✓ 文案已锁定：</strong>
+-                    {draftShortTitle ? `《${draftShortTitle}》 · ` : ''}
+-                    {draftAngleLabel ? `[${draftAngleLabel}] · ` : ''}共{' '}
+-                    {
+-                      draftCopyText
+-                        .split('\n')
+-                        .map((s) => s.trim())
+-                        .filter(Boolean).length
+-                    }{' '}
+-                    镜 / {(draftCopyText.match(/[\u4e00-\u9fa5a-zA-Z0-9]/g) || []).length} 字。
+-
+-                  </div>
+-                  <button
+-                    type="button"
+-                    className="vw-btn vw-btn--sm"
+-                    onClick={() => setWizardStep(2)}
+-                  >
+-                    ← 返回改文案
+-                  </button>
+-                </div>
+-              ) : (
+-                <div
+-                  style={{
+-                    display: 'flex',
+-                    flexWrap: 'wrap',
+-                    alignItems: 'center',
+-                    justifyContent: 'space-between',
+-                    gap: 10,
+-                    padding: '10px 14px',
+-                    borderRadius: 10,
+-                    background: '#fffbeb',
+-                    border: '1px solid #fde68a',
+-                    marginBottom: 14,
+-                    fontSize: 12.5,
+-                    color: '#92400e',
+-                  }}
+-                >
+-                  <span>
+-                    您尚未在第 ② 步预生成文案；请先按第一步选定的剪辑风格生成并确认文案（若直接启动，后台也会自动调用 Gemini 4 Hydrogen 生成文案）。
+-                  </span>
+-                  <button
+-                    type="button"
+-                    className="vw-btn vw-btn--sm vw-btn--primary"
+-                    onClick={() => void generateCopyDrafts(false)}
+-                  >
+-                    ✨ 先去生成文案
+-                  </button>
+-                </div>
+-              )}
+-
+-              <div style={{ marginTop: 16 }}>
+-                <VideoAudioConfigPanel
+-                  section="music"
+-                  companySlug={company.slug}
+-                  value={audioSpec}
+-                  bgmTracks={bgmTracks}
+-                  onBgmTracksChange={setBgmTracks}
+-                  onChange={setAudioSpec}
+-                />
+-              </div>
+-            </div>
+-          )}
+-
+-          {wizardStep === 4 && (
+-            <div className="vw-alert vw-alert--success">
+-              <p>下一步由 Gemini 4 Hydrogen 看素材关键帧、生成分镜与选片预览。普通模式至少安排一个 AI 场景，纯实拍模式不生图。检查并确认分镜后，才生成图片、配音与视频。</p>
+-              <p>当前配音：{settings?.defaultAudioSpec.ttsProvider === 'gemini_flash_lite_tts'
+-                ? 'Gemini Flash-Lite TTS（失败时自动使用 Edge-TTS）' : 'Edge-TTS（免费）'}。</p>
+-              <Link href={`${baseRoute}/image-ai`}>前往模型配置</Link>
+-            </div>
+-          )}
+-
+-          {/* 底部统一操作栏：上一步/下一步 + 双模式启动 */}
++          {/* 返回内容与创建入口 */}
+           <div
+             style={{
+               display: 'flex',
+@@ -918,7 +756,7 @@
+                 <button
+                   type="button"
+                   className="vw-btn vw-btn--sm"
+-                  onClick={() => setWizardStep((s) => Math.max(1, s - 1) as 1 | 2 | 3 | 4)}
++                  onClick={() => setWizardStep((s) => Math.max(1, s - 1) as 1 | 2)}
+                 >
+                   ← 上一步
+                 </button>
+@@ -934,25 +772,6 @@
+                   {copyLoading ? '正在生成文案…' : '✨ 按此方向生成 Gemini 4 Hydrogen 文案 →'}
+                 </button>
+               )}
+-              {wizardStep === 2 && (
+-                <button
+-                  type="button"
+-                  className="vw-btn vw-btn--sm vw-btn--primary"
+-                  disabled={copyLoading || !draftCopyText.trim()}
+-                  onClick={() => { setCopyConfirmed(true); setWizardStep(3) }}
+-                >
+-                  确认这版文案，下一步配置背景音乐 →
+-                </button>
+-              )}
+-              {wizardStep === 3 && (
+-                <button
+-                  type="button"
+-                  className="vw-btn vw-btn--sm vw-btn--primary"
+-                  onClick={() => setWizardStep(4)}
+-                >
+-                  剪辑风格与音乐已选好，下一步确认 →
+-                </button>
+-              )}
+               <span style={{ color: '#687385' }}>
+                 {videoBudgetLabel(maxBudgetCny)}
+                 · 免费生图优先
+@@ -960,17 +779,7 @@
+             </div>
+ 
+             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+-              {wizardStep === 4 && (
+-                <button
+-                  type="button"
+-                  className="vw-btn vw-btn--primary"
+-                  disabled={creating || copyLoading || !copyConfirmed}
+-                  onClick={() => void submitNewProject('plan_only')}
+-                >
+-                  <FileText size={15} />
+-                  {creating ? '正在生成分镜预览…' : '生成分镜预览（不出视频）'}
+-                </button>
+-              )}
++
+ 
+             </div>
+           </div>
+--- before/tests/int/video-tts.int.spec.ts
++++ after/tests/int/video-tts.int.spec.ts
+@@ -108,28 +108,24 @@
+     expect(screen.queryByText('API Key 与生图参数配置')).toBeNull()
+     expect(fetcher.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true)
+   })
+-  it('places music in step 3 and removes voice controls from task creation', async () => {
++  it('places music next to editable copy with no next step or storyboard preview', async () => {
+     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({
+       projects: [], settings, bgmTracks: [], products: [], knowledgeChunkCount: 0, uploadedFootage: [],
+     }) })))
+     render(createElement(VideoProjectListClient, { company }))
+-    await waitFor(() => expect(screen.queryByText('正在加载视频工作台…')).toBeNull())
+-    const buttons = await screen.findAllByRole('button')
+-    const creator = buttons.find((button) => /新建/.test(button.textContent || ''))
+-    expect(creator).toBeDefined()
+-    await act(async () => { fireEvent.click(creator!) })
+-    const step3 = screen.getByRole('button', { name: /③ 背景音乐/ })
+-    fireEvent.click(screen.getByRole('button', { name: /② 确认文案/ }))
+-    fireEvent.change(screen.getByLabelText('口播文案（可直接修改，编导会按画面需要拆镜）'), { target: { value: '这是确认后的文案。' } })
+-    fireEvent.click(screen.getByRole('button', { name: /确认这版文案，下一步/ }))
+-    fireEvent.click(step3)
++    fireEvent.click(await screen.findByRole('button', { name: '新建视频任务' }))
++    fireEvent.click(screen.getByRole('button', { name: '② 文案与音乐' }))
+     expect(screen.getByText('背景音乐库与混音控制')).toBeDefined()
++    expect(screen.getByRole('button', { name: '生成视频' }).hasAttribute('disabled')).toBe(true)
++    fireEvent.change(screen.getByLabelText('口播文案（可直接修改，编导会按画面需要拆镜）'), { target: { value: '这是修改后的文案。' } })
++    expect(screen.getByRole('button', { name: '生成视频' }).hasAttribute('disabled')).toBe(false)
+     expect(screen.queryByText('配音音色与人声调校')).toBeNull()
+-    fireEvent.click(screen.getByRole('button', { name: '④ 生成分镜预览' }))
+-    expect(screen.getByText('当前配音：Edge-TTS（免费）。')).toBeDefined()
+-    expect(screen.queryByText('背景音乐库与混音控制')).toBeNull()
++    expect(screen.queryByRole('button', { name: /下一步/ })).toBeNull()
++    expect(screen.queryByRole('button', { name: /分镜预览/ })).toBeNull()
++    expect(screen.queryByText(/独立文案主笔/)).toBeNull()
++    expect(screen.queryByText(/当前共/)).toBeNull()
+   })
+-  it('allows editing generated copy before creating anything and submits only storyboard review', async () => {
++  it('submits edited copy and selected music for direct production only when Generate is clicked', async () => {
+     const fetcher = vi.fn(async (url: string, init?: RequestInit) => ({ ok: true, json: async () => {
+       if (url.endsWith('/copy-draft')) return { variants: [{ id: 'draft-a', shortTitle: '原始标题',
+         paragraphs: ['原始第一句。', '原始第二句。', '原始第三句。'], fullText: '原始第一句。\n原始第二句。\n原始第三句。' }] }
+@@ -162,18 +158,16 @@
+     await waitFor(() => expect((editor as HTMLTextAreaElement).value).toContain('原始第一句'))
+     fireEvent.change(editor, { target: { value: '这是我修改后的第一句。\n这是我修改后的第二句。\n这是我修改后的第三句。' } })
+     fireEvent.change(screen.getByLabelText('视频短标题（可修改）'), { target: { value: '我修改的标题' } })
+-    // Clicking a later step cannot bypass copy confirmation or start production.
+-    fireEvent.click(screen.getByRole('button', { name: /④ 生成分镜预览/ }))
+-    expect(screen.getByLabelText('口播文案（可直接修改，编导会按画面需要拆镜）')).toBeDefined()
+     expect(fetcher.mock.calls.filter(([url, init]) => url.endsWith('/projects') && init?.method === 'POST')).toHaveLength(0)
+-    fireEvent.click(screen.getByRole('button', { name: /确认这版文案，下一步/ }))
+-    fireEvent.click(screen.getByRole('button', { name: '④ 生成分镜预览' }))
+-    fireEvent.click(screen.getByRole('button', { name: '生成分镜预览（不出视频）' }))
++    fireEvent.click(screen.getByRole('checkbox', { name: /开启背景音乐/ }))
++    fireEvent.click(screen.getByRole('button', { name: '生成视频' }))
+     await waitFor(() => expect(fetcher.mock.calls.filter(([url, init]) => url.endsWith('/projects') && init?.method === 'POST')).toHaveLength(1))
+     const create = fetcher.mock.calls.find(([url, init]) => url.endsWith('/projects') && init?.method === 'POST')!
+     const payload = JSON.parse(String(create[1]?.body))
+-    expect(payload.initialAction).toBe('plan_only')
+-    expect(payload.requireStoryboardReview).toBe(true)
++    expect(payload.initialAction).toBe('run')
++    expect(payload.requireStoryboardReview).toBe(false)
++    expect(payload.requireFinalReview).toBe(true)
++    expect(payload.audioSpec.bgmEnabled).toBe(false)
+     expect(payload.creativeBrief.approvedCopy.shortTitle).toBe('我修改的标题')
+     expect(payload.creativeBrief.approvedCopy.paragraphs[0]).toBe('这是我修改后的第一句。')
+   })
+--- before/tests/int/video-budget.int.spec.ts
++++ after/tests/int/video-budget.int.spec.ts
+@@ -24,6 +24,17 @@
+     expect(videoBudgetLabel(0)).toBe('不设费用上限')
+     expect(videoBudgetLabel(3)).toBe('预算上限 ¥3.00')
+   })
++  it('direct production stores run mode without an intermediate storyboard approval gate', async () => {
++    const { store, query } = fixture('dexin-gujian')
++    await store.createProject({ topicPrompt: '产品展示', initialAction: 'run',
++      requireStoryboardReview: false, requireFinalReview: true,
++      creativeBrief: { approvedCopy: { fullText: '我编辑后的文案。', paragraphs: ['我编辑后的文案。'] } } })
++    const insert = query.mock.calls.find(([sql]) => sql.includes('INSERT INTO platform_video.projects'))!
++    expect(insert[1]?.[8]).toBe('run')
++    expect(insert[1]?.[11]).toBe(false)
++    expect(insert[1]?.[12]).toBe(true)
++    expect(JSON.parse(String(insert[1]?.[13])).approvedCopy.fullText).toBe('我编辑后的文案。')
++  })
+   for (const [slug, budget] of [['dexin-gujian', 0], ['other-company', 3]] as const) {
+     it(`${slug}: settings, old tasks and newly created tasks all use company policy`, async () => {
+       const { store, query } = fixture(slug)

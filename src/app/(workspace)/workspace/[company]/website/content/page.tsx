@@ -51,8 +51,8 @@ export default async function ProductsManagementPage({
   })
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
   if (!company) return null
-  const canEdit = userHasRole(user, ['super-admin', 'site-admin', 'editor'])
-  const canDelete = userHasRole(user, ['super-admin', 'site-admin'])
+  const canEdit = userHasRole(user, ['super-admin', 'site-admin', 'editor', 'customer'])
+  const canDelete = userHasRole(user, ['super-admin', 'site-admin', 'customer'])
   const base = '/workspace/' + slug + '/website/content'
   const page = listQueryPage(query.page)
   const keyword = listQueryText(query.q)
@@ -115,7 +115,7 @@ export default async function ProductsManagementPage({
   })
   const targetLocales = companyTranslationTargets(site)
   const translationViews =
-    canEdit && productIDs.length && translationQueueEnabled()
+    canEdit && !userHasRole(user, ['customer']) && productIDs.length && translationQueueEnabled()
       ? (await productTranslationViews(payload, site, user, productIDs)).views
       : []
   const [sourceSpecificationRecords, translationRecords] = productIDs.length
@@ -205,10 +205,11 @@ export default async function ProductsManagementPage({
       <ContentManagementTabs active="products" companySlug={slug} />
       <WorkspaceTable
         ariaLabel="产品列表"
-        asyncTranslation={translationQueueEnabled()}
+        asyncTranslation={!userHasRole(user, ['customer']) && translationQueueEnabled()}
+        translationCompanySlug={slug}
         bulkDeleteURL={canDelete ? '/api/workspace/' + slug + '/products/bulk' : undefined}
         bulkTranslateURL={
-          canEdit ? '/api/workspace/' + slug + '/products/bulk-translate' : undefined
+          canEdit && !userHasRole(user, ['customer']) ? '/api/workspace/' + slug + '/products/bulk-translate' : undefined
         }
         columns={[
           { key: 'title', label: '产品名称', width: '260px' },
@@ -240,7 +241,13 @@ export default async function ProductsManagementPage({
         rows={records.docs.map((item) => {
           const title = item.title?.trim() || '未命名产品'
           const imageURL =
-            item.gallery?.map(contentMediaURL).find(Boolean) || item.externalImages?.[0]?.url || ''
+            item.gallery
+              ?.map((media) =>
+                media && typeof media === 'object'
+                  ? media.sizes?.thumbnail?.url || contentMediaURL(media)
+                  : '',
+              )
+              .find(Boolean) || item.externalImages?.[0]?.url || ''
           const categoryName =
             typeof item.category === 'object' && item.category
               ? item.category.name || '未分类'

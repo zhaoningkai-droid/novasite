@@ -1,0 +1,57 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const base='http://127.0.0.1:4180'
+const control=async body=>{const r=await fetch(base+'/__test/control',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});assert.ok(r.ok)}
+const state=async()=>await (await fetch(base+'/__test/state')).json()
+const wait=async fn=>{for(let i=0;i<100;i++){const v=await fn();if(v)return v;await new Promise(r=>setTimeout(r,150))}throw Error('Timed out')}
+const browser=await chromium.launch()
+const page=await browser.newPage()
+await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort())
+page.on('dialog',d=>d.accept())
+try {
+ await control({scenario:'upload-failed'})
+ await page.goto(base+'/tests/fixtures/social-manual/')
+ await page.getByPlaceholder('输入计划名称').fill('暂存后发布')
+ await page.getByLabel('抖音',{exact:true}).check()
+ await page.locator('select').last().selectOption({label:'园林示例.mp4'})
+ await page.getByPlaceholder('填写文案，话题标签直接写在文案内').fill('测试文案 #园林')
+ await page.getByLabel('暂不开启',{exact:true}).check()
+ const before=(await state()).targets.length
+ await page.getByRole('button',{name:'保存计划',exact:true}).click()
+ await wait(async()=> (await state()).targets.length===before+1)
+ const id=(await state()).targets.at(-1).id
+ assert.equal((await state()).submissions,0)
+ await page.getByRole('button',{name:'发布计划',exact:true}).click()
+ const row=page.getByRole('row').filter({hasText:'暂存后发布'})
+ await row.getByRole('button',{name:'确认并发布'}).click()
+ await wait(async()=> (await state()).targets.find(t=>t.id===id)?.state==='failed')
+ await page.getByRole('button',{name:'发布记录',exact:true}).click()
+ const record=page.getByRole('row').filter({hasText:'暂存后发布'})
+ await record.getByRole('button',{name:'重新发布'}).waitFor()
+ await control({scenario:'normal'})
+ await record.getByRole('button',{name:'重新发布'}).click()
+ await wait(async()=> (await state()).targets.find(t=>t.id===id)?.state==='unknown')
+ assert.equal((await state()).submissions,1)
+ const replay=await page.request.post(base+'/api/workspace/fixture-a/social',{data:{action:'retry-douyin',id,confirmed:true}})
+ assert.equal(replay.status(),422,'unknown result cannot be retried')
+ await control({enabled:false})
+ const off=await page.request.post(base+'/api/workspace/fixture-a/social',{data:{action:'retry-douyin',id,confirmed:true}})
+ assert.equal(off.status(),422)
+ assert.equal((await state()).submissions,1)
+ await page.reload()
+ await page.getByPlaceholder('输入计划名称').fill('发送关闭时保存')
+ await page.getByLabel('抖音',{exact:true}).check()
+ await page.locator('select').last().selectOption({label:'园林示例.mp4'})
+ await page.getByPlaceholder('填写文案，话题标签直接写在文案内').fill('测试排队')
+ await page.getByRole('button',{name:'保存并排队'}).click()
+ await wait(async()=> (await state()).targets.some(t=>t.state==='waiting'))
+ const count=(await state()).submissions
+ await control({enabled:true})
+ await new Promise(r=>setTimeout(r,700))
+ assert.equal((await state()).submissions,count,'reenabling must not publish old tasks')
+ await page.reload()
+ await page.getByRole('button',{name:'发布计划',exact:true}).click()
+ await page.getByRole('row').filter({hasText:'发送关闭时保存'}).getByRole('button',{name:'确认并发布'}).click()
+ await wait(async()=> (await state()).submissions===count+1)
+ console.log('PASS 暂存不执行、确认开启、失败单条补发、待核实禁止重复、关闭发送拒绝、排队后须重新确认')
+} finally {await browser.close()}

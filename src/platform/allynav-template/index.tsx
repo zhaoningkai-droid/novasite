@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+import { templatePayload as getPayload } from '@/platform/commercial/demo-data'
 import { notFound } from 'next/navigation'
 import config from '@payload-config'
 import { loadIndustryTenantPage, industryMediaURL } from '@/platform/industry-templates/tenant'

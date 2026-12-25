@@ -1,0 +1,11 @@
+# *
+User-agent: *
+Disallow: /admin/*
+
+# Host
+Host: http://localhost:3100
+
+# Sitemaps
+Sitemap: http://localhost:3100/sitemap.xml
+Sitemap: http://localhost:3100/pages-sitemap.xml
+Sitemap: http://localhost:3100/posts-sitemap.xml

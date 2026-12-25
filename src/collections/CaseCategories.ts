@@ -1,3 +1,4 @@
+import { contentDeleters } from '@/access/roles'
 import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../access/anyone'
@@ -6,7 +7,7 @@ import { contentEditors, siteAdmins } from '../access/roles'
 export const CaseCategories: CollectionConfig = {
   slug: 'case-categories',
   labels: { singular: '案例分类', plural: '案例分类' },
-  access: { create: contentEditors, delete: siteAdmins, read: anyone, update: contentEditors },
+  access: { create: contentEditors, delete: contentDeleters, read: anyone, update: contentEditors },
   admin: {
     group: '内容运营',
     useAsTitle: 'name',

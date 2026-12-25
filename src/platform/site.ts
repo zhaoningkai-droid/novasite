@@ -5,7 +5,10 @@ import { headers } from 'next/headers'
 import type { Tenant } from '@/payload-types'
 import { isSiteLocale, locales, type SiteLocale } from './site-locales'
 import { classifyPlatformHost, configuredCustomerOrigin, platformDomainsEnabled, temporarySiteOrigin } from './platform-hosts'
-import { userHasRole } from '@/access/roles'
+import { canAccessRestrictedTenantSlug, userHasRole } from '@/access/roles'
+import { classifyRequestHost } from './commercial/request-host.server'
+import { commercialEnabled } from './commercial/rules'
+import { resolveCommercialDomainForSlug } from './commercial/domain-resolver.server'
 import { optionalSiteOrigin } from './site-url'
 
 export { isSiteLocale, locales }
@@ -24,8 +27,16 @@ export const copy = {
 
 export const getSite = async (slug: string, locale: SiteLocale): Promise<Tenant | null> => {
   const payload = await getPayload({ config: configPromise })
-  const requestHeaders = platformDomainsEnabled() ? await headers() : null
-  const entry = requestHeaders ? classifyPlatformHost(requestHeaders.get('host')) : null
+  const isRestricted = !canAccessRestrictedTenantSlug(null, slug)
+  const requestHeaders = platformDomainsEnabled() || isRestricted ? await headers() : null
+  if (isRestricted) {
+    if (!requestHeaders) return null
+    const { user } = await payload.auth({ headers: requestHeaders })
+    if (!user || !canAccessRestrictedTenantSlug(user, slug) || (user.expiresAt && new Date(user.expiresAt).getTime() <= Date.now())) {
+      return null
+    }
+  }
+  const entry = platformDomainsEnabled() && requestHeaders ? await classifyRequestHost(requestHeaders.get('host')) : null
   if (entry && entry.kind !== 'admin' && (entry.kind !== 'tenant' || entry.slug !== slug)) return null
   const result = await payload.find({
     collection: 'tenants',
@@ -37,16 +48,31 @@ export const getSite = async (slug: string, locale: SiteLocale): Promise<Tenant 
     where: { and: [{ slug: { equals: slug } }, entry?.kind === 'tenant' ? { status: { equals: 'published' } } : { status: { not_equals: 'suspended' } }] },
   })
   const site = result.docs[0] ?? null
-  if (site && entry?.kind === 'admin' && site.status !== 'published' && requestHeaders) {
-    const { user } = await payload.auth({ headers: requestHeaders })
+  if (site && site.status !== 'published' && (entry?.kind === 'admin' || commercialEnabled())) {
+    const authHeaders=requestHeaders || await headers()
+    const { user } = await payload.auth({ headers: authHeaders })
     const assigned = user?.tenants?.some((row) => (typeof row.tenant === 'number' ? row.tenant : row.tenant?.id) === site.id)
     if (!user || (!userHasRole(user, ['super-admin']) && !assigned) || (user.expiresAt && new Date(user.expiresAt).getTime() <= Date.now())) return null
+  }
+  if (site) {
+    const primary = await resolveCommercialDomainForSlug(slug)
+    if (primary) Object.assign(site, { commercialPrimaryHost: primary })
   }
   return site
 }
 
 export const getBaseURL = (site: Tenant, slug: string): string => {
+  const commercialHost = (site as Tenant & { commercialPrimaryHost?: string }).commercialPrimaryHost
+  if (commercialHost) return 'https://' + commercialHost
   const custom = configuredCustomerOrigin(slug)
+  if (slug === 'sinotile-sourcing' && site.slug === slug) {
+    const origin = custom || optionalSiteOrigin(site.primaryDomain)
+    if (origin) {
+      const host = new URL(origin).hostname
+      if (/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host) && !/(^|\.)(localhost|local|test|invalid|trycloudflare\.com)$/i.test(host)) return `https://${host}`
+    }
+    return 'https://www.sinotilesourcing.com'
+  }
   if (custom) return custom
   const temporary = temporarySiteOrigin(slug)
   if (temporary) return temporary

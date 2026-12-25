@@ -1,0 +1,33 @@
+改前界面回归复现（隔离组件）
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/int/social-workspace.int.spec.ts > 抖音与 YouTube 等待确认时从发布记录引导到计划
+TestingLibraryElementError: Unable to find an element with the text: 等待人工确认. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ Test Files  1 failed (1)
+      Tests  1 failed | 75 skipped (76)
+
+改后界面回归
+
+---------------------------------------------------------------··-----------
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 74 skipped (76)
+   Start at  09:17:06
+   Duration  1.53s (transform 264ms, setup 28ms, import 348ms, tests 224ms, environment 608ms)
+
+
+独立测试数据库
+PASS 抖音和 YouTube 发布记录区分等待确认与已确认
+PASS unsupported platforms and pending identities rejected before creating a plan
+PASS 国内辅助发布确认、重复确认及跨公司隔离
+PASS overdue draft, closed plan and late reopening require manual retry
+PASS three platforms, two successes never replayed, only one failed target retried
+PASS scheduled Meta remains pending until due; missed targets require manual retry
+PASS Meta draft confirmation, duplicate prevention, failed retry and interrupted quarantine
+PASS 视频号定时确认、平台隔离、重复确认和待核实保护
+PASS overdue unconfirmed schedules require separate explicit catch-up per platform
+PASS scheduled Douyin requires due-time manual confirmation; other platforms remain unconfirmed
+PASS 混合计划按平台分别确认，未确认目标不会被领取
+PASS failed completed plan protects media until cancellation; history retained and retry blocked
+PASS idempotent creation, tenant isolation, reference protection, unknown quarantine, scoped retry, cancel and soft delete
+
+TypeScript 检查退出码 0

@@ -43,7 +43,11 @@
     "next.config.ts",
     "redirects.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next-dev/types/**/*.ts",
+    ".next-dev/dev/types/**/*.ts",
+    ".next-social-scoped-live/types/**/*.ts",
+    ".next-social-scoped-live/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

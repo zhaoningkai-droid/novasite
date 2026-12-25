@@ -1,6 +1,8 @@
 import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
+import { commercialEnabled } from '@/platform/commercial/rules'
 import config from '@payload-config'
 import { CompanySelection } from '@/platform/components/CompanySelection/CompanySelection'
 import { userHasRole } from '@/access/roles'
@@ -27,9 +29,13 @@ export default async function CompaniesPage() {
   ])
   const cookieStore = await cookies()
   const selectedCompanyID = Number(cookieStore.get('payload-tenant')?.value)
+  if (!userHasRole(user, ['super-admin']) && companies.length === 1 && companies[0] && selectedCompanyID === companies[0].id) {
+    redirect(`/workspace/${companies[0].slug}/website/analytics`)
+  }
   const initialCompanyID = companies.some((company) => company.id === selectedCompanyID) ? selectedCompanyID : undefined
 
   return <CompanySelection
+    canManagePlatform={userHasRole(user, ['super-admin']) && commercialEnabled()}
     companies={companies}
     initialCompanyID={initialCompanyID}
     canCreateCompanies={userHasRole(user, ['super-admin'])}

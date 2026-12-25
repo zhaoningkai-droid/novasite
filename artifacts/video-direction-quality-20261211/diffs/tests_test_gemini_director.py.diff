@@ -1,0 +1,37 @@
+--- before/tests/test_gemini_director.py
++++ after/tests/test_gemini_director.py
+@@ -50,6 +50,34 @@
+             self.assertEqual(visible[0]['visualFrameCount'],2)
+             self.assertEqual(visible[1]['visualFrameCount'],0)
+             self.assertEqual(len(parts),2)
++    def test_middle_frames_are_visible_with_timestamps(self):
++        with tempfile.TemporaryDirectory() as folder:
++            paths=[]
++            for i in range(7):
++                path=Path(folder, f'{i}.jpg'); Image.new('RGB',(50,100)).save(path); paths.append(str(path))
++            adapter=g.GeminiDirectorAdapter({'one': {'keyframes': paths, 'sample_timestamps': list(range(7)), 'clean_window_sec':[0,6]}})
++            visible, _=adapter.visual_candidates(self.candidates)
++            self.assertEqual(visible[0]['visualTimestamps'], [0,2,4,6])
++    def test_selected_segment_validation_and_manifest(self):
++        self.candidates[0]['clean_window_sec']=[1,10]
++        selected=dict(self.real, selectedStartSec=4, selectedEndSec=9)
++        self.validate([selected,self.ai])
++        for start,end in [(0,5),(4,11),(float('nan'),6),(5,4),(True,6),(4,4.1)]:
++            with self.assertRaisesRegex(ValueError, '起止'):
++                self.validate([dict(selected,selectedStartSec=start,selectedEndSec=end),self.ai])
++        catalog={'one':{'asset_id':'one','usable':True,'quality_score':8,'clean_window_sec':[1,10],'read_only_path':'/test.mp4'}}
++        manifest,_=build_manifest_from_plan('test','主题','客户','公司',[],catalog,{'shots':[selected,self.ai]},creative_brief=self.brief)
++        self.assertEqual(manifest['shots'][0]['realAsset']['trimStartSec'],4)
++        self.assertLessEqual(manifest['shots'][0]['realAsset']['trimDurationSec'],5)
++    def test_retrieval_covers_narration_for_non_building_company(self):
++        from planner import select_candidate_pool
++        assets=[{'asset_id':f'solar{i}','usable':True,'category_dir':'组件','product_type':'光伏组件','quality_score':9} for i in range(30)]
++        assets += [{'asset_id':'storage','usable':True,'category_dir':'储能','product_type':'储能电池','quality_score':6}]
++        pool=select_candidate_pool({'assets':assets},'光伏组件搭配储能电池',max_candidates=24)
++        self.assertIn('storage',[a['asset_id'] for a in pool])
++    def test_invalid_voice_direction_rejected(self):
++        with self.assertRaisesRegex(ValueError,'音色'):
++            g.validate_plan({'shots':[self.real,self.ai],'speechDirection':{'voice':'invented','style':'test'}},self.candidates,self.brief,{},[])
+     def test_generatecontent_model_payload_and_manifest_pending_ai(self):
+         adapter=g.GeminiDirectorAdapter({})
+         plan={'shortTitle':'影壁方案', 'shots':[self.real,self.ai]}

@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   find: vi.fn(),
@@ -32,11 +32,14 @@ const tenant = {
   id: 42,
   selectedTemplate: { key: 'executive-industrial-pro-v1' },
   slug: 'tenant-a',
-  status: 'active',
+  status: 'published',
 }
 
 describe('executive template route isolation', () => {
+  afterEach(() => vi.unstubAllEnvs())
   beforeEach(() => {
+    vi.stubEnv('PLATFORM_DOMAINS_ENABLED','false')
+    vi.stubEnv('NOVASITE_COMMERCIAL_V1','false')
     vi.clearAllMocks()
     mocks.getPayload.mockResolvedValue({ find: mocks.find })
     mocks.renderSelectedTemplate.mockResolvedValue(null)
@@ -52,7 +55,7 @@ describe('executive template route isolation', () => {
     const html = renderToStaticMarkup(createElement(() => page))
 
     expect(html).toContain('模板演示')
-    expect(html).toContain('匠境古建')
+    expect(html).toContain('匠境建筑配套')
     expect(mocks.getPayload).not.toHaveBeenCalled()
   })
 

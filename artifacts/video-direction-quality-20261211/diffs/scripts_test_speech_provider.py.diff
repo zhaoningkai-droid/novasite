@@ -1,0 +1,29 @@
+--- before/scripts/test_speech_provider.py
++++ after/scripts/test_speech_provider.py
+@@ -77,6 +77,26 @@
+         with wave.open(str(self.root / "voice.wav")) as wav:
+             self.assertEqual(wav.getframerate(), 48000)
+ 
++    def test_director_voice_and_style_reach_real_request(self):
++        from speech_direction import directed_audio_spec
++        base={'ttsProvider':'gemini_flash_lite_tts','geminiTtsVoice':'Charon','ttsRate':'+4%','bgmEnabled':False}
++        feed=directed_audio_spec(base,{'presetId':'feed_stream'})
++        product=directed_audio_spec(base,{'presetId':'premium_product'})
++        self.assertEqual(feed['geminiTtsVoice'],'Puck')
++        self.assertEqual(product['geminiTtsVoice'],'Aoede')
++        self.assertEqual(feed['ttsRate'],'+0%')
++        self.assertEqual(base['geminiTtsVoice'],'Charon')
++        self.assertFalse(feed['bgmEnabled'])
++        custom=directed_audio_spec(base,{}, {'voice':'Kore','style':'真诚亲近，关键信息重读'})
++        self.assertEqual(custom['geminiTtsVoice'],'Kore')
++        self.assertIn('真诚亲近',custom['speechStyle'])
++        response=MagicMock()
++        response.__enter__.return_value.read.return_value=json.dumps({'steps':[{'type':'model_output','content':[{'type':'audio','data':base64.b64encode(b'a'*256).decode()}]}]}).encode()
++        with patch.object(speech.urllib.request,'urlopen',return_value=response) as call:
++            speech.request_gemini_audio('确认的原文','Puck','fake',feed['speechStyle'])
++        content=json.loads(call.call_args.args[0].data)['input'][0]['content'][0]
++        self.assertEqual(content['text'],'确认的原文')
++        self.assertIn('交流感',content['annotations'][0]['style'])
+     def test_rest_request_uses_exact_model_and_parses_audio(self):
+         response = MagicMock()
+         response.__enter__.return_value.read.return_value = json.dumps({"steps": [{

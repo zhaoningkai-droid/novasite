@@ -1,0 +1,764 @@
+/* NovaSite「AI 云剪」多租户工作台样式 */
+.video-workspace {
+  --vw-blue: #2860ed;
+  --vw-blue-hover: #1d4ed8;
+  --vw-blue-soft: #eef3ff;
+  --vw-border: #e5e8ef;
+  --vw-surface: #ffffff;
+  --vw-subtle: #f7f9fc;
+  --vw-ink: #1e2532;
+  --vw-muted: #687385;
+  --vw-green: #12805c;
+  --vw-green-soft: #e8f7f1;
+  --vw-amber: #b45309;
+  --vw-amber-soft: #fef3c7;
+  --vw-red: #c81e1e;
+  --vw-red-soft: #fde8e8;
+
+  color: var(--vw-ink);
+  padding: 20px 28px 48px;
+  max-width: 1560px;
+  margin: 0 auto;
+}
+
+.video-workspace h1,
+.video-workspace h2,
+.video-workspace h3,
+.video-workspace h4,
+.video-workspace p {
+  margin: 0;
+}
+
+.video-workspace__topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.video-workspace__title-group h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.video-workspace__title-group p {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--vw-muted);
+  line-height: 1.6;
+}
+
+.video-workspace__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.vw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--vw-border);
+  background: #fff;
+  color: var(--vw-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.vw-btn:hover:not(:disabled) {
+  background: var(--vw-subtle);
+  border-color: #cbd5e1;
+}
+
+.vw-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.vw-btn--primary {
+  background: var(--vw-blue);
+  border-color: var(--vw-blue);
+  color: #fff;
+}
+
+.vw-btn--primary:hover:not(:disabled) {
+  background: var(--vw-blue-hover);
+  border-color: var(--vw-blue-hover);
+}
+
+.vw-btn--success {
+  background: var(--vw-green);
+  border-color: var(--vw-green);
+  color: #fff;
+}
+
+.vw-btn--success:hover:not(:disabled) {
+  background: #0e694b;
+  border-color: #0e694b;
+}
+
+.vw-btn--danger {
+  color: var(--vw-red);
+  border-color: #f5c2c7;
+}
+
+.vw-btn--danger:hover:not(:disabled) {
+  background: var(--vw-red-soft);
+}
+
+.vw-btn--sm {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.vw-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.vw-stat-card {
+  background: var(--vw-surface);
+  border: 1px solid var(--vw-border);
+  border-radius: 12px;
+  padding: 15px 18px;
+}
+
+.vw-stat-card span {
+  display: block;
+  font-size: 12px;
+  color: var(--vw-muted);
+}
+
+.vw-stat-card strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.vw-stat-card small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--vw-muted);
+}
+
+.vw-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--vw-surface);
+  border: 1px solid var(--vw-border);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.vw-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vw-tab {
+  border: 0;
+  background: transparent;
+  color: var(--vw-muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.vw-tab.is-active {
+  background: var(--vw-blue-soft);
+  color: var(--vw-blue);
+}
+
+.vw-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--vw-border);
+  border-radius: 8px;
+  padding: 0 11px;
+  background: #fff;
+  min-width: 260px;
+}
+
+.vw-search input {
+  border: 0;
+  outline: none;
+  width: 100%;
+  font-size: 13px;
+  padding: 8px 0;
+  background: transparent;
+}
+
+.vw-card {
+  background: var(--vw-surface);
+  border: 1px solid var(--vw-border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.vw-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.vw-card__header h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.vw-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.vw-badge--neutral {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.vw-badge--running {
+  background: var(--vw-blue-soft);
+  color: var(--vw-blue);
+}
+
+.vw-badge--waiting {
+  background: var(--vw-amber-soft);
+  color: var(--vw-amber);
+}
+
+.vw-badge--success {
+  background: var(--vw-green-soft);
+  color: var(--vw-green);
+}
+
+.vw-badge--danger {
+  background: var(--vw-red-soft);
+  color: var(--vw-red);
+}
+
+.vw-table-wrap {
+  overflow-x: auto;
+}
+
+.vw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.vw-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vw-muted);
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--vw-border);
+  background: var(--vw-subtle);
+  white-space: nowrap;
+}
+
+.vw-table td {
+  padding: 14px;
+  border-bottom: 1px solid var(--vw-border);
+  vertical-align: middle;
+}
+
+.vw-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.vw-project-title {
+  font-weight: 700;
+  color: var(--vw-ink);
+  text-decoration: none;
+  display: block;
+  font-size: 14px;
+}
+
+.vw-project-title:hover {
+  color: var(--vw-blue);
+}
+
+.vw-project-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--vw-muted);
+}
+
+/* 7步工作流状态条 */
+.vw-stepper {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vw-step {
+  border: 1px solid var(--vw-border);
+  border-radius: 10px;
+  padding: 10px 11px;
+  background: var(--vw-subtle);
+  font-size: 12px;
+}
+
+.vw-step.is-done {
+  background: #f3fbf8;
+  border-color: #bce3d4;
+}
+
+.vw-step.is-running {
+  background: var(--vw-blue-soft);
+  border-color: #9bb5ff;
+}
+
+.vw-step.is-waiting {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.vw-step.is-failed {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.vw-step__num {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--vw-muted);
+  text-transform: uppercase;
+}
+
+.vw-step__name {
+  display: block;
+  font-weight: 700;
+  margin-top: 3px;
+  color: var(--vw-ink);
+}
+
+.vw-step__meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--vw-muted);
+}
+
+/* 详情页双栏 */
+.vw-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 18px;
+  align-items: start;
+}
+
+.vw-preview-sticky {
+  position: sticky;
+  top: 76px;
+}
+
+.vw-player-box {
+  background: #0f172a;
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 9 / 16;
+  max-height: 540px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #cbd5e1;
+}
+
+.vw-player-box video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.vw-cover-preview {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--vw-border);
+  border-radius: 10px;
+  background: var(--vw-subtle);
+  margin-bottom: 14px;
+}
+
+.vw-cover-preview img {
+  width: 72px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--vw-border);
+  flex-shrink: 0;
+}
+
+.vw-download-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* 分镜编辑卡片 */
+.vw-shot-list {
+  display: grid;
+  gap: 12px;
+}
+
+.vw-shot-card {
+  border: 1px solid var(--vw-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #fff;
+}
+
+.vw-shot-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.vw-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.vw-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #3b4659;
+}
+
+.vw-field input[type='text'],
+.vw-field input[type='password'],
+.vw-field input[type='number'],
+.vw-field select,
+.vw-field textarea {
+  border: 1px solid var(--vw-border);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--vw-ink);
+  background: #fff;
+}
+
+.vw-field textarea {
+  resize: vertical;
+  min-height: 68px;
+  line-height: 1.55;
+}
+
+.vw-field input:focus,
+.vw-field select:focus,
+.vw-field textarea:focus {
+  outline: none;
+  border-color: var(--vw-blue);
+  box-shadow: 0 0 0 3px rgba(40, 96, 237, 0.12);
+}
+
+.vw-alert {
+  border-radius: 10px;
+  padding: 13px 16px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vw-alert--warning {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.vw-alert--danger {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.vw-alert--success {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+/* 弹窗与拖拽上传 */
+.vw-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.48);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.vw-modal {
+  background: #fff;
+  border-radius: 14px;
+  width: min(680px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 22px 24px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+}
+
+.vw-dropzone {
+  border: 1.5px dashed #b8c4d9;
+  border-radius: 12px;
+  padding: 24px 18px;
+  text-align: center;
+  background: var(--vw-subtle);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vw-dropzone:hover,
+.vw-dropzone.is-dragging {
+  border-color: var(--vw-blue);
+  background: var(--vw-blue-soft);
+}
+
+.vw-product-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 136px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.vw-product-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--vw-border);
+  font-size: 12px;
+  cursor: pointer;
+  background: #fff;
+}
+
+.vw-product-chip.is-selected {
+  border-color: var(--vw-blue);
+  background: var(--vw-blue-soft);
+  color: var(--vw-blue);
+  font-weight: 600;
+}
+
+.vw-code-preview {
+  max-height: 220px;
+  overflow-y: auto;
+  background: #f8fafc;
+  border: 1px solid var(--vw-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 1180px) {
+  .vw-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vw-stepper {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .vw-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .vw-preview-sticky {
+    position: static;
+  }
+}
+
+@media (max-width: 680px) {
+  .video-workspace {
+    padding: 16px;
+  }
+  .vw-stats,
+  .vw-stepper,
+  .vw-field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 剪辑风格卡片、向导步骤与音色音乐选择器补充样式 */
+.vw-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.vw-preset-card {
+  text-align: left;
+  border: 1.5px solid var(--vw-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vw-preset-card:hover {
+  border-color: #9bb5ff;
+  background: #fafcff;
+}
+
+.vw-preset-card.is-selected {
+  border-color: var(--vw-blue);
+  background: var(--vw-blue-soft);
+  box-shadow: 0 0 0 2px rgba(40, 96, 237, 0.1);
+}
+
+.vw-preset-card strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--vw-ink);
+}
+
+.vw-preset-card p {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--vw-muted);
+  line-height: 1.45;
+}
+
+.vw-field-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vw-wizard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--vw-border);
+}
+
+.vw-wizard-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--vw-border);
+  background: var(--vw-subtle);
+  color: var(--vw-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vw-wizard-step.is-active {
+  background: var(--vw-blue);
+  border-color: var(--vw-blue);
+  color: #fff;
+}
+
+.vw-wizard-step.is-done:not(.is-active) {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.vw-bgm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  border: 1px solid var(--vw-border);
+  border-radius: 9px;
+  background: #fff;
+}
+
+.vw-bgm-row.is-selected {
+  border-color: var(--vw-blue);
+  background: var(--vw-blue-soft);
+}
+
+.vw-switch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--vw-subtle);
+  border: 1px solid var(--vw-border);
+}
+
+@media (max-width: 960px) {
+  .vw-preset-grid,
+  .vw-field-grid-3,
+  .vw-switch-grid {
+    grid-template-columns: 1fr;
+  }
+}

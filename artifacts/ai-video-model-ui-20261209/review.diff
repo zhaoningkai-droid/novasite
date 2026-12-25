@@ -1,0 +1,332 @@
+--- before/src/platform/components/VideoWorkspace/video-workspace.css
++++ after/src/platform/components/VideoWorkspace/video-workspace.css
+@@ -480,6 +480,88 @@
+   color: #3b4659;
+ }
+ 
++.vw-model-fieldset {
++  border: 0;
++  padding: 0;
++  margin: 0;
++  min-width: 0;
++}
++
++.vw-model-description {
++  margin: 0 0 14px;
++  font-size: 12px;
++  line-height: 1.6;
++  color: #687385;
++}
++
++.vw-model-provider-card {
++  border: 1.5px solid #e5e8ef;
++  border-radius: 12px;
++  padding: 16px;
++  background: #f8fafc;
++  display: flex;
++  flex-direction: column;
++  justify-content: space-between;
++  gap: 10px;
++  min-width: 0;
++}
++
++.vw-model-provider-card.has-key {
++  border-color: #bce3d4;
++  background: #f7fcfa;
++}
++
++.vw-model-provider-card.is-default {
++  border: 2px solid #2563eb;
++  background: #f0f7ff;
++}
++
++.vw-model-provider-card__status,
++.vw-model-provider-card__badges,
++.vw-model-provider-card__actions {
++  display: flex;
++  align-items: center;
++  flex-wrap: wrap;
++  gap: 8px;
++}
++
++.vw-model-provider-card__status {
++  justify-content: space-between;
++  margin-bottom: 8px;
++}
++
++.vw-model-provider-card h3 {
++  font-size: 15px;
++  font-weight: 700;
++  margin: 0 0 6px;
++}
++
++.vw-model-provider-card__meta {
++  font-size: 12px;
++  color: #334155;
++  margin-bottom: 6px;
++}
++
++.vw-model-provider-card p {
++  font-size: 12px;
++  color: #687385;
++  line-height: 1.5;
++}
++
++.vw-model-provider-card__actions {
++  padding-top: 6px;
++}
++
++.vw-model-key-config {
++  margin-top: 16px;
++  padding-top: 16px;
++  border-top: 1px solid var(--vw-border);
++}
++
++.vw-model-config-actions {
++  margin-top: 12px;
++}
++
+ .vw-field input[type='text'],
+ .vw-field input[type='password'],
+ .vw-field input[type='number'],
+--- before/src/platform/components/VideoWorkspace/VideoImageAIClient.tsx
++++ after/src/platform/components/VideoWorkspace/VideoImageAIClient.tsx
+@@ -213,6 +213,7 @@
+           <button
+             type="button"
+             className={`vw-btn ${showKeyConfig ? 'vw-btn--primary' : ''}`}
++            aria-expanded={showKeyConfig}
+             onClick={() => setShowKeyConfig((v) => !v)}
+           >
+             <KeyRound size={14} />
+@@ -225,7 +226,7 @@
+         </div>
+       </div>
+ 
+-      <VideoTtsConfigPanel key={company.id} company={company} />
++      <VideoTtsConfigPanel key={company.id} company={company} showKeyConfig={showKeyConfig} />
+ 
+       {/* 一、生图供应商状态卡片（直接支持一键设为默认通道） */}
+       <div className="vw-card">
+@@ -242,18 +243,7 @@
+               return (
+                 <div
+                   key={p.id}
+-                  style={{
+-                    border: isDefault
+-                      ? '2px solid #2563eb'
+-                      : `1.5px solid ${p.connected ? '#bce3d4' : '#e5e8ef'}`,
+-                    borderRadius: 12,
+-                    padding: 16,
+-                    background: isDefault ? '#f0f7ff' : p.connected ? '#f7fcfa' : '#f8fafc',
+-                    display: 'flex',
+-                    flexDirection: 'column',
+-                    justifyContent: 'space-between',
+-                    gap: 10,
+-                  }}
++                  className={`vw-model-provider-card ${p.connected ? 'has-key' : ''} ${isDefault ? 'is-default' : ''}`}
+                 >
+                   <div>
+                     <div
+--- before/src/platform/components/VideoWorkspace/VideoTtsConfigPanel.tsx
++++ after/src/platform/components/VideoWorkspace/VideoTtsConfigPanel.tsx
+@@ -1,7 +1,7 @@
+ 'use client'
+ 
+ import { useEffect, useState } from 'react'
+-import { Play, Save, Volume2 } from 'lucide-react'
++import { CheckCircle2, Play, Save, ShieldAlert } from 'lucide-react'
+ import type { WorkspaceCompany } from '@/platform/workspace'
+ import type { VideoAudioSpec } from '@/platform/video/types'
+ import { getDefaultAudioSpec, TTS_VOICE_OPTIONS } from '@/platform/video/presets'
+@@ -11,7 +11,10 @@
+ 
+ type TtsConfig = { audioSpec: VideoAudioSpec; connected: boolean; maskedKey: string }
+ 
+-export function VideoTtsConfigPanel({ company }: { company: WorkspaceCompany }) {
++export function VideoTtsConfigPanel({ company, showKeyConfig = false }: {
++  company: WorkspaceCompany
++  showKeyConfig?: boolean
++}) {
+   const api = `/api/workspace/${encodeURIComponent(company.slug)}/video`
+   const [audio, setAudio] = useState(getDefaultAudioSpec)
+   const [connected, setConnected] = useState(false)
+@@ -41,31 +44,31 @@
+   }, [api])
+   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
+ 
+-  const save = async (clearKey = false) => {
++  const save = async (clearKey = false, provider?: VideoAudioSpec['ttsProvider']) => {
+     setBusy(true)
+     try {
+       apply(await fetchVideoJSON<TtsConfig>(`${api}/tts`, {
+         method: 'PUT', headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify({
+           audioSpec: {
+-            ttsProvider: audio.ttsProvider || 'edge_tts',
++            ttsProvider: provider || audio.ttsProvider || 'edge_tts',
+             geminiTtsVoice: audio.geminiTtsVoice || 'Kore',
+             ttsVoice: audio.ttsVoice, ttsRate: audio.ttsRate,
+           },
+-          ...(clearKey ? { clearKey: true } : keyInput.trim() ? { apiKey: keyInput.trim() } : {}),
++          ...(clearKey ? { clearKey: true } : !provider && keyInput.trim() ? { apiKey: keyInput.trim() } : {}),
+         }),
+       }))
+       showSuccess(clearKey ? '已移除本公司的 Gemini 配音密钥' : '已保存本公司的配音模型，新建任务时生效')
+     } catch (error) { showWorkspaceError((error as Error).message) }
+     finally { setBusy(false) }
+   }
+-  const preview = async () => {
++  const preview = async (provider = audio.ttsProvider || 'edge_tts') => {
+     setBusy(true)
+     try {
+       const response = await fetch(`${api}/audio`, {
+         method: 'POST', headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify({ action: 'preview_tts',
+-          ttsProvider: audio.ttsProvider || 'edge_tts', geminiTtsVoice: audio.geminiTtsVoice,
++          ttsProvider: provider, geminiTtsVoice: audio.geminiTtsVoice,
+           voice: audio.ttsVoice, rate: audio.ttsRate, eqPreset: audio.eqPreset,
+           text: '每一处真实细节，都值得认真呈现。让好产品被更多人看见。' }),
+       })
+@@ -75,59 +78,97 @@
+       }
+       setPreviewUrl(URL.createObjectURL(await response.blob()))
+       setPreviewProvider(response.headers.get('X-TTS-Provider') === 'gemini_flash_lite_tts'
+-        ? 'Gemini Flash-Lite TTS' : gemini ? 'Edge-TTS（Gemini 不可用，已自动兜底）' : 'Edge-TTS')
++        ? 'Gemini Flash-Lite TTS' : provider === 'gemini_flash_lite_tts' ? 'Edge-TTS（Gemini 不可用，已自动兜底）' : 'Edge-TTS')
+     } catch (error) { showWorkspaceError((error as Error).message) }
+     finally { setBusy(false) }
+   }
+ 
+   return (
+     <section className="vw-card" aria-label="配音模型配置">
+-      <div className="vw-card__header"><h2><Volume2 size={17} /> 配音模型</h2></div>
+-      <p>仅设置「{company.name}」。默认使用免费 Edge-TTS，选择 Gemini 后按服务商规则计费，不可用时自动使用 Edge-TTS。</p>
++      <div className="vw-card__header"><h2>配音供应商与默认模型</h2></div>
++      <p className="vw-model-description">仅设置「{company.name}」。默认使用免费 Edge-TTS，Gemini 不可用时自动使用 Edge-TTS。</p>
+       {notice && <p role="status">{notice}</p>}
+-      <fieldset disabled={loading || busy} style={{ border: 0, padding: 0, margin: 0 }}>
+-        <div className="vw-field-grid-3">
+-          <div className="vw-field">
+-            <label htmlFor="tts-provider">默认配音模型</label>
+-            <select id="tts-provider" value={audio.ttsProvider || 'edge_tts'} onChange={(e) => {
+-              setAudio({ ...audio, ttsProvider: e.target.value as VideoAudioSpec['ttsProvider'] })
+-              setPreviewUrl('')
+-            }}>
+-              <option value="edge_tts">Edge-TTS（免费 · 默认）</option>
+-              <option value="gemini_flash_lite_tts">Gemini Flash-Lite TTS</option>
+-            </select>
++      <fieldset disabled={loading || busy} className="vw-model-fieldset">
++        <div className="vw-preset-grid">
++          {([
++            { id: 'edge_tts', name: 'Edge-TTS', tier: '免费 · 默认与兜底',
++              available: true, description: '免费在线配音，也作为 Gemini 不可用时的自动兜底。' },
++            { id: 'gemini_flash_lite_tts', name: 'Gemini Flash-Lite TTS', tier: '本企业专属配置',
++              available: connected, description: '使用本公司的 Gemini 配音密钥，按服务商规则计费。' },
++          ] as const).map((provider) => {
++            const isDefault = (audio.ttsProvider || 'edge_tts') === provider.id
++            return (
++              <article key={provider.id} aria-label={provider.name}
++                className={`vw-model-provider-card ${provider.available ? 'has-key' : ''} ${isDefault ? 'is-default' : ''}`}>
++                <div>
++                  <div className="vw-model-provider-card__status">
++                    <div className="vw-model-provider-card__badges">
++                      {isDefault && <span className="vw-badge vw-badge--info">✓ 当前默认</span>}
++                      <span className="vw-badge vw-badge--neutral">{provider.tier}</span>
++                    </div>
++                    <span className={`vw-badge ${provider.available ? 'vw-badge--success' : 'vw-badge--waiting'}`}>
++                      {provider.available ? <CheckCircle2 size={12} /> : <ShieldAlert size={12} />}
++                      {provider.id === 'edge_tts' ? '免密使用' : connected ? '已配置密钥' : '未配置密钥'}
++                    </span>
++                  </div>
++                  <h3>{provider.name}</h3>
++                  <div className="vw-model-provider-card__meta">
++                    {provider.id === 'edge_tts' ? '无需 API Key · 免费'
++                      : `${connected ? '已配置本企业密钥' : '尚未配置本企业密钥'} · 按量计费`}
++                  </div>
++                  <p>{provider.description}</p>
++                  <div className="vw-field" style={{ marginTop: 12, marginBottom: 0 }}>
++                    <label htmlFor={provider.id === 'edge_tts' ? 'edge-tts-voice' : 'gemini-tts-voice'}>
++                      {provider.id === 'edge_tts' ? (gemini ? 'Edge-TTS 兜底音色' : '配音音色') : 'Gemini 配音音色'}
++                    </label>
++                    {provider.id === 'edge_tts' ? (
++                      <select id="edge-tts-voice" value={audio.ttsVoice}
++                        onChange={(e) => setAudio({ ...audio, ttsVoice: e.target.value })}>
++                        {TTS_VOICE_OPTIONS.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
++                      </select>
++                    ) : (
++                      <select id="gemini-tts-voice" value={audio.geminiTtsVoice || 'Kore'}
++                        onChange={(e) => setAudio({ ...audio, geminiTtsVoice: e.target.value })}>
++                        {GEMINI_TTS_VOICES.map((voice) => <option key={voice}>{voice}</option>)}
++                      </select>
++                    )}
++                  </div>
++                </div>
++                <div className="vw-model-provider-card__actions">
++                  <button type="button" className="vw-btn vw-btn--sm vw-btn--primary"
++                    disabled={isDefault || !provider.available}
++                    title={!provider.available ? '请先点击右上角「配置 API Key」填入本公司密钥' : ''}
++                    onClick={() => void save(false, provider.id)}>
++                    {isDefault && <CheckCircle2 size={13} />}
++                    {isDefault ? '当前默认模型' : '设为默认模型'}
++                  </button>
++                  <button type="button" className="vw-btn vw-btn--sm"
++                    disabled={!provider.available} onClick={() => void preview(provider.id)}>
++                    <Play size={13} />试听配音
++                  </button>
++                </div>
++              </article>
++            )
++          })}
++        </div>
++        {showKeyConfig && (
++          <div className="vw-model-key-config">
++            <div className="vw-field">
++              <label htmlFor="gemini-tts-key">本公司 Gemini 配音 API Key</label>
++              <input id="gemini-tts-key" type="password" autoComplete="new-password"
++                value={keyInput} onChange={(e) => setKeyInput(e.target.value)}
++                placeholder={connected ? '已配置；留空保留现有密钥' : '填写本公司的 Gemini 配音密钥'} />
++              <small>{connected ? `已配置 ${maskedKey}` : '尚未配置'}。独立保存，不复用生图密钥或其他公司的密钥。</small>
++            </div>
++            <p className="vw-model-description">填写新密钥后请先保存，再试听。</p>
++            {connected && <button type="button" className="vw-btn vw-btn--sm"
++              onClick={() => void save(true)}>移除本公司配音密钥</button>}
+           </div>
+-          {gemini && <div className="vw-field">
+-            <label htmlFor="gemini-tts-voice">Gemini 配音音色</label>
+-            <select id="gemini-tts-voice" value={audio.geminiTtsVoice || 'Kore'}
+-              onChange={(e) => setAudio({ ...audio, geminiTtsVoice: e.target.value })}>
+-              {GEMINI_TTS_VOICES.map((voice) => <option key={voice}>{voice}</option>)}
+-            </select>
+-          </div>}
+-          <div className="vw-field">
+-            <label htmlFor="edge-tts-voice">{gemini ? 'Edge-TTS 兜底音色' : '配音音色'}</label>
+-            <select id="edge-tts-voice" value={audio.ttsVoice}
+-              onChange={(e) => setAudio({ ...audio, ttsVoice: e.target.value })}>
+-              {TTS_VOICE_OPTIONS.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
+-            </select>
+-          </div>
+-        </div>
+-        <div className="vw-field">
+-          <label htmlFor="gemini-tts-key">本公司 Gemini 配音 API Key</label>
+-          <input id="gemini-tts-key" type="password" autoComplete="new-password"
+-            value={keyInput} onChange={(e) => setKeyInput(e.target.value)}
+-            placeholder={connected ? '已配置；留空保留现有密钥' : '填写本公司的 Gemini 配音密钥'} />
+-          <small>{connected ? `已配置 ${maskedKey}` : '尚未配置'}。独立保存，不复用生图密钥或其他公司的密钥。</small>
+-        </div>
+-        <p style={{ fontSize: 12, color: '#687385' }}>填写新密钥后请先保存，再试听。</p>
+-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+-          <button type="button" className="vw-btn vw-btn--primary" onClick={() => void save()}>
+-            <Save size={14} />{busy ? '处理中…' : '保存配音配置'}
++        )}
++        <div className="vw-model-config-actions">
++          <button type="button" className="vw-btn vw-btn--sm" onClick={() => void save()}>
++            <Save size={14} />{busy ? '处理中…' : showKeyConfig ? '保存配音配置' : '保存音色设置'}
+           </button>
+-          <button type="button" className="vw-btn" onClick={() => void preview()}>
+-            <Play size={14} />试听当前配音
+-          </button>
+-          {connected && <button type="button" className="vw-btn" onClick={() => void save(true)}>移除本公司配音密钥</button>}
+         </div>
+       </fieldset>
+       {previewUrl && <div style={{ marginTop: 12 }}>

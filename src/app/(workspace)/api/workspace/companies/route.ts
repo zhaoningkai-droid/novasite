@@ -23,7 +23,7 @@ const isSlug = (value: string) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
 const templateName = (key?: string) => {
   const legacy = key ? getLegacyTemplate(key) : undefined
   if (legacy) return legacy.name
-  return '工业深色模板'
+  return getNewTemplate(key)?.name || '工业深色模板'
 }
 
 const navigationItems = {
@@ -144,8 +144,8 @@ async function createCompany(request: Request) {
       status: 'building',
       primaryDomain: '',
       previewDomain: temporarySiteOrigin(slug) || new URL(`/s/${slug}/zh`, process.env.NEXT_PUBLIC_SERVER_URL || request.url).href,
-      defaultLocale: 'zh',
-      enabledLocales: ['zh', 'en', 'ru', 'id'],
+      defaultLocale: Array.isArray(body?.enabledLocales) && locales.includes(body.enabledLocales[0]) ? body.enabledLocales[0] : 'zh',
+      enabledLocales: Array.isArray(body?.enabledLocales) && body.enabledLocales.length && body.enabledLocales.every((l: any) => locales.includes(l)) ? body.enabledLocales : ['zh', 'en', 'ru', 'id'],
       selectedTemplate: templateID,
       templateVersion: selectedTemplate?.version || '1.0.0',
       templateAppliedAt: now,

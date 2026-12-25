@@ -31,6 +31,12 @@ export function WorkspaceFeedback() {
       document.querySelectorAll<HTMLElement>(selector).forEach((element) => {
         if (element.closest('[data-workspace-toast]')) return
         if (element.parentElement?.closest(selector)) return
+        // An error panel may contain recovery controls. Replacing it with a
+        // text-only toast would hide those controls and prevent recovery.
+        if (element.querySelector('button, a, input, select, textarea, [tabindex], [role="button"]')) {
+          delete element.dataset.workspaceErrorSource
+          return
+        }
         const text = element.textContent?.replace(/\s+/gu, ' ').trim() || ''
         element.dataset.workspaceErrorSource = 'true'
         if (!text) {

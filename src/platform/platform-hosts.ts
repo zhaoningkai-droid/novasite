@@ -16,7 +16,7 @@ export function platformDomainSettings() {
   const admin = normalizeHostname(process.env.PLATFORM_ADMIN_HOST)
   if (!root || !admin || !root.includes('.') || admin === root || !admin.endsWith(`.${root}`))
     throw new Error('Set PLATFORM_ROOT_DOMAIN and its separate PLATFORM_ADMIN_HOST before enabling platform domains.')
-  const reserved = new Set(['www', 'admin', 'api', 'assets', 'cdn', 'mail', 'preview', 'localhost', admin.slice(0, -(root.length + 1))])
+  const reserved = new Set(['www', 'admin', 'demo', 'api', 'assets', 'cdn', 'mail', 'preview', 'localhost', admin.slice(0, -(root.length + 1))])
   return { root, admin, reserved }
 }
 
@@ -59,6 +59,7 @@ export function configuredCustomerOrigin(slug: string): string | null {
 export type PlatformHost =
   | { kind: 'admin'; host: string }
   | { kind: 'root'; host: string }
+  | { kind: 'showcase'; host: string }
   | { kind: 'tenant'; host: string; slug: string }
   | { kind: 'internal'; host: string }
   | { kind: 'unknown'; host: string | null }
@@ -70,6 +71,7 @@ export function classifyPlatformHost(authority: string | null | undefined): Plat
   const { root, admin, reserved } = platformDomainSettings()
   if (host === admin) return { kind: 'admin', host }
   if (host === root) return { kind: 'root', host }
+  if (host === 'demo.' + root) return { kind: 'showcase', host }
   if (!host.endsWith(`.${root}`)) {
     const match = Object.entries(configuredCustomerDomains()).find(([, binding]) => binding.primary === host || binding.aliases.includes(host))
     return match ? { kind: 'tenant', host, slug: match[0] } : { kind: 'unknown', host }

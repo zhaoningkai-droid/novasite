@@ -39,8 +39,8 @@ export default async function BlogManagementPage({
   })
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
   if (!company) return null
-  const canEdit = userHasRole(user, ['super-admin', 'site-admin', 'editor'])
-  const canDelete = userHasRole(user, ['super-admin', 'site-admin'])
+  const canEdit = userHasRole(user, ['super-admin', 'site-admin', 'editor', 'customer'])
+  const canDelete = userHasRole(user, ['super-admin', 'site-admin', 'customer'])
 
   const base = '/workspace/' + slug + '/website/content/blog'
   const page = listQueryPage(query.page)

@@ -1,3 +1,4 @@
+import TrinasolarDemo from '@/platform/trinasolar-demo/Demo'
 import { AllyDemo } from '@/platform/allynav-template'
 import { isAllyKey } from '@/platform/allynav-template/key'
 import { ReferenceDemo } from '@/platform/reference-templates/demo'
@@ -10,12 +11,20 @@ import { IndustryDemo, industryDemoLocales } from '@/platform/industry-templates
 import { isIndustryKey } from '@/platform/industry-templates/model'
 import type { SiteLocale } from '@/platform/site-locales'
 
-export const dynamic = 'force-static'
+export const dynamic = 'force-dynamic'
 
 type Props = { params: Promise<{ key: string; lang: string }> }
 
 export default async function TemplateDemoPage({ params }: Props) {
   const { key, lang } = await params
+  if (key === 'spec-supply-v1' && lang === 'en') {
+    const { SupplyDemo } = await import('@/platform/antique-tile/SupplyDemo')
+    return <SupplyDemo />
+  }
+  if (key === 'trinasolar-energy-v1') {
+    if (lang !== 'en') notFound()
+    return <TrinasolarDemo params={Promise.resolve({ slug: [] })} searchParams={Promise.resolve({})} />
+  }
   if (isAllyKey(key)) return <AllyDemo locale={lang} />
   if (isReferenceKey(key)) return <ReferenceDemo templateKey={key} locale={lang} />
   if (isIndustryKey(key) && industryDemoLocales.some((locale) => locale === lang))

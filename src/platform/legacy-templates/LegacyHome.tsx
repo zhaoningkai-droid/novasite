@@ -1,10 +1,10 @@
 import configPromise from '@payload-config'
-import { getPayload } from 'payload'
+import { templatePayload as getPayload } from '@/platform/commercial/demo-data'
 import { SitePageBlocks } from '@/app/(sites)/s/[site]/[lang]/SitePageBlocks'
 import type { Page, Tenant } from '@/payload-types'
 import type { SiteLocale } from '@/platform/site'
 
-export async function LegacyHome({site, locale: lang}: {site: Tenant; locale: SiteLocale}) {
+export async function LegacyHome({site, locale: lang, base}: {site: Tenant; locale: SiteLocale; base?: string}) {
   const siteSlug = site.slug
   const payload = await getPayload({ config: configPromise })
   const configuredNewsCategory = (site.fixedPages?.homepage as { featuredNewsCategory?: number | { id: number } | null } | undefined)?.featuredNewsCategory
@@ -29,6 +29,7 @@ export async function LegacyHome({site, locale: lang}: {site: Tenant; locale: Si
 
   return (
     <SitePageBlocks
+      base={base}
       cases={cases.docs}
       locale={lang}
       news={news.docs}

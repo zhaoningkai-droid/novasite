@@ -1,3 +1,4 @@
+import { sectionMetadata } from '@/platform/commercial/section-seo'
 import { renderSelectedTemplate } from '@/platform/new-templates/selected'
 import configPromise from '@payload-config'
 import type { Metadata } from 'next'
@@ -9,7 +10,7 @@ import { copy, getSite, isSiteLocale, siteHref } from '@/platform/site'
 
 type Props = { params: Promise<{ lang: string; site: string }>; searchParams: Promise<{ category?: string | string[]; page?: string | string[] }> }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> { const { lang } = await params; return isSiteLocale(lang) ? { title: copy[lang].blog } : {} }
+export async function generateMetadata({ params }: Props): Promise<Metadata> { const { lang } = await params; return sectionMetadata((await params).site, lang, '/blog', 'blog') }
 
 export default async function BlogPage({ params, searchParams }: Props) {
   const { lang, site: siteSlug } = await params

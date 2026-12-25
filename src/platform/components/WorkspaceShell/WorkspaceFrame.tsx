@@ -9,10 +9,20 @@ import { WorkspacePermissionsProvider } from './WorkspacePermissions'
 import { WorkspaceCompanySwitcher } from './WorkspaceCompanySwitcher'
 import { WorkspaceSideNavigation } from './WorkspaceSideNavigation'
 import { WorkspaceTopNavigation } from './WorkspaceTopNavigation'
-import { isGeoWorkspace, isKnowledgeWorkspace } from '@/platform/geo/navigation'
+import { isGeoWorkspace, isKnowledgeWorkspace, isVideoWorkspace } from '@/platform/geo/navigation'
+import { isSocialWorkspace } from '@/platform/social/navigation'
 import '../GeoWorkspace/geo-reference.scss'
 
 const pageName = (pathname: string) => {
+  if (isSocialWorkspace(pathname)) return ({
+    accounts: '账号管理', publish: '视频发布', plans: '发布计划', records: '发布记录',
+  } as Record<string, string>)[pathname.split('/').at(-1) || ''] || '社媒运营'
+  if (isVideoWorkspace(pathname)) {
+    if (pathname.endsWith('/video/materials')) return '实拍素材与默认配置'
+    if (pathname.endsWith('/video/image-ai')) return '模型配置'
+    if (/\/video\/[^/]+$/.test(pathname) && !pathname.endsWith('/video')) return '视频创作工作台'
+    return 'AI 云剪'
+  }
   if (isKnowledgeWorkspace(pathname)) return '企业知识库'
   if (isGeoWorkspace(pathname)) {
     if (pathname.includes('/geo/plans')) return 'GEO发布计划'
@@ -62,8 +72,11 @@ type Props = {
   companies: WorkspaceCompany[]
   currentCompany: WorkspaceCompany
   canEditContent: boolean
+  canViewSocial: boolean
   canManageSite: boolean
   canManageInquiries?: boolean
+  customerMode?: boolean
+  customerBrand?: { name: string; logoURL?: string }
 }
 
 export function WorkspaceFrame({
@@ -71,27 +84,34 @@ export function WorkspaceFrame({
   companies,
   currentCompany,
   canEditContent,
+  canViewSocial,
   canManageSite,
   canManageInquiries = false,
+  customerMode = false,
+  customerBrand,
 }: Props) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const menuRef = useRef<HTMLButtonElement>(null)
   const sidebarRef = useRef<HTMLDivElement>(null)
   const currentPageName = pageName(pathname)
-  const moduleName = isKnowledgeWorkspace(pathname)
-    ? '企业知识库'
-    : isGeoWorkspace(pathname)
-      ? 'GEO优化'
-      : '独立站管理'
+  const moduleName = isSocialWorkspace(pathname) ? '社媒运营' : isVideoWorkspace(pathname)
+    ? 'AI 云剪'
+    : isKnowledgeWorkspace(pathname)
+      ? '企业知识库'
+      : isGeoWorkspace(pathname)
+        ? 'GEO优化'
+        : '独立站管理'
   const closeSidebar = () => {
     setMobileOpen(false)
     menuRef.current?.focus()
   }
 
   useEffect(() => {
-    document.title = `${currentPageName} · ${currentCompany.name} | NovaSite ${moduleName}`
-  }, [currentCompany.name, currentPageName, moduleName])
+    document.title = customerMode
+      ? `${currentPageName} · ${customerBrand?.name || currentCompany.name}`
+      : `${currentPageName} · ${currentCompany.name} | NovaSite ${moduleName}`
+  }, [currentCompany.name, currentPageName, moduleName, customerMode, customerBrand?.name])
 
   useEffect(() => {
     if (!mobileOpen) return
@@ -126,7 +146,7 @@ export function WorkspaceFrame({
   }, [mobileOpen])
 
   return (
-    <WorkspacePermissionsProvider canEditContent={canEditContent} canManageSite={canManageSite}>
+    <WorkspacePermissionsProvider canEditContent={canEditContent} canManageSite={canManageSite} canEditSiteContent={canManageSite || customerMode} customerMode={customerMode}>
       <div
         className={`workspace-shell${isGeoWorkspace(pathname) ? ' workspace-shell--geo' : ''}`}
         data-workspace-company={currentCompany.slug}
@@ -135,21 +155,25 @@ export function WorkspaceFrame({
           跳到页面内容
         </a>
         <header className="workspace-shell__header">
-          <Link
-            aria-label="NovaSite 公司列表"
-            className="workspace-shell__brand"
-            href="/workspace/companies"
-          >
-            <span className="workspace-shell__brand-mark">
-              <Globe2 size={21} aria-hidden="true" />
-            </span>
-            <span>
-              <strong>NovaSite</strong>
-            </span>
-          </Link>
-          <WorkspaceTopNavigation companySlug={currentCompany.slug} canUseGeo={canEditContent} />
+          {customerMode ? (
+            <Link className="workspace-shell__brand" href={`/workspace/${currentCompany.slug}/website/homepage`}
+              aria-label={`${customerBrand?.name || currentCompany.name} 工作台`}>
+              {customerBrand?.logoURL ? (
+                // Customer-managed media may be served through the authenticated media route.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="workspace-shell__customer-logo" src={customerBrand.logoURL} alt="" />
+              ) : <span className="workspace-shell__brand-mark"><Globe2 size={21} aria-hidden="true" /></span>}
+              <span><strong>{customerBrand?.name || currentCompany.name}</strong></span>
+            </Link>
+          ) : (
+            <Link aria-label="NovaSite 公司列表" className="workspace-shell__brand" href="/workspace/companies">
+              <span className="workspace-shell__brand-mark"><Globe2 size={21} aria-hidden="true" /></span>
+              <span><strong>NovaSite</strong></span>
+            </Link>
+          )}
+          <WorkspaceTopNavigation companySlug={currentCompany.slug} canUseGeo={canEditContent && !customerMode} showTranslation={!customerMode} canUseSocial={canViewSocial} socialReadOnly={!canEditContent} />
           <div className="workspace-shell__company">
-            <WorkspaceCompanySwitcher companies={companies} currentCompany={currentCompany} />
+            {!customerMode && <WorkspaceCompanySwitcher companies={companies} currentCompany={currentCompany} />}
           </div>
         </header>
         <div className="workspace-shell__body">
@@ -201,7 +225,7 @@ export function WorkspaceFrame({
               </button>
               <a
                 className="workspace-shell__preview"
-                href={`/s/${currentCompany.slug}/zh`}
+                href={`/s/${currentCompany.slug}/${currentCompany.defaultLocale}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >

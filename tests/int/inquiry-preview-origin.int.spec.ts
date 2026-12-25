@@ -25,6 +25,7 @@ describe('published website inquiries from the admin preview', () => {
     vi.stubEnv('PLATFORM_ROOT_DOMAIN', 'o669.com')
     vi.stubEnv('PLATFORM_ADMIN_HOST', 'admin.o669.com')
     vi.stubEnv('INQUIRY_PERSISTENCE_ENABLED', 'false')
+    vi.stubEnv('NOVASITE_COMMERCIAL_V1', 'false')
     const create = vi.fn().mockResolvedValue({ id: 71 })
     const find = vi.fn().mockResolvedValue({
       docs: published

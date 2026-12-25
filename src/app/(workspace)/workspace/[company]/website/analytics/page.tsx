@@ -22,7 +22,7 @@ export default async function CompanyWorkspacePage({ params, searchParams }: Pro
   const payload = await getPayload({ config })
   const now = new Date()
   const readLeadStats = async (): Promise<LeadAnalytics> => {
-    if (!userHasRole(user, ['super-admin', 'site-admin', 'sales'])) {
+    if (!userHasRole(user, ['super-admin', 'site-admin', 'sales', 'customer'])) {
       return { status: 'forbidden', count: null, daily: [], sources: [] }
     }
     const window = analyticsWindow(range, now)

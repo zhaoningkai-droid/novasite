@@ -112,6 +112,22 @@ export const newTemplates = [
     description: '全屏分段滚动、手动与自动轮播、产品展台和动态资讯，附完整独立演示。',
     modules: ['intro', 'video', 'products', 'strength', 'cases', 'news', 'inquiry'],
   },
+  {
+    key: 'trinasolar-energy-v1', version: '1.0.0', schemaVersion: 1,
+    reference: 'Trinasolar', referenceURL: 'https://www.trinasolar.com/en-glb/',
+    name: '智慧能源 · 天合风格', industry: 'renewable-energy', tone: 'trinasolar',
+    primary: '#003759', accent: '#009cde',
+    description: '宽幅视频、能源产品展台、图文服务与渐变页脚；接入公司导航、首页、产品、新闻和询盘。',
+    modules: ['intro', 'products', 'cases', 'news', 'strength', 'video', 'inquiry'],
+  },
+  {
+    key: 'spec-supply-v1', version: '1.0.0', schemaVersion: 1,
+    reference: 'SpecSupply', referenceURL: 'https://www.aluprofileworks.com/',
+    name: '工程采购 · 规格目录', industry: 'general-b2b', tone: 'supply',
+    primary: '#17191c', accent: '#f16b34',
+    description: '深色工程首屏、橙色询盘弹窗、产品分类与规格对比。使用本公司内容，古建专属资料仅限原站。',
+    modules: ['products','intro','strength','cases','video','news','inquiry'],
+  },
 ] as const
 export type NewTemplate = (typeof newTemplates)[number]
 export const getNewTemplate = (key?: string | null) => newTemplates.find((item) => item.key === key)

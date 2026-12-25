@@ -1,0 +1,29 @@
+{
+  "web": [
+    "src/platform/video/types.ts",
+    "src/platform/video/presets.ts",
+    "src/platform/video/store.ts",
+    "src/platform/video/api.ts",
+    "src/platform/video/tts-config.ts",
+    "src/platform/video/tts-secrets.ts",
+    "src/platform/video/tts-api.ts",
+    "src/platform/components/VideoWorkspace/VideoTtsConfigPanel.tsx",
+    "src/platform/components/VideoWorkspace/VideoImageAIClient.tsx",
+    "src/platform/components/VideoWorkspace/VideoProjectListClient.tsx",
+    "src/platform/components/VideoWorkspace/StyleAndAudioControls.tsx",
+    "src/platform/components/VideoWorkspace/video-workspace.css",
+    "src/platform/components/WorkspaceShell/WorkspaceSideNavigation.tsx",
+    "src/platform/components/WorkspaceShell/WorkspaceFrame.tsx",
+    "src/app/(workspace)/workspace/[company]/video/image-ai/page.tsx",
+    "src/app/(workspace)/api/workspace/[company]/video/tts/route.ts",
+    "tests/int/video-tts.int.spec.ts",
+    "tests/int/video-tts-api.int.spec.ts"
+  ],
+  "engine": [
+    "scripts/speech_provider.py",
+    "scripts/test_speech_provider.py",
+    "scripts/providers/base.py",
+    "scripts/orchestrator.py",
+    ".gitignore"
+  ]
+}

@@ -12,7 +12,7 @@ export const Users: CollectionConfig = {
     delete: superAdmins,
     read: selfOrSuperAdmin,
     unlock: superAdmins,
-    update: selfOrSuperAdmin,
+    update: (args) => args.req.user?.roles?.includes('customer') ? false : selfOrSuperAdmin(args),
   },
   admin: {
     group: '系统设置',
@@ -44,6 +44,7 @@ export const Users: CollectionConfig = {
         { label: '内容编辑', value: 'editor' },
         { label: '销售人员', value: 'sales' },
         { label: '只读查看', value: 'viewer' },
+        { label: '商业客户', value: 'customer' },
       ],
     },
     {
@@ -60,5 +61,17 @@ export const Users: CollectionConfig = {
       },
     },
   ],
+  hooks: {
+    beforeChange: [({ data, originalDoc, req }) => {
+      const roles = data.roles || originalDoc?.roles
+      if (Array.isArray(roles) && roles.includes('customer')) {
+        const tenants = data.tenants || originalDoc?.tenants
+        if (roles.length !== 1 || !Array.isArray(tenants) || tenants.length !== 1)
+          throw new Error('商业客户账号必须仅关联一家公司')
+      }
+      if (req.user?.roles?.includes('customer')) throw new Error('请通过账号安全入口修改密码')
+      return data
+    }],
+  },
   timestamps: true,
 }

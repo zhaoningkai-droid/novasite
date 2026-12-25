@@ -1,0 +1,21 @@
+{
+  "model": {
+    "provider": "google_gemini",
+    "model": "gemini-4-hydrogen",
+    "visualAssetCount": 18,
+    "minAiImageShots": 1
+  },
+  "shots": 7,
+  "sourceKinds": [
+    "ai_image",
+    "ai_image",
+    "real_video",
+    "real_video",
+    "ai_image",
+    "real_video",
+    "ai_image"
+  ],
+  "pendingImages": 4,
+  "costEstimateCny": 0.8134,
+  "originalProjectModified": false
+}

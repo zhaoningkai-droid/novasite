@@ -1,3 +1,4 @@
+import TrinasolarDemo from '@/platform/trinasolar-demo/Demo'
 import { AllyDemo } from '@/platform/allynav-template'
 import { isAllyKey } from '@/platform/allynav-template/key'
 import { ReferenceDemo } from '@/platform/reference-templates/demo'
@@ -19,6 +20,10 @@ const kinds = new Set(['products', 'news', 'cases', 'about', 'faqs', 'contact'])
 
 export default async function ExecutiveTemplateDemoPage({ params, searchParams }: Props) {
   const [{ key, lang, path }, query] = await Promise.all([params, searchParams])
+  if (key === 'trinasolar-energy-v1') {
+    if (lang !== 'en') notFound()
+    return <TrinasolarDemo params={Promise.resolve({ slug: path })} searchParams={Promise.resolve(query)} />
+  }
   if (isAllyKey(key)) return <AllyDemo locale={lang} path={path} />
   if (isReferenceKey(key))
     return (

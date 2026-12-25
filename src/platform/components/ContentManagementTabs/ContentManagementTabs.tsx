@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 import './content-management-tabs.scss'
 
-type Tab = 'products' | 'news' | 'cases' | 'blog'
+type Tab = 'products' | 'news' | 'cases' | 'blog' | 'engineering'
 
 export function ContentManagementTabs({
   active,
@@ -38,6 +38,7 @@ export function ContentManagementTabs({
       icon: BookOpen,
     },
   ]
+  if(companySlug==='sinotile-sourcing')tabs.push({key:'engineering',label:'工程资料',href:'/workspace/'+companySlug+'/website/content/engineering',icon:BookOpen})
   return (
     <nav aria-label="内容管理类型" className="content-management-tabs">
       {tabs.map((tab) => {

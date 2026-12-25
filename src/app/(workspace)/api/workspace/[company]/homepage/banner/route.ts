@@ -152,7 +152,7 @@ export async function PATCH(request: Request, { params }: Context) {
   const { user } = await getMeUser()
   const store = await cookies()
   if (!user || !store.get('payload-token')?.value) return NextResponse.json({ message: '登录已失效，请重新登录。' }, { status: 401 })
-  if (!user.roles?.some((role) => settingsEditorRoles.includes(role))) {
+  if (!user.roles?.some((role) => [...settingsEditorRoles, 'customer'].includes(role))) {
     return NextResponse.json({ message: '当前账号没有修改首页内容的权限。' }, { status: 403 })
   }
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
@@ -177,7 +177,7 @@ export async function PATCH(request: Request, { params }: Context) {
   if (mode === 'strength' && hasIncompleteStrength) return NextResponse.json({ message: '每项企业实力请填写数字和说明，或移除空白项。' }, { status: 422 })
 
   const payload = await getPayload({ config })
-  const tenant = await payload.findByID({ collection: 'tenants', id: company.id, depth: 0, locale: company.defaultLocale, overrideAccess: false, user })
+  const tenant = await payload.findByID({ collection: 'tenants', context: { customerContentWrite: true }, id: company.id, depth: 0, locale: company.defaultLocale, overrideAccess: false, user })
   const existingHomepage = tenant.fixedPages?.homepage
   const existingExecutiveHome = (existingHomepage as (typeof existingHomepage & { executiveHome?: Record<string, unknown> }) | undefined)?.executiveHome || {}
   const homepageConfig = body.config && typeof body.config === 'object' && !Array.isArray(body.config) ? body.config as HomepageConfig : {}
@@ -287,7 +287,7 @@ export async function PATCH(request: Request, { params }: Context) {
     const footerBackgroundOverlay = boundedNumber(body.footerBackgroundOverlay, Number(existingFooterOverlay ?? 0.65), 0, 0.85, '页脚背景压暗程度')
     try {
       await payload.update({
-        collection: 'tenants', id: company.id, locale: company.defaultLocale, overrideAccess: false, user,
+        collection: 'tenants', context: { customerContentWrite: true }, id: company.id, locale: company.defaultLocale, overrideAccess: false, user,
         data: {
           fixedPages: {
             ...tenant.fixedPages,
@@ -317,7 +317,7 @@ export async function PATCH(request: Request, { params }: Context) {
     }
     try {
     await payload.update({
-      collection: 'tenants', id: company.id, locale: company.defaultLocale, overrideAccess: false, user,
+      collection: 'tenants', context: { customerContentWrite: true }, id: company.id, locale: company.defaultLocale, overrideAccess: false, user,
       data: { branding: logoID ? { ...tenant.branding, logo: logoID } : tenant.branding, fixedPages: { ...tenant.fixedPages, homepage: { ...existingHomepage, banners: normalizedBanners ?? existingHomepage?.banners ?? [], featuredNewsCategory: categoryID || null, inquiryRequiredFields: requiredFields(config.inquiryRequiredFields, existingHomepage?.inquiryRequiredFields), showNews: optionalBoolean(body?.showNews, existingHomepage?.showNews) }, footer: { ...tenant.fixedPages?.footer, intro: text(config.footerIntro ?? tenant.fixedPages?.footer?.intro), socialLinks: socialLinks(config.socialLinks, tenant.fixedPages?.footer?.socialLinks as Record<string, string> | undefined) } } } as Partial<Tenant>,
     })
     } catch (error) {
@@ -345,7 +345,7 @@ export async function PATCH(request: Request, { params }: Context) {
 
   try {
   await payload.update({
-    collection: 'tenants',
+    collection: 'tenants', context: { customerContentWrite: true },
     id: company.id,
     locale: company.defaultLocale,
     overrideAccess: false,

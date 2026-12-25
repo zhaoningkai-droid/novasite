@@ -1,0 +1,305 @@
+{
+  "shortTitle": "三位数就能配齐的中式影壁墙方案",
+  "hookTitle": "2.4×1.8米进门影壁全套构件780，工厂现货免费出效果图",
+  "publishSummary": "自建房院子进门有块好影壁，看着才大气吉利。2.4米宽、1.8米高进门影壁方案，包含一米圆福、四角角花、整圈回纹、上下小额枋和莲花底座，整套780，工厂现货直发还免费出效果图。",
+  "hashtags": [
+    "影壁墙",
+    "砖雕源头工厂",
+    "中式自建房",
+    "庭院影壁搭配"
+  ],
+  "cover": {
+    "headlineTop": "影壁搭配方案",
+    "headlineMain": "全套配齐780",
+    "subTag": "工厂现货直发，免费出效果图"
+  },
+  "shots": [
+    {
+      "shotId": "shot_01",
+      "order": 1,
+      "sourceKind": "ai_image",
+      "sectionTag": "进门影壁寓意",
+      "narrationText": "有门必有壁，有壁必吉祥。",
+      "highlightKeywords": [
+        "有门必有壁",
+        "有壁必吉祥"
+      ],
+      "selectedAssetId": null,
+      "preferredDurationSec": 3.0,
+      "aiImageSpec": {
+        "role": "courtyard_scene",
+        "prompt": "9:16 vertical realistic architectural photography looking through a traditional Chinese rural self-built house courtyard entrance gate toward a clean gray brick screen wall inside the yard, soft natural morning sunlight, green courtyard plants and stone paving, neat serene residential atmosphere, ultra sharp details, strictly no text, no Chinese characters, no calligraphy plaque, no watermark",
+        "afterPrompt": null,
+        "cameraMove": "push_in"
+      },
+      "overlay": {
+        "type": "feature_badge",
+        "badgeTitle": "德信古建",
+        "badgeSubtitle": "砖雕源头工厂现货",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "none",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "fade"
+    },
+    {
+      "shotId": "shot_02",
+      "order": 2,
+      "sourceKind": "ai_image",
+      "sectionTag": "标准尺寸方案",
+      "narrationText": "2.4 米宽、1.8 米高进门影壁搭配方案。",
+      "highlightKeywords": [
+        "2.4 米宽",
+        "1.8 米高",
+        "进门影壁"
+      ],
+      "selectedAssetId": null,
+      "preferredDurationSec": 4.0,
+      "aiImageSpec": {
+        "role": "architectural_context",
+        "prompt": "9:16 vertical front-facing realistic architectural scheme visualization of a 2.4m wide by 1.8m tall Chinese gray brick entrance screen wall mounted on a clean courtyard wall, centered large circular brick relief medallion with auspicious floral and cloud carving, four triangular carved corner flowers, continuous geometric key-fret border frame, upper and lower horizontal molded trim strips, and carved lotus-petal base plinth, natural daylight, architectural photography style, strictly no text, no Chinese characters, no watermark",
+        "afterPrompt": null,
+        "cameraMove": "pull_out"
+      },
+      "overlay": {
+        "type": "svg_callouts",
+        "badgeTitle": "",
+        "badgeSubtitle": "",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "shutter",
+        "callouts": [
+          {
+            "label": "宽 2.4 米",
+            "sub": "进门影壁标准跨度",
+            "xPercent": 50,
+            "yPercent": 24,
+            "appearRatio": 0.15
+          },
+          {
+            "label": "高 1.8 米",
+            "sub": "比例协调不压院子",
+            "xPercent": 78,
+            "yPercent": 54,
+            "appearRatio": 0.45
+          }
+        ],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "cut"
+    },
+    {
+      "shotId": "shot_03",
+      "order": 3,
+      "sourceKind": "real_video",
+      "sectionTag": "主画与角花",
+      "narrationText": "中间一米圆福，四角角花，",
+      "highlightKeywords": [
+        "一米圆福",
+        "四角角花"
+      ],
+      "selectedAssetId": "brick_066_img_7288",
+      "preferredDurationSec": 3.5,
+      "aiImageSpec": null,
+      "overlay": {
+        "type": "feature_badge",
+        "badgeTitle": "核心主景与角花",
+        "badgeSubtitle": "中间一米圆福 + 四角角花",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "pop_ui",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "cut"
+    },
+    {
+      "shotId": "shot_04",
+      "order": 4,
+      "sourceKind": "real_video",
+      "sectionTag": "边框与小额枋",
+      "narrationText": "外围整圈回纹，上下小额枋增加层次，",
+      "highlightKeywords": [
+        "整圈回纹",
+        "小额枋",
+        "增加层次"
+      ],
+      "selectedAssetId": "brick_063_img_7232",
+      "preferredDurationSec": 3.6,
+      "aiImageSpec": null,
+      "overlay": {
+        "type": "feature_badge",
+        "badgeTitle": "边框线脚搭配",
+        "badgeSubtitle": "整圈回纹 + 上下小额枋",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "none",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "cut"
+    },
+    {
+      "shotId": "shot_05",
+      "order": 5,
+      "sourceKind": "ai_image",
+      "sectionTag": "底座与整套价",
+      "narrationText": "下方莲花底座托底，整套 780。",
+      "highlightKeywords": [
+        "莲花底座",
+        "托底",
+        "780"
+      ],
+      "selectedAssetId": null,
+      "preferredDurationSec": 3.8,
+      "aiImageSpec": {
+        "role": "architectural_context",
+        "prompt": "9:16 vertical close-up lower-angle realistic architectural photography of a traditional Chinese gray brick courtyard screen wall bottom section featuring finely carved lotus-petal brick plinth base resting neatly on clean stone yard paving, crisp brick relief texture, natural daylight, strictly no text, no Chinese characters, no watermark",
+        "afterPrompt": null,
+        "cameraMove": "tilt_up"
+      },
+      "overlay": {
+        "type": "price_ticker",
+        "badgeTitle": "",
+        "badgeSubtitle": "",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "780",
+        "priceUnit": "元 / 整套构件",
+        "inquiryText": "2.4×1.8米影壁全套多少钱？",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "pop_ui",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "wipe_left"
+    },
+    {
+      "shotId": "shot_06",
+      "order": 6,
+      "sourceKind": "real_video",
+      "sectionTag": "工厂现货实拍",
+      "narrationText": "工厂现货，价格透明，",
+      "highlightKeywords": [
+        "工厂现货",
+        "价格透明"
+      ],
+      "selectedAssetId": "brick_056_img_7123",
+      "preferredDurationSec": 3.2,
+      "aiImageSpec": null,
+      "overlay": {
+        "type": "feature_badge",
+        "badgeTitle": "源头工厂现货",
+        "badgeSubtitle": "全套构件明码实价",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "none",
+        "callouts": [],
+        "checklistTitle": "",
+        "checklistItems": []
+      },
+      "transitionAfter": "fade"
+    },
+    {
+      "shotId": "shot_07",
+      "order": 7,
+      "sourceKind": "ai_image",
+      "sectionTag": "免费出图配单",
+      "narrationText": "免费出效果图，给自建房小院增添中式福气。",
+      "highlightKeywords": [
+        "效果图",
+        "自建房小院",
+        "中式福气"
+      ],
+      "selectedAssetId": null,
+      "preferredDurationSec": 4.5,
+      "aiImageSpec": {
+        "role": "courtyard_scene",
+        "prompt": "9:16 vertical warm golden-hour realistic architectural photography of a cozy Chinese rural self-built house courtyard with a completed gray brick carved screen wall facing the entrance, clean stone path and green bamboo leaves, welcoming peaceful residential courtyard vibe, strictly no text, no Chinese characters, no plaque calligraphy, no watermark",
+        "afterPrompt": null,
+        "cameraMove": "push_in"
+      },
+      "overlay": {
+        "type": "checklist_card",
+        "badgeTitle": "",
+        "badgeSubtitle": "",
+        "beforeLabel": "",
+        "afterLabel": "",
+        "vsLeft": "",
+        "vsRight": "",
+        "stampText": "",
+        "priceTarget": "",
+        "priceUnit": "",
+        "inquiryText": "",
+        "choiceA": "",
+        "choiceB": "",
+        "sfxHint": "pop_ui",
+        "callouts": [],
+        "checklistTitle": "2.4×1.8米影壁全套清单",
+        "checklistItems": [
+          "一米圆福 + 四角角花 + 整圈回纹",
+          "上下小额枋 + 下方莲花底座托底",
+          "工厂现货直发 · 免费出效果图"
+        ]
+      },
+      "transitionAfter": "fade"
+    }
+  ],
+  "director": {
+    "provider": "google_gemini",
+    "model": "gemini-4-hydrogen",
+    "visualAssetCount": 18,
+    "minAiImageShots": 1
+  }
+}

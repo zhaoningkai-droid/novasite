@@ -11,7 +11,11 @@ export async function renderSelectedTemplate(
   search: { category?: string | string[]; page?: string | string[] } = {},
 ) {
   const template = selectedNewTemplate(site)
-  if (!template) return null
+  if (
+    !template ||
+    (template.key === 'spec-supply-v1' && site.slug === 'sinotile-sourcing' && locale === 'en')
+  )
+    return null
   return renderTemplatePage({
     site,
     locale,

@@ -1,3 +1,5 @@
+import { sectionMetadata } from '@/platform/commercial/section-seo'
+import { zhPage, zhMeta } from '@/platform/antique-tile/Zh'
 import { renderSelectedTemplate } from '@/platform/new-templates/selected'
 import configPromise from '@payload-config'
 import type { Metadata } from 'next'
@@ -8,6 +10,9 @@ import { getPayload, type Where } from 'payload'
 import { copy, getSite, isSiteLocale, siteHref } from '@/platform/site'
 import { productCoverURL } from '@/platform/productImages'
 import { ExecutiveTenantProductList } from '@/platform/legacy-templates/ExecutiveTenantPages'
+import { isSinoTile } from '@/platform/antique-tile/content'
+import { MatrixIndex } from '@/platform/antique-tile/Pages'
+import { matrixIndexMetadata } from '@/platform/antique-tile/routes'
 
 type Props = {
   params: Promise<{ lang: string; site: string }>
@@ -36,15 +41,22 @@ const productKeywords = (product: { keywords?: unknown }) =>
     : []
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { lang } = await params
-  return isSiteLocale(lang) ? { title: copy[lang].products } : {}
+  const { lang, site: siteSlug } = await params
+  if (lang === 'zh') { const localized = await zhMeta(await params, 'products'); if (localized) return localized }
+
+  const site = lang === 'en' ? await getSite(siteSlug, 'en') : null
+  if (site && isSinoTile(site, lang)) return matrixIndexMetadata({ params }, 'products')
+  return sectionMetadata(siteSlug, lang, '/products', 'products')
 }
 
 export default async function ProductsPage({ params, searchParams }: Props) {
   const { lang, site: siteSlug } = await params
+  if (lang === 'zh') { const localized = await zhPage(await params, 'products'); if (localized) return localized }
+
   if (!isSiteLocale(lang)) notFound()
   const site = await getSite(siteSlug, lang)
   if (!site) notFound()
+  if (isSinoTile(site, lang)) return <MatrixIndex dimension="products" site={site} />
   const newPage = await renderSelectedTemplate(site, lang, ['products'], await searchParams)
   if (newPage) return newPage
 
@@ -99,11 +111,13 @@ export default async function ProductsPage({ params, searchParams }: Props) {
         ...(activeCategory ? [{ category: { equals: activeCategory.id } }] : []),
       ],
     }
+    const pageSize = 12
     const count = await payload.find({
       collection: 'products',
       locale: lang,
       depth: 0,
-      limit: 1,
+      limit: pageSize,
+      select: { id: true } as never,
       overrideAccess: true,
       where,
     })
@@ -114,9 +128,9 @@ export default async function ProductsPage({ params, searchParams }: Props) {
           collection: 'products',
           locale: lang,
           depth: 1,
-          limit: 12,
+          limit: pageSize,
           page,
-          sort: 'sortOrder,-publishedAt',
+          sort: ['sortOrder', '-publishedAt', 'id'],
           overrideAccess: true,
           where,
         })

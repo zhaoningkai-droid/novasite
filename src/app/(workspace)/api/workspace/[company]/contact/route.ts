@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { userHasRole } from '@/access/roles'
 import { getAccessibleWorkspaceCompanyBySlug } from '@/platform/workspace'
 import { getMeUser } from '@/utilities/getMeUser'
 import type { Tenant } from '@/payload-types'
@@ -20,7 +21,7 @@ export async function PATCH(request: Request, { params }: Context) {
   if (!user || !store.get('payload-token')?.value) {
     return NextResponse.json({ message: '登录已失效，请重新登录。' }, { status: 401 })
   }
-  if (!user.roles?.some((role) => role === 'super-admin' || role === 'site-admin')) {
+  if (!userHasRole(user, ['super-admin', 'site-admin', 'customer'])) {
     return NextResponse.json({ message: '当前账号没有修改联系信息的权限。' }, { status: 403 })
   }
   const company = await getAccessibleWorkspaceCompanyBySlug(user, slug)
@@ -64,11 +65,11 @@ export async function PATCH(request: Request, { params }: Context) {
       }, { status: 422 })
     }
   }
-  const tenant = await payload.findByID({ collection: 'tenants', id: company.id,
-    depth: 0, locale: 'zh', overrideAccess: false, user })
+  const tenant = await payload.findByID({ collection: 'tenants', context: { customerContentWrite: true }, id: company.id,
+    depth: 0, locale: company.defaultLocale, overrideAccess: false, user })
   const page = tenant.fixedPages?.contactPage
   try {
-    await payload.update({ collection: 'tenants', id: company.id, locale: 'zh',
+    await payload.update({ collection: 'tenants', context: { customerContentWrite: true }, id: company.id, locale: company.defaultLocale,
       overrideAccess: false, user, data: {
         contact: { ...tenant.contact, address, email, phone, whatsapp, ...images },
         fixedPages: { ...tenant.fixedPages, contactPage: {
