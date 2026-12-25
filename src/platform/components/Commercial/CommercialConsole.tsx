@@ -541,7 +541,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 step=".01"
                 required
                 aria-label="A 档基础启航版价格"
-                defaultValue={(data.settings.plans_config?.basic ?? data.settings.basic_price_fen ?? 26900) / 100}
+                defaultValue={(data.settings.plans_config?.basic ?? data.settings.basic_price_fen ?? 39900) / 100}
               />
               <input
                 name="standard"
@@ -550,7 +550,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 step=".01"
                 required
                 aria-label="B 档中英标准版价格"
-                defaultValue={(data.settings.plans_config?.standard ?? 59900) / 100}
+                defaultValue={(data.settings.plans_config?.standard ?? 66600) / 100}
               />
               <input
                 name="export"
@@ -559,7 +559,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 step=".01"
                 required
                 aria-label="C 档外贸多语版价格"
-                defaultValue={(data.settings.plans_config?.export ?? 128000) / 100}
+                defaultValue={(data.settings.plans_config?.export ?? 89900) / 100}
               />
               <input
                 name="growth"
@@ -568,7 +568,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 step=".01"
                 required
                 aria-label="D 档外贸全域增长版价格"
-                defaultValue={(data.settings.plans_config?.growth ?? 268000) / 100}
+                defaultValue={(data.settings.plans_config?.growth ?? 168000) / 100}
               />
               <input
                 name="pro"
@@ -1251,15 +1251,23 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 </ConsoleForm>
                 <div className="console-export-box">
                   <div>
-                    <strong>客户独立源码包导出（Static Bundle .zip）</strong>
-                    <small>仅导出当前选中公司的独立静态站点代码，不含平台密钥。</small>
+                    <strong>客户源码与私有部署包导出</strong>
+                    <small>399/666 档交付静态源码；899 及以上档位可导出带独立管理后台的私有化部署包。</small>
                   </div>
-                  <a
-                    className="console-preview-link"
-                    href={`/api/platform/commercial/export-source?tenant=${selected}`}
-                  >
-                    导出客户独立源码 (.zip)
-                  </a>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <a
+                      className="console-preview-link"
+                      href={`/api/platform/commercial/export-source?tenant=${selected}`}
+                    >
+                      导出静态源码 (.zip)
+                    </a>
+                    <a
+                      className="console-preview-link"
+                      href={`/api/platform/commercial/export-deploy-bundle?tenantId=${selected}`}
+                    >
+                      导出带后台部署包 (899档)
+                    </a>
+                  </div>
                 </div>
                 <ConsoleForm
                   onSubmit={async (e) => {
