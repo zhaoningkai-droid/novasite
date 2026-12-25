@@ -112,7 +112,7 @@ function hostedRequest(request: NextRequest, dynamicBinding: DynamicBinding = nu
       return response
     }
     if (atPath(path, '/showcase') || atPath(path, '/template-demo') || atPath(path, '/_next') ||
-      atPath(path, '/template-demos') || atPath(path, '/images') || atPath(path, '/fonts') ||
+      atPath(path, '/template-demos') || atPath(path, '/sites') || atPath(path, '/images') || atPath(path, '/fonts') ||
       atPath(path, '/assets') || ['/favicon.ico','/favicon.svg','/logo.svg','/logo.png'].includes(path)) {
       const response = next()
       response.headers.set('X-Robots-Tag','noindex, nofollow')

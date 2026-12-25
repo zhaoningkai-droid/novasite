@@ -6,6 +6,8 @@ import type { Tenant } from '@/payload-types'
 import { copy, getBaseURL, jsonLD, locales, siteHref, type SiteLocale } from '@/platform/site'
 import { CustomerBrand } from '@/platform/components/CustomerBrand/CustomerBrand'
 import { sortedNavigation } from '@/platform/navigation-model'
+import '@/app/(sites)/s/[site]/[lang]/site.css'
+import '@/app/(sites)/s/[site]/[lang]/atelier.css'
 
 export async function LegacyShell({site, locale: lang, children, base}: {
   site: Tenant; locale: SiteLocale; base?: string; children: React.ReactNode
