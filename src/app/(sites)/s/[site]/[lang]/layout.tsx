@@ -454,7 +454,7 @@ export default async function SiteLayout({ children, params }: Props) {
               <div className="ed-container ed-footer__content">
                 <div className="ed-footer__brand">
                   <a
-                    aria-label={site.branding.companyName}
+                    aria-label={site.branding?.companyName || site.name || ''}
                     className="ed-brand"
                     href={siteHref(siteSlug, lang, '', cleanSinoTileLinks)}
                   >
@@ -469,11 +469,11 @@ export default async function SiteLayout({ children, params }: Props) {
                       />
                     ) : (
                       <span aria-hidden="true" className="ed-brand__mark">
-                        {site.branding.companyName.slice(0, 1)}
+                        {(site.branding?.companyName || site.name || 'N').slice(0, 1)}
                       </span>
                     )}
                     <span className="ed-brand__wordmark">
-                      <strong>{site.branding.companyName}</strong>
+                      <strong>{site.branding?.companyName || site.name || ''}</strong>
                     </span>
                   </a>
                   {homepageFooter?.intro || site.branding.tagline ? (
