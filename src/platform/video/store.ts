@@ -802,20 +802,6 @@ export function createVideoWorkerQueue(pool: Pool) {
       }
     },
 
-    async deleteProject(id: string): Promise<{ id: string; jobCode: string } | null> {
-      const existing = await this.getProject(id)
-      if (!existing) return null
-      if (existing.status === 'running') {
-        throw new VideoDomainError('JOB_RUNNING', '任务正在后台处理中，请先取消后再删除。', 409)
-      }
-      const res = await pool.query(
-        `DELETE FROM platform_video.projects WHERE tenant_id = $1 AND id = $2::uuid RETURNING id, job_code`,
-        [tenantId, id],
-      )
-      if (!res.rows[0]) return null
-      return { id: String(res.rows[0].id), jobCode: String(res.rows[0].job_code || '') }
-    },
-
     async heartbeat(
       projectId: string,
       leaseOwner: string,
@@ -942,20 +928,6 @@ export function createVideoWorkerQueue(pool: Pool) {
       } finally {
         client.release()
       }
-    },
-
-    async deleteProject(id: string): Promise<{ id: string; jobCode: string } | null> {
-      const existing = await this.getProject(id)
-      if (!existing) return null
-      if (existing.status === 'running') {
-        throw new VideoDomainError('JOB_RUNNING', '任务正在后台处理中，请先取消后再删除。', 409)
-      }
-      const res = await pool.query(
-        `DELETE FROM platform_video.projects WHERE tenant_id = $1 AND id = $2::uuid RETURNING id, job_code`,
-        [tenantId, id],
-      )
-      if (!res.rows[0]) return null
-      return { id: String(res.rows[0].id), jobCode: String(res.rows[0].job_code || '') }
     },
   }
 }
