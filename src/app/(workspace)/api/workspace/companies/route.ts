@@ -6,8 +6,9 @@ import config from '@payload-config'
 import { getMeUser } from '@/utilities/getMeUser'
 import { getLegacyTemplate } from '@/platform/legacy-template-catalog'
 import { getNewTemplate } from '@/platform/new-templates/registry'
+import { isSiteLocale, type SiteLocale } from '@/platform/site-locales'
 
-const locales = ['zh', 'en', 'ru', 'id'] as const
+const defaultSeedLocales: readonly SiteLocale[] = ['zh', 'en', 'ru', 'id']
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
@@ -26,7 +27,7 @@ const templateName = (key?: string) => {
   return getNewTemplate(key)?.name || '工业深色模板'
 }
 
-const navigationItems = {
+const navigationItems: Record<SiteLocale, ReadonlyArray<{ label: string; href: string }>> = {
   zh: [
     { label: '首页', href: '/' },
     { label: '产品中心', href: '/products' },
@@ -45,6 +46,42 @@ const navigationItems = {
     { label: 'FAQ', href: '/faq' },
     { label: 'Contact', href: '/contact' },
   ],
+  es: [
+    { label: 'Inicio', href: '/' },
+    { label: 'Productos', href: '/products' },
+    { label: 'Noticias', href: '/news' },
+    { label: 'Casos', href: '/cases' },
+    { label: 'Nosotros', href: '/about' },
+    { label: 'FAQ', href: '/faq' },
+    { label: 'Contacto', href: '/contact' },
+  ],
+  fr: [
+    { label: 'Accueil', href: '/' },
+    { label: 'Produits', href: '/products' },
+    { label: 'Actualités', href: '/news' },
+    { label: 'Études de cas', href: '/cases' },
+    { label: 'À propos', href: '/about' },
+    { label: 'FAQ', href: '/faq' },
+    { label: 'Contact', href: '/contact' },
+  ],
+  de: [
+    { label: 'Startseite', href: '/' },
+    { label: 'Produkte', href: '/products' },
+    { label: 'Neuigkeiten', href: '/news' },
+    { label: 'Referenzen', href: '/cases' },
+    { label: 'Über uns', href: '/about' },
+    { label: 'FAQ', href: '/faq' },
+    { label: 'Kontakt', href: '/contact' },
+  ],
+  pt: [
+    { label: 'Início', href: '/' },
+    { label: 'Produtos', href: '/products' },
+    { label: 'Notícias', href: '/news' },
+    { label: 'Casos', href: '/cases' },
+    { label: 'Sobre', href: '/about' },
+    { label: 'FAQ', href: '/faq' },
+    { label: 'Contato', href: '/contact' },
+  ],
   ru: [
     { label: 'Главная', href: '/' },
     { label: 'Продукция', href: '/products' },
@@ -53,6 +90,33 @@ const navigationItems = {
     { label: 'О нас', href: '/about' },
     { label: 'FAQ', href: '/faq' },
     { label: 'Контакты', href: '/contact' },
+  ],
+  ar: [
+    { label: 'الرئيسية', href: '/' },
+    { label: 'المنتجات', href: '/products' },
+    { label: 'الأخبار', href: '/news' },
+    { label: 'المشاريع', href: '/cases' },
+    { label: 'من نحن', href: '/about' },
+    { label: 'الأسئلة', href: '/faq' },
+    { label: 'اتصل بنا', href: '/contact' },
+  ],
+  ja: [
+    { label: 'ホーム', href: '/' },
+    { label: '製品一覧', href: '/products' },
+    { label: 'ニュース', href: '/news' },
+    { label: '導入事例', href: '/cases' },
+    { label: '会社概要', href: '/about' },
+    { label: 'FAQ', href: '/faq' },
+    { label: 'お問い合わせ', href: '/contact' },
+  ],
+  ko: [
+    { label: '홈', href: '/' },
+    { label: '제품소개', href: '/products' },
+    { label: '뉴스', href: '/news' },
+    { label: '적용사례', href: '/cases' },
+    { label: '회사소개', href: '/about' },
+    { label: 'FAQ', href: '/faq' },
+    { label: '문의하기', href: '/contact' },
   ],
   id: [
     { label: 'Beranda', href: '/' },
@@ -63,19 +127,26 @@ const navigationItems = {
     { label: 'FAQ', href: '/faq' },
     { label: 'Kontak', href: '/contact' },
   ],
-} as const
+}
 
-const quickLinks = {
+const quickLinks: Record<SiteLocale, ReadonlyArray<{ label: string; href: string }>> = {
   zh: [{ label: '产品中心', href: '/products' }, { label: '案例中心', href: '/cases' }, { label: '新闻资讯', href: '/news' }, { label: '联系我们', href: '/contact' }],
   en: [{ label: 'Products', href: '/products' }, { label: 'Cases', href: '/cases' }, { label: 'News', href: '/news' }, { label: 'Contact', href: '/contact' }],
+  es: [{ label: 'Productos', href: '/products' }, { label: 'Casos', href: '/cases' }, { label: 'Noticias', href: '/news' }, { label: 'Contacto', href: '/contact' }],
+  fr: [{ label: 'Produits', href: '/products' }, { label: 'Études de cas', href: '/cases' }, { label: 'Actualités', href: '/news' }, { label: 'Contact', href: '/contact' }],
+  de: [{ label: 'Produkte', href: '/products' }, { label: 'Referenzen', href: '/cases' }, { label: 'Neuigkeiten', href: '/news' }, { label: 'Kontakt', href: '/contact' }],
+  pt: [{ label: 'Produtos', href: '/products' }, { label: 'Casos', href: '/cases' }, { label: 'Notícias', href: '/news' }, { label: 'Contato', href: '/contact' }],
   ru: [{ label: 'Продукция', href: '/products' }, { label: 'Кейсы', href: '/cases' }, { label: 'Новости', href: '/news' }, { label: 'Контакты', href: '/contact' }],
+  ar: [{ label: 'المنتجات', href: '/products' }, { label: 'المشاريع', href: '/cases' }, { label: 'الأخبار', href: '/news' }, { label: 'اتصل بنا', href: '/contact' }],
+  ja: [{ label: '製品一覧', href: '/products' }, { label: '導入事例', href: '/cases' }, { label: 'ニュース', href: '/news' }, { label: 'お問い合わせ', href: '/contact' }],
+  ko: [{ label: '제품소개', href: '/products' }, { label: '적용사례', href: '/cases' }, { label: '뉴스', href: '/news' }, { label: '문의하기', href: '/contact' }],
   id: [{ label: 'Produk', href: '/products' }, { label: 'Kasus', href: '/cases' }, { label: 'Berita', href: '/news' }, { label: 'Kontak', href: '/contact' }],
-} as const
+}
 
-const seedBasics = async ({ payload, tenantID, user }: { payload: Awaited<ReturnType<typeof getPayload>>, tenantID: number, user: NonNullable<Awaited<ReturnType<typeof getMeUser>>['user']> }) => {
+const seedBasics = async ({ payload, tenantID, user, targetLocales }: { payload: Awaited<ReturnType<typeof getPayload>>, tenantID: number, user: NonNullable<Awaited<ReturnType<typeof getMeUser>>['user']>, targetLocales: readonly SiteLocale[] }) => {
   // Navigation writes share the company's translation lock. Initialise one at
   // a time and do not populate relations we discard, keeping the small pool free.
-  for (const locale of locales) await payload.create({
+  for (const locale of targetLocales) await payload.create({
     collection: 'site-navigation',
     depth: 0,
     overrideAccess: false,
@@ -132,6 +203,9 @@ async function createCompany(request: Request) {
     templateID = selectedTemplate?.id
   }
 
+  const enabledLocales: SiteLocale[] = Array.isArray(body?.enabledLocales) && body.enabledLocales.length && body.enabledLocales.every((l: unknown) => typeof l === 'string' && isSiteLocale(l))
+    ? [...new Set<SiteLocale>(body.enabledLocales as SiteLocale[])]
+    : [...defaultSeedLocales]
   const now = new Date().toISOString()
   const tenant = await payload.create({
     collection: 'tenants',
@@ -144,8 +218,8 @@ async function createCompany(request: Request) {
       status: 'building',
       primaryDomain: '',
       previewDomain: temporarySiteOrigin(slug) || new URL(`/s/${slug}/zh`, process.env.NEXT_PUBLIC_SERVER_URL || request.url).href,
-      defaultLocale: Array.isArray(body?.enabledLocales) && locales.includes(body.enabledLocales[0]) ? body.enabledLocales[0] : 'zh',
-      enabledLocales: Array.isArray(body?.enabledLocales) && body.enabledLocales.length && body.enabledLocales.every((l: any) => locales.includes(l)) ? body.enabledLocales : ['zh', 'en', 'ru', 'id'],
+      defaultLocale: enabledLocales[0] || 'zh',
+      enabledLocales,
       selectedTemplate: templateID,
       templateVersion: selectedTemplate?.version || '1.0.0',
       templateAppliedAt: now,
@@ -201,8 +275,21 @@ async function createCompany(request: Request) {
     } as any,
   })
 
+  await payload.update({
+    collection: 'tenants',
+    id: tenant.id,
+    locale: 'en',
+    overrideAccess: false,
+    user,
+    data: {
+      branding: {
+        companyName: name,
+      },
+    } as any,
+  })
+
   try {
-    await seedBasics({ payload, tenantID: tenant.id, user })
+    await seedBasics({ payload, tenantID: tenant.id, user, targetLocales: enabledLocales })
   } catch (error) {
     return NextResponse.json({
       message: '公司已创建，但默认导航初始化未完全成功，请进入工作台后补充。',

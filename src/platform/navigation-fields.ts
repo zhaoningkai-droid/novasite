@@ -28,6 +28,7 @@ export const prepareNavigationItems: CollectionBeforeChangeHook = async ({ data,
     let key = worker && Number.isSafeInteger(item.translationKey) ? Number(item.translationKey) : Number(old?.translationKey || 0)
     // A sequence supplies collision-free IDs in the existing durable translation queue.
     if (!key) {
+      await contentTransaction(req).execute(sql`CREATE SEQUENCE IF NOT EXISTS site_navigation_item_translation_key_seq MINVALUE 1 MAXVALUE 67108862`)
       const result = await contentTransaction(req).execute(sql`SELECT nextval('site_navigation_item_translation_key_seq') AS key`) as { rows: Array<{ key: string }> }
       key = Number(result.rows[0].key)
     }
