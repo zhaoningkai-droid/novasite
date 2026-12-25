@@ -24,7 +24,7 @@ const PACKAGES = [
   },
   {
     key: 'standard',
-    badge: 'B · 外贸多语走量版（主推）',
+    badge: 'B · 出海多语版（主推）',
     title: '任选 4 国语言 + Google + 源码交付',
     price: '¥666',
     renewal: '次年续费折半 ¥333/年',
@@ -41,7 +41,7 @@ const PACKAGES = [
   },
   {
     key: 'export',
-    badge: 'C · 外贸 GEO 旗舰版（推荐）',
+    badge: 'C · 全域 GEO 旗舰版（推荐）',
     title: '8 国语言 + GEO 知识库 + 后台可私有部署',
     price: '¥899',
     renewal: '次年续费折半 ¥449/年（私有部署 0 续费）',
@@ -57,7 +57,7 @@ const PACKAGES = [
   },
   {
     key: 'growth',
-    badge: 'D · 全能营销 / 定制尊享版',
+    badge: 'D · 全案尊享定制版',
     title: '8 国 GEO + AI 云剪 / 参考站定制',
     price: '¥1,680',
     renewal: '次年续费折半 ¥840/年（私有部署 0 续费）',

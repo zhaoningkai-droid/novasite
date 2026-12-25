@@ -45,11 +45,13 @@ export function SupplyHome({
   zh = false,
   clean,
   edits,
+  demoOnly = false,
 }: {
   edits?: Edits
   zh?: boolean
   site?: Tenant
   clean: boolean
+  demoOnly?: boolean
 }) {
   const tr = translator(zh)
   const routes = [
@@ -216,7 +218,7 @@ export function SupplyHome({
     ],
   ]
   const href = (path: string) =>
-    siteHref(site?.slug ?? SINO_TILE_SLUG, zh ? 'zh' : 'en', path, clean)
+    demoOnly ? '#catalog' : siteHref(site?.slug ?? SINO_TILE_SLUG, zh ? 'zh' : 'en', path, clean)
   const solutions = matrixByDimension('solutions').map((p) =>
     zh ? zhMatrix(p, edits) : edits ? editedMatrix(p, edits) : p,
   )

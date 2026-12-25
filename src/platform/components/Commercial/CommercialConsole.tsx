@@ -540,7 +540,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 min="0"
                 step=".01"
                 required
-                aria-label="A 档基础启航版价格"
+                aria-label="A 档启航双语版价格"
                 defaultValue={(data.settings.plans_config?.basic ?? data.settings.basic_price_fen ?? 39900) / 100}
               />
               <input
@@ -549,7 +549,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 min="0"
                 step=".01"
                 required
-                aria-label="B 档中英标准版价格"
+                aria-label="B 档出海多语版价格"
                 defaultValue={(data.settings.plans_config?.standard ?? 66600) / 100}
               />
               <input
@@ -558,7 +558,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 min="0"
                 step=".01"
                 required
-                aria-label="C 档外贸多语版价格"
+                aria-label="C 档全域 GEO 旗舰版价格"
                 defaultValue={(data.settings.plans_config?.export ?? 89900) / 100}
               />
               <input
@@ -567,7 +567,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 min="0"
                 step=".01"
                 required
-                aria-label="D 档外贸全域增长版价格"
+                aria-label="D 档全案尊享定制版价格"
                 defaultValue={(data.settings.plans_config?.growth ?? 168000) / 100}
               />
               <input

@@ -41,7 +41,7 @@ export function SupplyDemo() {
         <div style={{ textAlign: 'center', padding: 8, background: '#f5f2ea', fontSize: 13 }}>
           Template preview · Sending disabled here. Catalog links open the SinoTile site.
         </div>
-        <SupplyHome clean={false} />
+        <SupplyHome clean={false} demoOnly />
         <FloatingChat />
         <SupplyFooter slug={SINO_TILE_SLUG} clean={false} />
       </div>
