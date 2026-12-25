@@ -112,9 +112,11 @@ body:has(.showcase),body:has(.preview-frame){margin:0;background:#f7f8fc}
 .showcase-package-header span{font-size:11px;color:#8d80b6;letter-spacing:1px}
 .showcase-package-header h2{font-size:22px;margin:6px 0 8px;letter-spacing:-.4px}
 .showcase-package-header p{font-size:13px;color:#667085;margin:0}
-.showcase-contact-pill{background:#f7f5fe;border:1px solid #e2dbf6;border-radius:10px;padding:10px 16px}
+.showcase-contact-pill{background:#f7f5fe;border:1px solid #e2dbf6;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:12px}
 .showcase-contact-pill small{display:block;font-size:11px;color:#7a6b9f}
-.showcase-contact-pill strong{font-size:14px;color:#5145cb;overflow-wrap:anywhere}
+.showcase-contact-pill strong{display:block;font-size:14px;color:#5145cb;overflow-wrap:anywhere}
+.showcase-taobao-btn{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:5px 10px;border-radius:6px;background:#6558e8;color:#fff;font-size:12px;font-weight:550}
+.showcase-contact-qr{border-radius:6px;border:1px solid #e2dbf6;background:#fff;object-fit:contain}
 .showcase-packages-grid{display:grid;grid-template-columns:1fr;gap:18px}
 .showcase-package-features{display:flex;flex-direction:column;gap:8px}
 .showcase-package-features>span{display:flex;gap:7px;align-items:flex-start;font-size:12px;color:#525d72;line-height:1.5}

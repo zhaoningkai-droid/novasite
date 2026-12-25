@@ -14,6 +14,7 @@ type Props = {
   canManageInquiries?: boolean
   customerMode?: boolean
   customerBrand?: { name: string; logoURL?: string }
+  serviceNotice?: { level: 'warning' | 'danger'; text: string }
 }
 
 export function WorkspaceShell(props: Props) {

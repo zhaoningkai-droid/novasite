@@ -416,7 +416,7 @@ export function AllyTemplate({
       title: 'Grow With Us',
       description:
         'Share your company, location and experience to explore a potential dealer partnership.',
-      heading: 'Become An AllyNav Dealer',
+      heading: 'Become A Demo Dealer',
     },
     'make-an-inquiry': {
       label: 'Make An Inquiry',
@@ -429,7 +429,7 @@ export function AllyTemplate({
       label: 'Find A Dealer',
       title: 'Find A Local Dealer',
       description:
-        'Search the small set of illustrative regions in this template. These are demo entries, not verified AllyNav dealer listings.',
+        'Search the small set of illustrative regions in this template. These are demo entries, not verified dealer listings.',
       heading: 'Search Demo Regions',
     },
   }
@@ -625,7 +625,7 @@ export function AllyTemplate({
                 <p>
                   {m
                     ? m.intro?.text
-                    : 'At AllyNav, we revolutionize agriculture with cutting-edge technology to improve efficiency, sustainability, and maximize yields. Explore the impact of our smart agriculture solutions on global farming.'}
+                    : 'At TuoyeTech, we revolutionize agriculture with cutting-edge technology to improve efficiency, sustainability, and maximize yields. Explore the impact of our smart agriculture solutions on global farming.'}
                 </p>
               </div>
               <div className="an-stats">
@@ -851,10 +851,10 @@ export function AllyTemplate({
                       : undefined
                   }
                 >
-                  <h1>{m ? pageTitle : 'Discover AllyNav Products'}</h1>
+                  <h1>{m ? pageTitle : 'Discover Demo Products'}</h1>
                 </div>
               ) : !['product', 'contact'].includes(kind) ? (
-                <h1>{!m && kind === 'about' ? 'AllyNav, All for Agriculture' : pageTitle}</h1>
+                <h1>{!m && kind === 'about' ? 'TuoyeTech, All for Agriculture' : pageTitle}</h1>
               ) : null}
               {m?.summary && <p>{m.summary}</p>}
             </section>

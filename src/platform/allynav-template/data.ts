@@ -1,6 +1,6 @@
 const a = '/sites/allynav/'
 export const sample = {
-  company: 'ALLYNAV',
+  company: 'TUOYE TECH',
   logo: a + 'logo-allynav.svg',
   hero: [a + 'Precision-Agriculture-Solutions.png', a + 'Agricultural-Robotics-1.png'],
   aboutImage: a + 'Orchard-Robots-2.png',

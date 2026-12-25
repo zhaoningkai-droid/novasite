@@ -77,6 +77,7 @@ type Props = {
   canManageInquiries?: boolean
   customerMode?: boolean
   customerBrand?: { name: string; logoURL?: string }
+  serviceNotice?: { level: 'warning' | 'danger'; text: string }
 }
 
 export function WorkspaceFrame({
@@ -89,6 +90,7 @@ export function WorkspaceFrame({
   canManageInquiries = false,
   customerMode = false,
   customerBrand,
+  serviceNotice,
 }: Props) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -235,6 +237,23 @@ export function WorkspaceFrame({
               </a>
             </div>
             <main className="workspace-shell__content" id="workspace-main" tabIndex={-1}>
+              {serviceNotice ? (
+                <div
+                  role="status"
+                  style={{
+                    marginBottom: 14,
+                    padding: '10px 14px',
+                    borderRadius: 10,
+                    fontSize: 13,
+                    fontWeight: 500,
+                    border: serviceNotice.level === 'danger' ? '1px solid #fecaca' : '1px solid #fde68a',
+                    background: serviceNotice.level === 'danger' ? '#fef2f2' : '#fffbeb',
+                    color: serviceNotice.level === 'danger' ? '#991b1b' : '#92400e',
+                  }}
+                >
+                  {serviceNotice.text}
+                </div>
+              ) : null}
               <div className="workspace-shell__page" key={pathname}>
                 {children}
               </div>

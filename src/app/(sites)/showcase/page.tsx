@@ -113,6 +113,12 @@ export default async function Showcase({
   const requested = resolved.category
   const query = (resolved.q || '').trim()
   const keyword = query.toLowerCase()
+  const plansConfig = (settings?.plans_config && typeof settings.plans_config === 'object' ? settings.plans_config : {}) as Record<string, number>
+  const formatPlanPrice = (key: string, fallback: string) => {
+    const fen = plansConfig[key]
+    return typeof fen === 'number' && Number.isFinite(fen) && fen > 0 ? `¥${Math.round(fen / 100).toLocaleString('zh-CN')}` : fallback
+  }
+  const safeTaobaoUrl = typeof settings?.taobao_url === 'string' && /^https?:\/\//i.test(settings.taobao_url) ? settings.taobao_url : ''
   const category = requested && categories.includes(requested) ? requested : ''
   const visible = items.filter((item) => {
     if (category && item.category !== category) return false
@@ -321,10 +327,20 @@ export default async function Showcase({
             <h2>选择适合您的建站套餐</h2>
             <p>选定模板后，将 3 位模板编号发给客服，我们提供资料收集表协助您极速上线。</p>
           </div>
-          {settings?.contact_text ? (
+          {settings?.contact_text || settings?.contact_qr_asset_id || safeTaobaoUrl ? (
             <div className="showcase-contact-pill">
-              <small>咨询与下单联系</small>
-              <strong>{settings.contact_text}</strong>
+              <div>
+                <small>咨询与下单联系</small>
+                {settings?.contact_text ? <strong>{settings.contact_text}</strong> : null}
+                {safeTaobaoUrl ? (
+                  <a className="showcase-taobao-btn" href={safeTaobaoUrl} rel="noopener noreferrer" target="_blank">
+                    前往官方店铺下单 <ArrowUpRight size={14} />
+                  </a>
+                ) : null}
+              </div>
+              {settings?.contact_qr_asset_id ? (
+                <img alt="客服微信二维码" className="showcase-contact-qr" height="68" src={'/showcase/assets/' + settings.contact_qr_asset_id} width="68" />
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -340,7 +356,7 @@ export default async function Showcase({
                 {pkg.title}
                 {settings?.show_prices ? (
                   <small>
-                    {pkg.price} <i>{pkg.renewal}</i>
+                    {formatPlanPrice(pkg.key, pkg.price)} <i>{pkg.renewal}</i>
                   </small>
                 ) : null}
               </h3>

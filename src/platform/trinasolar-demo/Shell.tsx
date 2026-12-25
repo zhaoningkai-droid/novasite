@@ -30,12 +30,12 @@ const regionGroups: { label: string; items: [string, string][] }[] = [
 ];
 
 const socialLinks = [
-  ["Trinahub","https://hub.trinasolar.com/landing-page"],
-  ["Facebook","https://www.facebook.com/Trinasolar"],
-  ["X","https://x.com/TrinaSolarUS"],
-  ["LinkedIn","https://www.linkedin.com/company/trina-solar/"],
-  ["YouTube","https://www.youtube.com/@TrinasolarUS"],
-  ["Instagram","https://www.instagram.com/trinasolarusa/"],
+  ["TechHub","#demo-social"],
+  ["Facebook","#demo-social"],
+  ["X","#demo-social"],
+  ["LinkedIn","#demo-social"],
+  ["YouTube","#demo-social"],
+  ["Instagram","#demo-social"],
 ];
 
 const socialIconBase = "https://www-cdn.trinasolar.com/wwwstorage/public/images/us/footer/";
@@ -49,8 +49,8 @@ const policyLinks = [
   ["Legal contacts","/template-demo/trinasolar-energy-v1/en/legal-contacts/"],
   ["Legal Statement","/template-demo/trinasolar-energy-v1/en/legal-statement/"],
   ["Privacy Policy","/template-demo/trinasolar-energy-v1/en/private-policy/"],
-  ["Join Us","https://www.linkedin.com/company/trina-solar/jobs/"],
-  ["Complaint & Reporting","https://audit.trinasolar.com/#/"],
+  ["Join Us","/template-demo/trinasolar-energy-v1/en/contact-us/"],
+  ["Compliance","/template-demo/trinasolar-energy-v1/en/legal-statement/"],
 ];
 
 const headerNavigation = navigation;

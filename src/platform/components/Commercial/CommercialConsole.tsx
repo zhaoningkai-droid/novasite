@@ -18,6 +18,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
   const [template, setTemplate] = useState('')
   const [cover, setCover] = useState('')
   const [logo, setLogo] = useState('')
+  const [qrAsset, setQrAsset] = useState('')
   const [editing, setEditing] = useState<any>(null)
   const [client, setClient] = useState<any>(null)
   const [clientTenant, setClientTenant] = useState('')
@@ -204,7 +205,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
     e.preventDefault()
     return new FormData(e.currentTarget)
   }
-  const upload = async (file?: File, target: 'cover' | 'logo' = 'cover') => {
+  const upload = async (file?: File, target: 'cover' | 'logo' | 'qr' = 'cover') => {
     if (!file) return
     setUploading(true)
     try {
@@ -214,6 +215,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
       const d = await r.json()
       if (r.ok) {
         if (target === 'logo') setLogo(d.id)
+        else if (target === 'qr') setQrAsset(d.id)
         else setCover(d.id)
       } else setMessage(d.message)
     } catch {
@@ -486,11 +488,19 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                   action: 'settings',
                   brandName: f.get('brand'),
                   logoId: logo || data.settings.logo_id,
+                  contactQrAssetId: qrAsset || data.settings.contact_qr_asset_id,
+                  taobaoUrl: f.get('taobao'),
                   contactText: f.get('contact'),
                   showPrices: f.has('prices'),
                   basicPrice: yuanToFen(f.get('basic')),
                   proPrice: yuanToFen(f.get('pro')),
                   proDescription: f.get('description'),
+                  plansConfig: {
+                    basic: yuanToFen(f.get('basic')),
+                    standard: yuanToFen(f.get('standard')),
+                    export: yuanToFen(f.get('export')),
+                    growth: yuanToFen(f.get('growth')),
+                  },
                 })
               }}
             >
@@ -502,11 +512,25 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                   onChange={(e) => void upload(e.target.files?.[0], 'logo')}
                 />
               </label>
+              <label>
+                客服微信二维码{' '}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => void upload(e.target.files?.[0], 'qr')}
+                />
+              </label>
               <input name="brand" required defaultValue={data.settings.brand_name} />
               <input
                 name="contact"
-                placeholder="公开联系方式"
+                placeholder="公开联系方式（微信号/电话）"
                 defaultValue={data.settings.contact_text}
+              />
+              <input
+                name="taobao"
+                type="url"
+                placeholder="淘宝/拼多多店铺链接（选填）"
+                defaultValue={data.settings.taobao_url || ''}
               />
               <input
                 name="basic"
@@ -514,7 +538,35 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 min="0"
                 step=".01"
                 required
-                defaultValue={data.settings.basic_price_fen / 100}
+                aria-label="A 档基础启航版价格"
+                defaultValue={(data.settings.plans_config?.basic ?? data.settings.basic_price_fen ?? 26900) / 100}
+              />
+              <input
+                name="standard"
+                type="number"
+                min="0"
+                step=".01"
+                required
+                aria-label="B 档中英标准版价格"
+                defaultValue={(data.settings.plans_config?.standard ?? 59900) / 100}
+              />
+              <input
+                name="export"
+                type="number"
+                min="0"
+                step=".01"
+                required
+                aria-label="C 档外贸多语版价格"
+                defaultValue={(data.settings.plans_config?.export ?? 128000) / 100}
+              />
+              <input
+                name="growth"
+                type="number"
+                min="0"
+                step=".01"
+                required
+                aria-label="D 档外贸全域增长版价格"
+                defaultValue={(data.settings.plans_config?.growth ?? 268000) / 100}
               />
               <input
                 name="pro"
@@ -522,7 +574,8 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 min="0"
                 step=".01"
                 required
-                defaultValue={data.settings.pro_price_fen / 100}
+                aria-label="E 档定制版起步价"
+                defaultValue={(data.settings.pro_price_fen ?? 98000) / 100}
               />
               <input name="description" required defaultValue={data.settings.pro_description} />
               <label>

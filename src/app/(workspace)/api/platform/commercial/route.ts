@@ -88,8 +88,16 @@ export async function POST(request: Request) {
     }
     if (b.action === 'settings') {
       if (b.logoId && (!uuid(b.logoId) || !(await pool.query('SELECT 1 FROM platform_commercial.assets WHERE id=$1 AND approved',[b.logoId])).rowCount)) throw new CommercialError('标识图片无效')
-      const result = await pool.query(`UPDATE platform_commercial.settings SET brand_name=$1,contact_text=$2,show_prices=$3,basic_price_fen=$4,pro_price_fen=$5,pro_description=$6,logo_id=$7,revision=revision+1 WHERE id=1 RETURNING *`,
-        [requiredText(b.brandName),optionalText(b.contactText),b.showPrices===true,money(b.basicPrice),money(b.proPrice),requiredText(b.proDescription,1000),b.logoId || null])
+      if (b.contactQrAssetId && (!uuid(b.contactQrAssetId) || !(await pool.query('SELECT 1 FROM platform_commercial.assets WHERE id=$1 AND approved',[b.contactQrAssetId])).rowCount)) throw new CommercialError('微信二维码图片无效')
+      const taobaoUrl = optionalText(b.taobaoUrl, 500)
+      if (taobaoUrl && !/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(taobaoUrl)) throw new CommercialError('淘宝/店铺链接必须为有效的 http(s) 地址')
+      const plansConfig = b.plansConfig && typeof b.plansConfig === 'object' ? JSON.stringify(b.plansConfig) : null
+      const v15Col = await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_schema='platform_commercial' AND table_name='settings' AND column_name='plans_config'`)
+      const result = v15Col.rowCount
+        ? await pool.query(`UPDATE platform_commercial.settings SET brand_name=$1,contact_text=$2,show_prices=$3,basic_price_fen=$4,pro_price_fen=$5,pro_description=$6,logo_id=$7,plans_config=COALESCE($8::jsonb,plans_config),contact_qr_asset_id=$9,taobao_url=$10,revision=revision+1 WHERE id=1 RETURNING *`,
+          [requiredText(b.brandName),optionalText(b.contactText),b.showPrices===true,money(b.basicPrice),money(b.proPrice),requiredText(b.proDescription,1000),b.logoId || null,plansConfig,b.contactQrAssetId || null,taobaoUrl])
+        : await pool.query(`UPDATE platform_commercial.settings SET brand_name=$1,contact_text=$2,show_prices=$3,basic_price_fen=$4,pro_price_fen=$5,pro_description=$6,logo_id=$7,revision=revision+1 WHERE id=1 RETURNING *`,
+          [requiredText(b.brandName),optionalText(b.contactText),b.showPrices===true,money(b.basicPrice),money(b.proPrice),requiredText(b.proDescription,1000),b.logoId || null])
       return Response.json(result.rows[0])
     }
     if (b.action === 'client') {

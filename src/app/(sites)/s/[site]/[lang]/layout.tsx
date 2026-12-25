@@ -23,6 +23,7 @@ import { GeistSans } from 'geist/font/sans'
 import { headers } from 'next/headers'
 import { platformDomainsEnabled } from '@/platform/platform-hosts'
 import { Ga4Collector } from '@/platform/analytics/Ga4Collector'
+import { CookieConsent } from '@/platform/components/CookieConsent/CookieConsent'
 import { ga4TrackingTarget } from '@/platform/analytics/ga4-config'
 import { ga4RealtimeEvent } from '@/platform/analytics/ga4-realtime-key.server'
 import { SupplyFooter, SupplyBrand } from '@/platform/antique-tile/SupplyFrame'
@@ -127,6 +128,7 @@ export default async function SiteLayout({ children, params }: Props) {
           >
             {children}
           </TemplateShell>
+          <CookieConsent locale={lang} />
         </body>
       </html>
     )
@@ -572,6 +574,7 @@ export default async function SiteLayout({ children, params }: Props) {
           {isSinoTile(site, lang) ? <FloatingChat /> : null}
         </div>
         {tracking && <Ga4Collector target={tracking} locale={lang} />}
+        <CookieConsent locale={lang} />
         <script
           dangerouslySetInnerHTML={{ __html: jsonLD(organization) }}
           type="application/ld+json"

@@ -15,7 +15,14 @@ export async function publicCatalog() {
   const exists = await pool.query("SELECT to_regclass('platform_commercial.catalog') AS name")
   if (!exists.rows[0]?.name) return null
   const [settings, items] = await Promise.all([
-    pool.query('SELECT brand_name,contact_text,logo_id,show_prices,CASE WHEN show_prices THEN basic_price_fen END AS basic_price_fen,CASE WHEN show_prices THEN pro_price_fen END AS pro_price_fen,pro_description FROM platform_commercial.settings WHERE id=1'),
+    pool.query(`SELECT brand_name,contact_text,logo_id,show_prices,
+      CASE WHEN show_prices THEN basic_price_fen END AS basic_price_fen,
+      CASE WHEN show_prices THEN pro_price_fen END AS pro_price_fen,
+      pro_description,
+      CASE WHEN show_prices THEN to_jsonb(s)->'plans_config' END AS plans_config,
+      to_jsonb(s)->>'contact_qr_asset_id' AS contact_qr_asset_id,
+      COALESCE(to_jsonb(s)->>'taobao_url', '') AS taobao_url
+      FROM platform_commercial.settings s WHERE id=1`),
     pool.query(`SELECT c.id,c.template_id,c.code,c.display_name,c.category,c.summary,c.cover_id,c.locale,c.template_key,c.featured
       FROM platform_commercial.catalog c JOIN public.templates t ON t.id=c.template_id
       JOIN platform_commercial.assets a ON a.id=c.cover_id AND a.approved
