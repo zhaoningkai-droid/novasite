@@ -14,7 +14,7 @@ import './workspace-categories.scss'
 
 export type CategoryKind = 'cases' | 'news' | 'posts' | 'products'
 export type WorkspaceCategory = { childCount: number; contentCount: number; id: number; level: number; name: string; parentID: number | null; slug: string; sortOrder: number; translationComplete: boolean; updatedAt: string }
-type Props = { categories: Record<CategoryKind, WorkspaceCategory[]>; companyName: string; companySlug: string; endpoint: string }
+type Props = { categories: Record<CategoryKind, WorkspaceCategory[]>; companyName: string; companySlug: string; enabledLocales?: string[]; endpoint: string }
 const definitions = {
   products: { empty: '还没有产品分类。', label: '产品分类', plural: '产品数量' },
   news: { empty: '还没有文章分类。', label: '文章分类', plural: '文章数量' },
@@ -22,7 +22,6 @@ const definitions = {
   posts: { empty: '还没有博客分类。', label: '博客分类', plural: '博客数量' },
 }
 const tabs: CategoryKind[] = ['products', 'news', 'cases', 'posts']
-const locales = localeOptions
 const translationKinds: Record<CategoryKind, TranslationResource> = { products: 'product-categories', news: 'news-categories', cases: 'case-categories', posts: 'categories' }
 const blank = { id: 0, name: '', parentID: null as number | null, slug: '', sortOrder: 0 }
 function formatTime(value: string) {
@@ -33,7 +32,11 @@ const recountChildren = (rows: WorkspaceCategory[]) => rows.map((row) => ({
   ...row, childCount: rows.filter((child) => child.parentID === row.id).length,
 })).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'zh-CN'))
 
-export function WorkspaceCategories({ categories, companyName, companySlug, endpoint }: Props) {
+export function WorkspaceCategories({ categories, companyName, companySlug, enabledLocales, endpoint }: Props) {
+  const locales = useMemo(
+    () => (enabledLocales?.length ? localeOptions.filter((item) => enabledLocales.includes(item.code)) : localeOptions),
+    [enabledLocales],
+  )
   const { canEditContent, canEditSiteContent: canManageSite, customerMode } = useWorkspacePermissions()
   const [data, setData] = useState(categories)
   const [kind, setKind] = useState<CategoryKind>('products')
