@@ -16,3 +16,8 @@ export async function POST(request: Request, { params }: Params) {
   const { company, id } = await params
   return handleVideoProjectItem(request, company, id)
 }
+
+export async function DELETE(request: Request, { params }: Params) {
+  const { company, id } = await params
+  return handleVideoProjectItem(request, company, id)
+}

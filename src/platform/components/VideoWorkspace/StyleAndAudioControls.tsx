@@ -359,6 +359,22 @@ export function VideoAudioConfigPanel({
               />
               开启背景音乐（默认开启 · 自动人声闪避混音）
             </label>
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: 12.5,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={value.effectsEnabled !== false}
+                onChange={(e) => patch({ effectsEnabled: e.target.checked })}
+              />
+              启用场景微音效（转场轻风/要点轻提示）
+            </label>
           </div>
 
           <div className="vw-tabs">

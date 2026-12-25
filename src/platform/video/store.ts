@@ -246,7 +246,7 @@ export function createVideoTenantStore(pool: Pool, tenantId: number, actorId: nu
       return this.getSettings()
     },
 
-    async listProjects(query = '', status = ''): Promise<VideoProjectRecord[]> {
+    async listProjects(query = '', status = '', opts?: { lite?: boolean }): Promise<VideoProjectRecord[]> {
       const params: unknown[] = [tenantId]
       const conds = ['tenant_id = $1']
       if (query.trim()) {
@@ -263,7 +263,29 @@ export function createVideoTenantStore(pool: Pool, tenantId: number, actorId: nu
         `SELECT * FROM platform_video.projects WHERE ${conds.join(' AND ')} ORDER BY updated_at DESC, id DESC LIMIT 100`,
         params,
       )
-      return Promise.all(res.rows.map(mapProject))
+      const mapped = await Promise.all(res.rows.map(mapProject))
+      if (!opts?.lite) return mapped
+      return mapped.map((p) => {
+        const rawWf = (p.workflowState || {}) as Record<string, unknown>
+        const rawSteps = (rawWf.steps as Record<string, Record<string, unknown>> | undefined) || {}
+        const slimSteps: Record<string, unknown> = {}
+        for (const [k, st] of Object.entries(rawSteps)) {
+          slimSteps[k] = {
+            title: st?.title,
+            status: st?.status,
+            summary: st?.summary,
+            duration_sec: st?.duration_sec,
+          }
+        }
+        return {
+          ...p,
+          workflowState: {
+            status: rawWf.status,
+            cost_summary: rawWf.cost_summary,
+            steps: slimSteps,
+          },
+        }
+      })
     },
 
     async getProject(id: string): Promise<VideoProjectRecord | null> {
@@ -372,6 +394,7 @@ export function createVideoTenantStore(pool: Pool, tenantId: number, actorId: nu
         sectionTag?: string
         sourceKind?: 'real_video' | 'ai_image'
         assetId?: string
+        resolvedRealAsset?: VideoShotSpec['realAsset']
         trimStartSec?: number
         aiPrompt?: string
         aiAfterPrompt?: string
@@ -401,8 +424,11 @@ export function createVideoTenantStore(pool: Pool, tenantId: number, actorId: nu
         ? { ...existing.creativeBrief, ...patch.creativeBrief }
         : existing.creativeBrief
       const nextStyleSpec = patch.styleSpec
-        ? { ...existing.styleSpec, ...patch.styleSpec }
+        ? mergeStyleSpec(patch.styleSpec, existing.styleSpec)
         : existing.styleSpec
+      if (existing.styleSpec?.studioVersion !== undefined && patch.styleSpec?.studioVersion === undefined) {
+        nextStyleSpec.studioVersion = existing.styleSpec.studioVersion
+      }
       const nextAudioSpec = patch.audioSpec
         ? { ...existing.audioSpec, ...patch.audioSpec }
         : existing.audioSpec
@@ -452,7 +478,15 @@ export function createVideoTenantStore(pool: Pool, tenantId: number, actorId: nu
           shot.customVoicePath = patch.customVoicePath
         }
 
-        if (patch.assetId && patch.assetId !== shot.realAsset?.assetId) {
+        if (patch.resolvedRealAsset) {
+          shot.sourceKind = 'real_video'
+          shot.realAsset = {
+            ...patch.resolvedRealAsset,
+            ...(patch.trimStartSec !== undefined
+              ? { trimStartSec: Math.max(0, Number(patch.trimStartSec)) }
+              : {}),
+          }
+        } else if (patch.assetId && patch.assetId !== shot.realAsset?.assetId) {
           const settings = await this.getSettings()
           const catItem = (settings.catalogSummary.items || []).find((it) => it.asset_id === patch.assetId)
           if (catItem) {
@@ -568,6 +602,20 @@ export function createVideoTenantStore(pool: Pool, tenantId: number, actorId: nu
       } finally {
         client.release()
       }
+    },
+
+    async deleteProject(id: string): Promise<{ id: string; jobCode: string } | null> {
+      const existing = await this.getProject(id)
+      if (!existing) return null
+      if (existing.status === 'running') {
+        throw new VideoDomainError('JOB_RUNNING', '任务正在后台处理中，请先取消后再删除。', 409)
+      }
+      const res = await pool.query(
+        `DELETE FROM platform_video.projects WHERE tenant_id = $1 AND id = $2::uuid RETURNING id, job_code`,
+        [tenantId, id],
+      )
+      if (!res.rows[0]) return null
+      return { id: String(res.rows[0].id), jobCode: String(res.rows[0].job_code || '') }
     },
 
     async enqueueAction(
@@ -754,6 +802,20 @@ export function createVideoWorkerQueue(pool: Pool) {
       }
     },
 
+    async deleteProject(id: string): Promise<{ id: string; jobCode: string } | null> {
+      const existing = await this.getProject(id)
+      if (!existing) return null
+      if (existing.status === 'running') {
+        throw new VideoDomainError('JOB_RUNNING', '任务正在后台处理中，请先取消后再删除。', 409)
+      }
+      const res = await pool.query(
+        `DELETE FROM platform_video.projects WHERE tenant_id = $1 AND id = $2::uuid RETURNING id, job_code`,
+        [tenantId, id],
+      )
+      if (!res.rows[0]) return null
+      return { id: String(res.rows[0].id), jobCode: String(res.rows[0].job_code || '') }
+    },
+
     async heartbeat(
       projectId: string,
       leaseOwner: string,
@@ -880,6 +942,20 @@ export function createVideoWorkerQueue(pool: Pool) {
       } finally {
         client.release()
       }
+    },
+
+    async deleteProject(id: string): Promise<{ id: string; jobCode: string } | null> {
+      const existing = await this.getProject(id)
+      if (!existing) return null
+      if (existing.status === 'running') {
+        throw new VideoDomainError('JOB_RUNNING', '任务正在后台处理中，请先取消后再删除。', 409)
+      }
+      const res = await pool.query(
+        `DELETE FROM platform_video.projects WHERE tenant_id = $1 AND id = $2::uuid RETURNING id, job_code`,
+        [tenantId, id],
+      )
+      if (!res.rows[0]) return null
+      return { id: String(res.rows[0].id), jobCode: String(res.rows[0].job_code || '') }
     },
   }
 }

@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { chmod, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readdir, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { promisify } from 'node:util'
@@ -23,6 +23,7 @@ import type {
   VideoDeliverables,
   VideoImageAIConfig,
   VideoImageProviderStatus,
+  VideoShotSpec,
   VideoProjectStatus,
   VideoQueuedAction,
   VideoSavedPreset,
@@ -436,12 +437,46 @@ async function saveEngineRuntimeSecrets(patch: Record<string, string | null>): P
   await chmod(secretPath, 0o600).catch(() => {})
 }
 
+/**
+ * 将 Payload Lexical RichText JSON 字符串递归提取为干净纯文本，避免 JSON 骨架污染口播或知识库上下文。
+ */
+function extractPlainTextFromRichText(raw: unknown): string {
+  const str = String(raw || '').trim()
+  if (!str) return ''
+  if (str.startsWith('{') || str.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(str) as unknown
+      const parts: string[] = []
+      const walk = (node: unknown) => {
+        if (!node || typeof node !== 'object') return
+        if (Array.isArray(node)) {
+          for (const item of node) walk(item)
+          return
+        }
+        const rec = node as Record<string, unknown>
+        if (typeof rec.text === 'string' && rec.text.trim()) {
+          parts.push(rec.text.trim())
+        }
+        if (Array.isArray(rec.children)) walk(rec.children)
+        if (rec.root) walk(rec.root)
+      }
+      walk(parsed)
+      const joined = parts.join(' ').replace(/\s+/g, ' ').trim()
+      if (joined) return joined
+    } catch {
+      // 非合法 JSON 时走下方正则兜底清洗
+    }
+  }
+  return str.replace(/[{}"[\]\\]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
 async function fetchTenantProductsAndKnowledge(
   pool: Pick<PostgresAdapter['pool'], 'query'>,
   tenantId: number,
   selectedProductIds?: number[],
   topicPrompt?: string,
   useKnowledgeBase = true,
+  includeExcerpts = true,
 ) {
   const prodRes = await pool
     .query(
@@ -480,6 +515,9 @@ async function fetchTenantProductsAndKnowledge(
   const knowledgeChunkCount = Number(knowCountRes.rows[0]?.cnt || 0)
 
   let knowledgeExcerpts: string[] = []
+  if (!includeExcerpts) {
+    return { products, chosenProducts: [] as typeof products, knowledgeChunkCount, knowledgeExcerpts }
+  }
   if (useKnowledgeBase && knowledgeChunkCount > 0) {
     const kRes = await pool
       .query(
@@ -548,11 +586,7 @@ async function fetchTenantProductsAndKnowledge(
 
   for (const row of faqRes.rows.slice(0, 4)) {
     const q = String(row.question || '').trim()
-    const a = String(row.ans || '')
-      .replace(/[{}"[\]\\]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 110)
+    const a = extractPlainTextFromRichText(row.ans).slice(0, 110)
     if (q) knowledgeExcerpts.push(`常见客户问答：${q}${a ? ` — ${a}` : ''}`)
   }
   for (const row of caseRes.rows.slice(0, 3)) {
@@ -787,11 +821,33 @@ export async function handleVideoProjects(request: Request, companySlug: string)
       const url = new URL(request.url)
       const q = url.searchParams.get('q') || ''
       const status = url.searchParams.get('status') || ''
+      const isLite = url.searchParams.get('lite') === '1'
+
+      if (isLite) {
+        const [projects, workerStatus] = await Promise.all([
+          store.listProjects(q, status, { lite: true }),
+          getVideoWorkerHealth(),
+        ])
+        return NextResponse.json({
+          company: { id: scope.company.id, slug: scope.company.slug, name: scope.company.name },
+          projects: projects.map(({ id, jobCode, title, shortTitle, topicPrompt, creativeBrief, productIds,
+            status: pStatus, createdAt, updatedAt, lastError, audioSpec, styleSpec, deliverables, workflowState, spentCny, maxBudgetCny, manifest }) => ({
+            id, jobCode, title, shortTitle, topicPrompt, creativeBrief, productIds,
+            status: pStatus, createdAt, updatedAt, lastError, audioSpec, styleSpec, deliverables,
+            workflowState, spentCny, maxBudgetCny,
+            manifest: {
+              topic: { publishSummary: manifest?.topic?.publishSummary },
+              shots: manifest?.shots?.map(({ narrationText }) => ({ narrationText })),
+            },
+          })),
+          workerStatus,
+        })
+      }
 
       const [projects, settings, contextAssets, uploadedFootage, workerStatus, rawCatalog] = await Promise.all([
         store.listProjects(q, status),
         store.getSettings(),
-        fetchTenantProductsAndKnowledge(pool, scope.company.id),
+        fetchTenantProductsAndKnowledge(pool, scope.company.id, undefined, undefined, true, false),
         listTenantUploadedFootage(scope.company.id),
         getVideoWorkerHealth(),
         loadTenantCatalogAssets(scope.company.id),
@@ -813,9 +869,10 @@ export async function handleVideoProjects(request: Request, companySlug: string)
       return NextResponse.json({
         company: { id: scope.company.id, slug: scope.company.slug, name: scope.company.name },
         ...(url.searchParams.get('view') === 'list' ? {
-          projects: projects.map(({id, title, shortTitle, status, createdAt, updatedAt, lastError,
-            audioSpec, styleSpec, deliverables, manifest}) => ({
-            id, title, shortTitle, status, createdAt, updatedAt, lastError, audioSpec, styleSpec, deliverables,
+          projects: projects.map(({id, jobCode, title, shortTitle, topicPrompt, creativeBrief, productIds,
+            status, createdAt, updatedAt, lastError, audioSpec, styleSpec, deliverables, manifest}) => ({
+            id, jobCode, title, shortTitle, topicPrompt, creativeBrief, productIds,
+            status, createdAt, updatedAt, lastError, audioSpec, styleSpec, deliverables,
             manifest: {topic: {publishSummary: manifest?.topic?.publishSummary},
               shots: manifest?.shots?.map(({narrationText})=>({narrationText}))},
           })),
@@ -919,6 +976,43 @@ export async function handleVideoProjectItem(request: Request, companySlug: stri
 
     if (request.method === 'PATCH') {
       const body = (await request.json()) as Record<string, unknown>
+      let resolvedRealAsset: VideoShotSpec['realAsset'] | undefined
+      if (typeof body.assetId === 'string' && body.assetId.trim()) {
+        const assetId = body.assetId.trim()
+        const [catalogCache, curSettings] = await Promise.all([
+          loadTenantCatalogCacheEntry(scope.company.id),
+          store.getSettings(),
+        ])
+        const rawEntry = catalogCache.byId.get(assetId)
+        if (rawEntry && rawEntry.rel_path) {
+          const relPath = String(rawEntry.rel_path)
+          const absPath = relPath.startsWith('uploaded/')
+            ? path.join(
+                getPrivateVideoStorageRoot(),
+                `tenant_${scope.company.id}`,
+                'footage',
+                relPath.replace(/^uploaded\//, ''),
+              )
+            : curSettings.sourceDir
+              ? path.join(curSettings.sourceDir, relPath)
+              : relPath
+          const [cStart, cEnd] = rawEntry.clean_window_sec || [0, 4]
+          const orient = rawEntry.metadata?.orientation === 'landscape' ? 'landscape' : 'portrait'
+          resolvedRealAsset = {
+            assetId,
+            readOnlyPath: absPath,
+            trimStartSec: body.trimStartSec !== undefined ? Math.max(0, Number(body.trimStartSec)) : Number(cStart || 0),
+            trimDurationSec: Math.max(
+              1.5,
+              Number(rawEntry.clean_duration_sec || (Number(cEnd || 4) - Number(cStart || 0)) || 4),
+            ),
+            playbackRate: 1.0,
+            isHdr: Boolean(rawEntry.metadata?.is_hdr ?? true),
+            orientation: orient,
+            landscapeMode: orient === 'landscape' ? 'pan_scan' : null,
+          }
+        }
+      }
       const updated = await store.updateShotAndQueue(id, {
         shortTitle: typeof body.shortTitle === 'string' ? body.shortTitle : undefined,
         publishSummary: typeof body.publishSummary === 'string' ? body.publishSummary : undefined,
@@ -941,6 +1035,7 @@ export async function handleVideoProjectItem(request: Request, companySlug: stri
             ? body.sourceKind
             : undefined,
         assetId: typeof body.assetId === 'string' ? body.assetId : undefined,
+        resolvedRealAsset,
         trimStartSec: body.trimStartSec !== undefined ? Number(body.trimStartSec) : undefined,
         aiPrompt: typeof body.aiPrompt === 'string' ? body.aiPrompt : undefined,
         aiAfterPrompt: typeof body.aiAfterPrompt === 'string' ? body.aiAfterPrompt : undefined,
@@ -1149,6 +1244,20 @@ export async function handleVideoProjectItem(request: Request, companySlug: stri
       throw new VideoDomainError('UNKNOWN_ACTION', `不支持的任务操作: ${action}`, 400)
     }
 
+    if (request.method === 'DELETE') {
+      const deleted = await store.deleteProject(id)
+      if (!deleted) {
+        throw new VideoDomainError('NOT_FOUND', '未找到当前企业的视频任务。', 404)
+      }
+      const engineRoot = path.resolve(getEngineWorkspaceRoot())
+      const tenantRoot = path.resolve(engineRoot, 'workspaces', `tenant_${scope.company.id}`)
+      const targetJobDir = path.resolve(tenantRoot, deleted.jobCode)
+      if (deleted.jobCode && targetJobDir.startsWith(tenantRoot + path.sep)) {
+        await rm(targetJobDir, { recursive: true, force: true }).catch(() => {})
+      }
+      return NextResponse.json({ ok: true, id: deleted.id })
+    }
+
     return NextResponse.json({ message: '不支持的请求方法。' }, { status: 405 })
   } catch (error) {
     return jsonError(error)
@@ -1198,6 +1307,79 @@ export async function handleVideoSettingsAndUpload(request: Request, companySlug
 
     if (request.method === 'PUT') {
       const body = (await request.json()) as Record<string, unknown>
+
+      if (body.action === 'sync_catalog_now' || body.action === 'classify_uncategorized') {
+        const curSettings = await store.getSettings()
+        const engineRoot = path.resolve(getEngineWorkspaceRoot())
+        const pyBin = path.join(engineRoot, '.venv', 'bin', 'python')
+        const uploadDir = path.join(getPrivateVideoStorageRoot(), `tenant_${scope.company.id}`, 'footage')
+        let pyScript = ''
+        if (body.action === 'sync_catalog_now') {
+          pyScript = [
+            'import os, json, sys',
+            'from pathlib import Path',
+            'sys.path.insert(0, os.path.join(os.environ["ENGINE_ROOT"], "scripts"))',
+            'from catalog_manager import sync_catalog_incremental',
+            'tid = int(os.environ["TENANT_ID"])',
+            'src = os.environ.get("SOURCE_DIR") or None',
+            'up_dir = Path(os.environ["UPLOAD_DIR"])',
+            'extras = [p for p in up_dir.iterdir() if p.is_file() and not p.name.startswith(".")] if up_dir.exists() else []',
+            'summary = sync_catalog_incremental(Path(src) if src else None, dry_run=False, tenant_id=tid, extra_files=extras)',
+            'print(json.dumps(summary, ensure_ascii=False))',
+          ].join('\n')
+        } else {
+          pyScript = [
+            'import os, json, sys',
+            'from pathlib import Path',
+            'sys.path.insert(0, os.path.join(os.environ["ENGINE_ROOT"], "scripts"))',
+            'from engine_config import get_tenant_catalog_path',
+            'from classify_catalog_products import classify_assets_in_place',
+            'tid = int(os.environ["TENANT_ID"])',
+            'cat_path = get_tenant_catalog_path(tid)',
+            'if not cat_path.exists(): print(json.dumps({"classified": 0})); sys.exit(0)',
+            'doc = json.loads(cat_path.read_text(encoding="utf-8"))',
+            'assets = doc.get("assets") or []',
+            'res = classify_assets_in_place(assets=assets, tenant_id=tid, only_uncategorized=True)',
+            'tmp = cat_path.with_suffix(".tmp")',
+            'tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")',
+            'tmp.replace(cat_path)',
+            'print(json.dumps(res if isinstance(res, dict) else {"classified": int(res or 0)}, ensure_ascii=False))',
+          ].join('\n')
+        }
+        const { stdout } = await execFileAsync(pyBin, ['-c', pyScript], {
+          cwd: engineRoot,
+          timeout: 120_000,
+          env: {
+            ...process.env,
+            ENGINE_ROOT: engineRoot,
+            TENANT_ID: String(scope.company.id),
+            SOURCE_DIR: curSettings.sourceDir || '',
+            UPLOAD_DIR: uploadDir,
+          },
+        })
+        _catalogAssetsCache.delete(scope.company.id)
+        const refreshed = await store.getSettings()
+        const enrichedItems = await enrichCatalogItemsWithThumbnails(
+          scope.company.slug,
+          scope.company.id,
+          refreshed.catalogSummary.items || [],
+        )
+        return NextResponse.json({
+          ok: true,
+          result: (() => {
+            try { return JSON.parse(stdout.trim()) } catch { return { raw: stdout.trim() } }
+          })(),
+          settings: {
+            ...refreshed,
+            catalogSummary: {
+              ...refreshed.catalogSummary,
+              totalAssets: enrichedItems.length || refreshed.catalogSummary.totalAssets,
+              usableAssets: enrichedItems.filter((i) => i.usable !== false).length,
+              items: enrichedItems,
+            },
+          },
+        })
+      }
 
       if (body.action === 'update_catalog_asset') {
         const assetId = String(body.assetId || '').trim()

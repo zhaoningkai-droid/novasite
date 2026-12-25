@@ -107,6 +107,7 @@ export interface VideoStyleSpec {
   enableCompareCard: boolean
   enableEndChecklist: boolean
   showBrandBadge: boolean
+  studioVersion?: number
 }
 
 export interface VideoAudioSpec {
@@ -128,6 +129,7 @@ export interface VideoAudioSpec {
   bgmDuckedVolume: number
   bgmFadeInSec: number
   bgmFadeOutSec: number
+  effectsEnabled?: boolean
 }
 
 export interface VideoBgmTrack {
@@ -236,6 +238,15 @@ export interface VideoShotSpec {
     }>
     checklistTitle?: string
     checklistItems?: string[]
+  }
+  adMotion?: {
+    kind?: string
+    badge?: string
+    title?: string
+    items?: string[]
+    ordinal?: string
+    previousLabel?: string
+    [key: string]: unknown
   }
   build?: {
     audioHash: string

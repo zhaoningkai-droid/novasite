@@ -58,6 +58,8 @@ export function VideoMaterialsClient({ company }: { company: WorkspaceCompany })
   const [catalogSearch, setCatalogSearch] = useState('')
   const [catalogCategory, setCatalogCategory] = useState('all')
   const [catalogLimit, setCatalogLimit] = useState(36)
+  const [onlyUsable, setOnlyUsable] = useState(true)
+  const [catalogSyncBusy, setCatalogSyncBusy] = useState<'' | 'sync' | 'classify'>('')
   const [showAllUploaded, setShowAllUploaded] = useState(false)
   const [uploadCategory, setUploadCategory] = useState('auto')
   const [customUploadCategory, setCustomUploadCategory] = useState('')
@@ -192,6 +194,52 @@ export function VideoMaterialsClient({ company }: { company: WorkspaceCompany })
     }
   }
 
+  const handleCatalogSyncNow = async () => {
+    setCatalogSyncBusy('sync')
+    try {
+      const res = await fetchVideoJSON<{
+        settings: VideoTenantSettings
+        result?: { added?: unknown[]; total_usable?: number }
+      }>(settingsApi, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sync_catalog_now' }),
+      })
+      setSettings(res.settings)
+      const addedCount = Array.isArray(res.result?.added) ? res.result!.added!.length : 0
+      showSuccess(
+        addedCount > 0
+          ? `增量扫描完成，新入库 ${addedCount} 条实拍素材`
+          : '素材库已是最新状态（零新增耗时扫描）',
+      )
+    } catch (err) {
+      showWorkspaceError(err instanceof Error ? err.message : '扫描素材入库失败')
+    } finally {
+      setCatalogSyncBusy('')
+    }
+  }
+
+  const handleClassifyUncategorized = async () => {
+    setCatalogSyncBusy('classify')
+    try {
+      const res = await fetchVideoJSON<{
+        settings: VideoTenantSettings
+        result?: { classified?: number }
+      }>(settingsApi, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'classify_uncategorized' }),
+      })
+      setSettings(res.settings)
+      const cnt = Number(res.result?.classified || 0)
+      showSuccess(cnt > 0 ? `AI 已自动归类 ${cnt} 条未分类素材` : '当前暂无待归类的素材')
+    } catch (err) {
+      showWorkspaceError(err instanceof Error ? err.message : 'AI 自动归类失败')
+    } finally {
+      setCatalogSyncBusy('')
+    }
+  }
+
   const onDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault()
     setDragging(false)
@@ -201,6 +249,7 @@ export function VideoMaterialsClient({ company }: { company: WorkspaceCompany })
   const catalogItems: VideoCatalogItemSummary[] = settings?.catalogSummary?.items || []
   const categories = Array.from(new Set(catalogItems.map((i) => i.category_dir).filter(Boolean)))
   const filteredCatalog = catalogItems.filter((item) => {
+    if (onlyUsable && item.usable === false) return false
     if (catalogCategory !== 'all' && item.category_dir !== catalogCategory) return false
     if (!catalogSearch.trim()) return true
     const q = catalogSearch.trim().toLowerCase()
@@ -563,18 +612,43 @@ export function VideoMaterialsClient({ company }: { company: WorkspaceCompany })
                 </h2>
               </div>
 
-              <label className="vw-search">
-                <Search size={15} color="#7a8392" />
-                <input
-                  type="search"
-                  value={catalogSearch}
-                  onChange={(e) => {
-                    setCatalogSearch(e.target.value)
-                    setCatalogLimit(36)
-                  }}
-                  placeholder="按分类、产品类型、纹样描述筛选…"
-                />
-              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="vw-btn vw-btn--sm"
+                  disabled={catalogSyncBusy !== ''}
+                  onClick={() => void handleCatalogSyncNow()}
+                >
+                  {catalogSyncBusy === 'sync' ? '扫描中…' : '扫描新上传素材入库'}
+                </button>
+                <button
+                  type="button"
+                  className="vw-btn vw-btn--sm"
+                  disabled={catalogSyncBusy !== ''}
+                  onClick={() => void handleClassifyUncategorized()}
+                >
+                  {catalogSyncBusy === 'classify' ? 'AI 归类中…' : 'AI 自动归类未分类素材'}
+                </button>
+                <button
+                  type="button"
+                  className={`vw-btn vw-btn--sm ${onlyUsable ? 'vw-btn--primary' : ''}`}
+                  onClick={() => setOnlyUsable((v) => !v)}
+                >
+                  {onlyUsable ? '仅看可用素材' : '显示全部素材'}
+                </button>
+                <label className="vw-search">
+                  <Search size={15} color="#7a8392" />
+                  <input
+                    type="search"
+                    value={catalogSearch}
+                    onChange={(e) => {
+                      setCatalogSearch(e.target.value)
+                      setCatalogLimit(36)
+                    }}
+                    placeholder="按分类、产品类型、纹样描述筛选…"
+                  />
+                </label>
+              </div>
             </div>
 
             {categories.length > 1 && (

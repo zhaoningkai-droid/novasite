@@ -29,6 +29,8 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
   const [kind, setKind] = useState('build')
   const [reversal, setReversal] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [clientQuery, setClientQuery] = useState('')
+  const [clientStatusFilter, setClientStatusFilter] = useState('')
   const request = useRef({ key: '', id: '' })
   const currency = (fen: number) =>
     '¥' + (Number(fen) / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2 })
@@ -696,21 +698,56 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
           </section>
           <section hidden={tab !== tabs[0]}>
             <h2>客户档案</h2>
-            <button
-              disabled={busy}
-              onClick={() =>
-                readOutput('/api/platform/commercial', { action: 'lifecycle-preview' })
-              }
-            >
-              期限只读试算
-            </button>
+            <div className="console-filter-bar">
+              <input
+                aria-label="搜索客户名称、标识或联系人"
+                placeholder="搜索公司名 / 标识 / 域名…"
+                type="search"
+                value={clientQuery}
+                onChange={(e) => setClientQuery(e.target.value)}
+              />
+              <select
+                aria-label="按站点状态筛选"
+                value={clientStatusFilter}
+                onChange={(e) => setClientStatusFilter(e.target.value)}
+              >
+                <option value="">全部状态</option>
+                <option value="building">建设中</option>
+                <option value="published">已发布</option>
+                <option value="suspended">已暂停</option>
+              </select>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  readOutput('/api/platform/commercial', { action: 'lifecycle-preview' })
+                }
+              >
+                期限只读试算
+              </button>
+            </div>
             <div className="client-list">
-              {data.clients.map((c: any) => {
+              {data.clients
+                .filter((c: any) => {
+                  if (clientStatusFilter && c.status !== clientStatusFilter) return false
+                  const q = clientQuery.trim().toLowerCase()
+                  if (!q) return true
+                  return [c.name, c.slug, c.primary_domain, c.contact_name, c.email]
+                    .join(' ')
+                    .toLowerCase()
+                    .includes(q)
+                })
+                .map((c: any) => {
                 const paid = buildReceiptsTotal(data.ledger.filter((r: any) => r.tenant_id === c.tenant_id))
                 return (
                   <article key={c.tenant_id}>
                     <div>
-                      <strong>{c.name}</strong>
+                      <strong>
+                        {c.name}{' '}
+                        <span className={`console-badge badge-${c.status || 'building'}`}>
+                          {c.status === 'published' ? '已发布' : c.status === 'suspended' ? '已暂停' : '建设中'}
+                        </span>
+                      </strong>
                       <small>
                         #{c.tenant_id} · {c.slug} · {planLabel(c.plan)}
                       </small>
@@ -874,6 +911,22 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
           </section>
           <section hidden={tab !== tabs[2] || !current} key={selected + '2'}>
             <h2>账号、域名与服务</h2>
+            {current ? (
+              <div className="console-stepper" aria-label="上线交付进度">
+                {[
+                  { label: '1. 账号开通', done: Boolean(current.email) },
+                  { label: '2. 询盘收件确认', done: Boolean(current.notification_confirmed_at) },
+                  { label: '3. 正式域名发布', done: Boolean(primary && current.status === 'published') },
+                  { label: '4. 登记交付日期', done: Boolean(current.delivered_on) },
+                  { label: '5. 标记已交付', done: current.project_stage === 'delivered' },
+                ].map((step) => (
+                  <span key={step.label} className={step.done ? 'is-done' : ''}>
+                    {step.done ? '✓ ' : '○ '}
+                    {step.label}
+                  </span>
+                ))}
+              </div>
+            ) : null}
             {!data.recipientReady ? <p>收件地址暂不可保存。请先完成询盘收件字段迁移，网站公开邮箱保持不变。</p> : <>
             <ConsoleForm key={'recipient-'+current?.revision} onSubmit={e=>{
               const f=fields(e)
@@ -1007,6 +1060,18 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
               </label>
               <button disabled={busy}>解析并导入产品与 FAQ 草稿</button>
             </ConsoleForm>
+            <div className="console-export-box">
+              <div>
+                <strong>客户独立源码包导出（Static Bundle .zip）</strong>
+                <small>仅导出当前选中公司的品牌、产品、分类、案例、新闻与 FAQ 独立静态站点代码，不含平台密钥。</small>
+              </div>
+              <a
+                className="console-preview-link"
+                href={`/api/platform/commercial/export-source?tenant=${selected}`}
+              >
+                导出客户独立源码 (.zip)
+              </a>
+            </div>
             <ConsoleForm
               onSubmit={async (e) => {
                 const f = fields(e)

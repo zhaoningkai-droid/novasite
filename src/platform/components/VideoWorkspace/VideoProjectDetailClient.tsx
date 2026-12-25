@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import { videoBudgetLabel } from '@/platform/video/budget-policy'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ArrowLeft,
   CheckCircle2,
+  Copy,
   Download,
   Film,
   Image as ImageIcon,
@@ -18,6 +19,7 @@ import {
   Sliders,
   Sparkles,
   StopCircle,
+  Trash2,
   Upload,
 } from 'lucide-react'
 import type { WorkspaceCompany } from '@/platform/workspace'
@@ -79,6 +81,7 @@ export function VideoProjectDetailClient({
   projectId: string
   initialProject?: VideoProjectRecord | null
 }) {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const { notice, showSuccess } = useVideoNotice()
   const baseApi = `/api/workspace/${encodeURIComponent(company.slug)}/video/projects/${encodeURIComponent(projectId)}`
@@ -118,6 +121,8 @@ export function VideoProjectDetailClient({
   const [styleDraft, setStyleDraft] = useState<VideoStyleSpec>(getDefaultStyleSpec)
   const [audioDraft, setAudioDraft] = useState<VideoAudioSpec>(getDefaultAudioSpec)
   const [shotDrafts, setShotDrafts] = useState<Record<string, ShotDraft>>({})
+  const [expandedShotEditorId, setExpandedShotEditorId] = useState<string | null>(null)
+  const [shotAssetSearch, setShotAssetSearch] = useState('')
   const [previewTab, setPreviewTab] = useState<'srt' | 'copy'>('copy')
 
   // 详情页 Gemini 4 Hydrogen 多角度文案重刷状态
@@ -571,6 +576,37 @@ export function VideoProjectDetailClient({
             >
               <CheckCircle2 size={15} />
               审核通过并归档 (v{project.revision})
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="vw-btn"
+            onClick={() => router.push(`${listRoute}?clone=${encodeURIComponent(project.id)}`)}
+          >
+            <Copy size={14} />
+            复刻变体
+          </button>
+
+          {!isRunning && (
+            <button
+              type="button"
+              className="vw-btn vw-btn--danger"
+              disabled={busy}
+              onClick={async () => {
+                if (!window.confirm('确定删除当前视频任务吗？此操作将清理本地工作区缓存且不可恢复。')) return
+                setBusy(true)
+                try {
+                  await fetchVideoJSON<{ ok: boolean }>(baseApi, { method: 'DELETE' })
+                  router.push(listRoute)
+                } catch (err) {
+                  showWorkspaceError(err instanceof Error ? err.message : '删除任务失败')
+                  setBusy(false)
+                }
+              }}
+            >
+              <Trash2 size={14} />
+              删除任务
             </button>
           )}
         </div>
@@ -1123,7 +1159,7 @@ export function VideoProjectDetailClient({
                       return (
                         <div key={shot.shotId} className="vw-shot-card">
                           <div className="vw-shot-card__head">
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                               <strong>镜头 #{shot.order}</strong>
                               <span className="vw-badge vw-badge--neutral" style={{ fontSize: 11 }}>
                                 {credit ? <a target="_blank" rel="noreferrer"
@@ -1131,9 +1167,32 @@ export function VideoProjectDetailClient({
                                   网络示意 · {credit.author} · {credit.license} ↗
                                 </a> : shot.sourceKind === 'real_video' ? '实拍' : 'AI 场景'}
                               </span>
+                              {shot.adMotion?.kind && (
+                                <span className="vw-badge vw-badge--info" style={{ fontSize: 11 }}>
+                                  动效：{{
+                                    compare: '分屏对比',
+                                    proof: '证据特写',
+                                    list: '要点清单',
+                                    title: '金句标题',
+                                    cta: '行动号召',
+                                  }[shot.adMotion.kind] || shot.adMotion.kind}
+                                </span>
+                              )}
                             </div>
 
                             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                className="vw-btn vw-btn--sm"
+                                onClick={() =>
+                                  setExpandedShotEditorId((cur) =>
+                                    cur === shot.shotId ? null : shot.shotId,
+                                  )
+                                }
+                              >
+                                <Sliders size={12} />
+                                {expandedShotEditorId === shot.shotId ? '收起换景' : '换画面 / 微调'}
+                              </button>
                               <button
                                 type="button"
                                 className="vw-btn vw-btn--sm"
@@ -1181,12 +1240,250 @@ export function VideoProjectDetailClient({
                               />
                             </div>
                           </div>
+
+                          {expandedShotEditorId === shot.shotId && (
+                            <div
+                              style={{
+                                marginTop: 10,
+                                padding: 12,
+                                borderRadius: 8,
+                                background: '#f8fafc',
+                                border: '1px solid #e2e8f0',
+                                display: 'grid',
+                                gap: 10,
+                              }}
+                            >
+                              {shot.sourceKind === 'real_video' ? (
+                                <>
+                                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <input
+                                      type="search"
+                                      value={shotAssetSearch}
+                                      onChange={(e) => setShotAssetSearch(e.target.value)}
+                                      placeholder="搜索企业实拍素材（分类/描述）…"
+                                      style={{
+                                        border: '1px solid #cbd5e1',
+                                        borderRadius: 6,
+                                        padding: '4px 8px',
+                                        fontSize: 12,
+                                        minWidth: 200,
+                                      }}
+                                    />
+                                    <select
+                                      value={draft.assetId}
+                                      onChange={(e) => {
+                                        const chosen = catalogItems.find((c) => c.asset_id === e.target.value)
+                                        updateDraft({
+                                          assetId: e.target.value,
+                                          trimStartSec: chosen ? String(chosen.clean_window_sec[0] ?? 0) : draft.trimStartSec,
+                                        })
+                                      }}
+                                      style={{
+                                        border: '1px solid #cbd5e1',
+                                        borderRadius: 6,
+                                        padding: '4px 8px',
+                                        fontSize: 12,
+                                        flex: 1,
+                                        minWidth: 220,
+                                      }}
+                                    >
+                                      <option value={draft.assetId}>
+                                        当前素材：{draft.assetId || '未指定'}
+                                      </option>
+                                      {catalogItems
+                                        .filter((c) => {
+                                          if (c.usable === false) return false
+                                          if (!shotAssetSearch.trim()) return true
+                                          const q = shotAssetSearch.trim().toLowerCase()
+                                          return (
+                                            c.category_dir.toLowerCase().includes(q) ||
+                                            c.motif_summary.toLowerCase().includes(q) ||
+                                            c.asset_id.toLowerCase().includes(q)
+                                          )
+                                        })
+                                        .slice(0, 40)
+                                        .map((c) => (
+                                          <option key={c.asset_id} value={c.asset_id}>
+                                            [{c.category_dir}] {c.asset_id} · {c.motif_summary.slice(0, 22)}
+                                          </option>
+                                        ))}
+                                    </select>
+                                    <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                      入点(秒):
+                                      <input
+                                        type="number"
+                                        min={0}
+                                        step={0.5}
+                                        value={draft.trimStartSec}
+                                        onChange={(e) => updateDraft({ trimStartSec: e.target.value })}
+                                        style={{
+                                          width: 64,
+                                          border: '1px solid #cbd5e1',
+                                          borderRadius: 6,
+                                          padding: '3px 6px',
+                                          fontSize: 12,
+                                        }}
+                                      />
+                                    </label>
+                                  </div>
+                                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                    <button
+                                      type="button"
+                                      className="vw-btn vw-btn--sm vw-btn--primary"
+                                      disabled={busy || isRunning}
+                                      onClick={() => void saveSingleShot(shot.shotId, true)}
+                                    >
+                                      应用画面并局部重算
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="vw-btn vw-btn--sm"
+                                      disabled={busy || isRunning}
+                                      onClick={() =>
+                                        void saveSingleShot(shot.shotId, true, undefined, {
+                                          sourceKind: 'ai_image',
+                                        })
+                                      }
+                                    >
+                                      改用 AI 场景图
+                                    </button>
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="vw-field" style={{ marginBottom: 0 }}>
+                                    <label style={{ fontSize: 12 }}>AI 场景提示词</label>
+                                    <textarea
+                                      style={{ minHeight: 54, fontSize: 12 }}
+                                      value={draft.aiPrompt}
+                                      onChange={(e) => updateDraft({ aiPrompt: e.target.value })}
+                                    />
+                                  </div>
+                                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                                    <button
+                                      type="button"
+                                      className="vw-btn vw-btn--sm vw-btn--primary"
+                                      disabled={busy || isRunning}
+                                      onClick={() =>
+                                        void saveSingleShot(shot.shotId, true, 'regenerate_image')
+                                      }
+                                    >
+                                      重新生成此镜 AI 图
+                                    </button>
+                                    {catalogItems.length > 0 && (
+                                      <select
+                                        defaultValue=""
+                                        onChange={(e) => {
+                                          if (!e.target.value) return
+                                          const chosen = catalogItems.find((c) => c.asset_id === e.target.value)
+                                          void patchProjectConfig(
+                                            {
+                                              shotId: shot.shotId,
+                                              sourceKind: 'real_video',
+                                              assetId: e.target.value,
+                                              trimStartSec: chosen?.clean_window_sec[0] ?? 0,
+                                              autoRun: true,
+                                            },
+                                            `已将 ${shot.shotId} 切换为实拍素材 ${e.target.value}`,
+                                          )
+                                        }}
+                                        style={{
+                                          border: '1px solid #cbd5e1',
+                                          borderRadius: 6,
+                                          padding: '4px 8px',
+                                          fontSize: 12,
+                                          maxWidth: 280,
+                                        }}
+                                      >
+                                        <option value="">改用企业实拍素材…</option>
+                                        {catalogItems
+                                          .filter((c) => c.usable !== false)
+                                          .slice(0, 30)
+                                          .map((c) => (
+                                            <option key={c.asset_id} value={c.asset_id}>
+                                              [{c.category_dir}] {c.asset_id} · {c.motif_summary.slice(0, 18)}
+                                            </option>
+                                          ))}
+                                      </select>
+                                    )}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
                         </div>
                       )
                     })}
                   </div>
                 )}
               </div>
+
+              {(() => {
+                type CreativeReviewState = {
+                  status?: string
+                  score?: number
+                  selected?: number
+                  rounds?: Array<{
+                    score?: number
+                    scores?: Record<string, number>
+                    reason?: string
+                  }>
+                }
+                const review = project.workflowState?.creativeReview as CreativeReviewState | undefined
+                if (!review || !Array.isArray(review.rounds) || review.rounds.length === 0) return null
+                const selectedIdx = typeof review.selected === 'number' ? review.selected : review.rounds.length - 1
+                const selectedRound = review.rounds[selectedIdx] || review.rounds[review.rounds.length - 1]
+                const totalScore = review.score ?? selectedRound?.score
+                const statusBadgeMap: Record<string, { label: string; cls: string }> = {
+                  passed: { label: '复审通过', cls: 'vw-badge--success' },
+                  needs_review: { label: '建议微调', cls: 'vw-badge--warning' },
+                  running: { label: '复审中', cls: 'vw-badge--info' },
+                  budget: { label: '预算上限跳过', cls: 'vw-badge--neutral' },
+                  unavailable: { label: '暂不可用', cls: 'vw-badge--neutral' },
+                }
+                const stMeta = statusBadgeMap[String(review.status || '')] || { label: String(review.status || '已评分'), cls: 'vw-badge--neutral' }
+                const dimLabels: Record<string, string> = {
+                  beauty: '画面美感',
+                  match: '图文贴合度',
+                  hook: '开头抓停力',
+                  rhythm: '剪辑节奏',
+                  voice: '配音质感',
+                  impact: '信息流冲击力',
+                }
+                return (
+                  <div className="vw-card">
+                    <div className="vw-card__header">
+                      <h2>AI 6 维导演质检评分</h2>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <span className={`vw-badge ${stMeta.cls}`}>{stMeta.label}</span>
+                        {totalScore !== undefined && (
+                          <span className="vw-badge vw-badge--success">
+                            综合 {Number(totalScore).toFixed(1)} / 100
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 }}>
+                      {Object.entries(selectedRound?.scores || {}).map(([key, score]) => (
+                        <div key={key} style={{ fontSize: 12, padding: '6px 10px', background: '#f8fafc', borderRadius: 6 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                            <span>{dimLabels[key] || key}</span>
+                            <strong>{score}</strong>
+                          </div>
+                          <div style={{ height: 5, background: '#e2e8f0', borderRadius: 99, overflow: 'hidden' }}>
+                            <div style={{ width: `${Math.min(100, Math.max(0, Number(score)))}%`, height: '100%', background: '#2860ed' }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {selectedRound?.reason && (
+                      <p style={{ marginTop: 10, fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
+                        <strong>复审点评：</strong>{selectedRound.reason}
+                      </p>
+                    )}
+                  </div>
+                )
+              })()}
             </>
           )}
 
@@ -1534,7 +1831,7 @@ export function VideoProjectDetailClient({
               )}
             </div>
 
-            <div style={{ marginTop: 12 }}>
+            <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
               <a
                 className={`vw-btn ${hasVideo ? 'vw-btn--primary' : ''}`}
                 href={
@@ -1551,6 +1848,102 @@ export function VideoProjectDetailClient({
                 <Download size={14} />
                 下载视频 (MP4)
               </a>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <a
+                  className="vw-btn vw-btn--sm"
+                  href={
+                    hasCover
+                      ? `${baseApi}/download?kind=cover&download=1&t=${encodeURIComponent(project.deliverables?.renderedAt || project.updatedAt)}`
+                      : undefined
+                  }
+                  style={{
+                    justifyContent: 'center',
+                    ...(!hasCover ? { pointerEvents: 'none', opacity: 0.5 } : {}),
+                  }}
+                >
+                  <ImageIcon size={13} />
+                  下载 3:4 封面
+                </a>
+                <a
+                  className="vw-btn vw-btn--sm"
+                  href={
+                    hasVideo
+                      ? `${baseApi}/download?kind=srt&download=1&t=${encodeURIComponent(project.deliverables?.renderedAt || project.updatedAt)}`
+                      : undefined
+                  }
+                  style={{
+                    justifyContent: 'center',
+                    ...(!hasVideo ? { pointerEvents: 'none', opacity: 0.5 } : {}),
+                  }}
+                >
+                  <Download size={13} />
+                  下载 SRT 字幕
+                </a>
+              </div>
+
+              {shots.length > 0 && (
+                <div style={{ marginTop: 6, borderTop: '1px solid #e2e8f0', paddingTop: 10 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <div className="vw-tabs">
+                      <button
+                        type="button"
+                        className={`vw-tab ${previewTab === 'copy' ? 'is-active' : ''}`}
+                        onClick={() => setPreviewTab('copy')}
+                      >
+                        口播全文
+                      </button>
+                      <button
+                        type="button"
+                        className={`vw-tab ${previewTab === 'srt' ? 'is-active' : ''}`}
+                        onClick={() => setPreviewTab('srt')}
+                      >
+                        字幕时间轴
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="vw-btn vw-btn--sm"
+                      onClick={() => {
+                        const txt = shots.map((s) => s.narrationText).filter(Boolean).join('\n')
+                        void navigator.clipboard?.writeText(txt).then(() => showSuccess('已复制完整口播文案'))
+                      }}
+                    >
+                      <Copy size={12} />
+                      复制
+                    </button>
+                  </div>
+                  <div
+                    style={{
+                      maxHeight: 160,
+                      overflowY: 'auto',
+                      fontSize: 12,
+                      lineHeight: 1.6,
+                      color: '#334155',
+                      background: '#f8fafc',
+                      padding: 10,
+                      borderRadius: 8,
+                    }}
+                  >
+                    {previewTab === 'copy'
+                      ? shots.map((s) => (
+                          <div key={s.shotId} style={{ marginBottom: 4 }}>
+                            <strong>#{s.order}</strong> {s.narrationText}
+                          </div>
+                        ))
+                      : shots.map((s) => (
+                          <div key={s.shotId} style={{ marginBottom: 6 }}>
+                            <strong>#{s.order}</strong>{' '}
+                            {(s.build?.captions || []).map((c, idx) => (
+                              <span key={idx}>
+                                [{(c.startMs / 1000).toFixed(1)}s] {c.text}{' '}
+                              </span>
+                            ))}
+                          </div>
+                        ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

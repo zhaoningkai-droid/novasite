@@ -3,10 +3,11 @@
 import { NetworkMediaPicker, type NetworkPick } from './NetworkMediaPicker'
 import Link from 'next/link'
 import { videoCompanyBudgetCny, videoBudgetLabel } from '@/platform/video/budget-policy'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Clapperboard,
+  Copy,
   Download,
   ExternalLink,
   FileText,
@@ -16,6 +17,7 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
   X,
 } from 'lucide-react'
 import type { WorkspaceCompany } from '@/platform/workspace'
@@ -58,6 +60,8 @@ type ProjectsResponse = {
 
 export function VideoProjectListClient({ company }: { company: WorkspaceCompany }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const cloneHandledRef = useRef<string | null>(null)
   const { notice, showSuccess } = useVideoNotice()
   const baseApi = `/api/workspace/${encodeURIComponent(company.slug)}/video`
   const baseRoute = `/workspace/${encodeURIComponent(company.slug)}/video`
@@ -126,12 +130,12 @@ export function VideoProjectListClient({ company }: { company: WorkspaceCompany 
         { ...item, fullText: value, paragraphs: value.split('\n') }))
   }
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (lite = false) => {
     const request = ++latestRequest.current
     let res: ProjectsResponse
     try {
       const read = () => fetchVideoJSON<ProjectsResponse>(
-        `${baseApi}/projects?view=list&q=${encodeURIComponent(query)}`,
+        `${baseApi}/projects?${lite ? 'lite=1' : 'view=list'}&q=${encodeURIComponent(query)}`,
         { signal: AbortSignal.timeout(15000) },
       )
       try {
@@ -140,24 +144,27 @@ export function VideoProjectListClient({ company }: { company: WorkspaceCompany 
         if (request !== latestRequest.current || (error instanceof Error && /登录|权限|公司已切换/.test(error.message))) throw error
         res = await read()
       }
-      if (!res.settings || !Array.isArray(res.projects)) throw new Error('未收到完整的工作台数据。')
+      if (!Array.isArray(res.projects) || (!lite && !res.settings)) throw new Error('未收到完整的工作台数据。')
     } catch (error) {
       if (request !== latestRequest.current) return
-      setLoading(false)
-      setWorkspaceError(error instanceof Error && /登录|权限|公司已切换/.test(error.message)
-        ? error.message : '任务和音乐暂时加载失败，请重试。')
+      if (!lite) {
+        setLoading(false)
+        setWorkspaceError(error instanceof Error && /登录|权限|公司已切换/.test(error.message)
+          ? error.message : '任务和音乐暂时加载失败，请重试。')
+      }
       return
     }
     if (request !== latestRequest.current) return
     setWorkspaceError('')
     setProjects(res.projects)
+    if (res.workerStatus) setWorkerStatus(res.workerStatus)
+    if (lite) return
     setSettings(res.settings)
     setBgmTracks(res.bgmTracks || [])
     setProducts(res.products)
     setCatalogCategories(res.catalogCategories || [])
     setKnowledgeChunkCount(res.knowledgeChunkCount)
     setUploadedFootage(res.uploadedFootage)
-    if (res.workerStatus) setWorkerStatus(res.workerStatus)
     setLoading(false)
   }, [baseApi, query])
 
@@ -176,10 +183,52 @@ export function VideoProjectListClient({ company }: { company: WorkspaceCompany 
     const hasRunning = projects.some((p) => p.status === 'queued' || p.status === 'running')
     if (!hasRunning) return
     const timer = setInterval(() => {
-      void loadData().catch(() => {})
+      void loadData(true).catch(() => {})
     }, 4000)
     return () => clearInterval(timer)
   }, [projects, loadData])
+
+  const openCloneCreator = useCallback((proj: VideoProjectRecord) => {
+    setTopicPrompt(proj.topicPrompt || '')
+    setSelectedProducts(Array.isArray(proj.productIds) ? proj.productIds : [])
+    if (proj.creativeBrief) setCreativeBrief({ ...getDefaultCreativeBrief(), ...proj.creativeBrief })
+    if (proj.styleSpec) setStyleSpec({ ...getDefaultStyleSpec(), ...proj.styleSpec })
+    if (proj.audioSpec) setAudioSpec({ ...getDefaultAudioSpec(), ...proj.audioSpec })
+    setCopyVariants([])
+    setDraftCopyText('')
+    setDraftShortTitle('')
+    setWizardStep(1)
+    setCreatorOpen(true)
+  }, [])
+
+  useEffect(() => {
+    const cloneId = searchParams.get('clone')
+    if (!cloneId || cloneHandledRef.current === cloneId || projects.length === 0) return
+    const found = projects.find((p) => p.id === cloneId)
+    if (found) {
+      cloneHandledRef.current = cloneId
+      openCloneCreator(found)
+    }
+  }, [searchParams, projects, openCloneCreator])
+
+  const handleDeleteProject = async (proj: VideoProjectRecord) => {
+    if (proj.status === 'running') {
+      showWorkspaceError('任务正在运行中，请先进入详情页取消后再删除')
+      return
+    }
+    if (!window.confirm(`确定删除任务「${proj.shortTitle || proj.title}」吗？此操作会清理成片和缓存，不可恢复。`)) {
+      return
+    }
+    try {
+      await fetchVideoJSON<{ ok: boolean }>(`${baseApi}/projects/${encodeURIComponent(proj.id)}`, {
+        method: 'DELETE',
+      })
+      setProjects((prev) => prev.filter((p) => p.id !== proj.id))
+      showSuccess('已删除视频任务及本地工作区缓存')
+    } catch (err) {
+      showWorkspaceError(err instanceof Error ? err.message : '删除任务失败')
+    }
+  }
 
   useEffect(() => {
     // Preserve unsaved copy while migrating an already open four-step creator after hot reload.
@@ -1103,6 +1152,24 @@ export function VideoProjectListClient({ company }: { company: WorkspaceCompany 
                             >
                               <FileText size={13} />
                               查看文案
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="vw-btn vw-btn--sm"
+                            onClick={() => openCloneCreator(proj)}
+                          >
+                            <Copy size={13} />
+                            复刻变体
+                          </button>
+                          {proj.status !== 'running' && (
+                            <button
+                              type="button"
+                              className="vw-btn vw-btn--sm vw-btn--danger"
+                              onClick={() => void handleDeleteProject(proj)}
+                            >
+                              <Trash2 size={13} />
+                              删除
                             </button>
                           )}
                         </div>
