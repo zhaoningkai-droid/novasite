@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { yuanToFen, buildReceiptsTotal } from '@/platform/commercial/currency'
+import { planLabel, receiptKindLabel } from '@/platform/commercial/rules'
+import { localeOptions } from '@/platform/site-locales'
 import Link from 'next/link'
 import './commercial.css'
 import { ConsoleForm } from './ConsoleForm'
@@ -43,7 +45,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
   const entries = data?.ledger.filter((r: any) => String(r.tenant_id) === selected) || []
   const original = entries.find((r: any) => r.id === reversal)
   const tenantField = <input type="hidden" name="tenant" value={selected} />
-  const languageNames: Record<string,string> = {zh:'简体中文',en:'英语',ru:'俄语',id:'印尼语',es:'西班牙语',ar:'阿拉伯语',de:'德语'}
+  const languageNames: Record<string, string> = Object.fromEntries(localeOptions.map((item) => [item.code, item.label]))
   const tabs = ['客户档案', '开通客户网站', '账号、域名与服务', '登记收款', '模板目录', '展示设置']
   const show = (name: string) => {
     setTab(name)
@@ -612,17 +614,20 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                   ))}
               </select>
               <select name="plan">
-                <option value="basic">基础版</option>
-                <option value="pro">专业版</option>
+                <option value="basic">基础启航版 (¥269)</option>
+                <option value="standard">中英双语标准版 (¥599)</option>
+                <option value="export">外贸多语获客版 (¥1280)</option>
+                <option value="growth">外贸全域增长版 (¥2680)</option>
+                <option value="custom">参考站定制版 (¥980起)</option>
               </select>
               <input name="deal" type="number" min="0" step=".01" required placeholder="成交金额" />
               <input name="contactName" placeholder="联系人" />
               <input name="contact" placeholder="联系方式" />
               <input name="source" placeholder="来源" />
-              {['zh', 'en', 'ru', 'id'].map((l, i) => (
+              {localeOptions.map(({ code: l, label }, i) => (
                 <label key={l}>
                   <input name="locale" type="checkbox" value={l} defaultChecked={i === 0} />
-                  {languageNames[l] || l}
+                  {label}
                 </label>
               ))}
               <label>
@@ -654,7 +659,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                     <div>
                       <strong>{c.name}</strong>
                       <small>
-                        #{c.tenant_id} · {c.slug} · {c.plan === 'basic' ? '基础版' : '专业版'}
+                        #{c.tenant_id} · {c.slug} · {planLabel(c.plan)}
                       </small>
                       <small>
                         {c.code ? '#' + c.code + ' ' + c.display_name : '未关联目录'} ·{' '}
@@ -773,8 +778,12 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
               <input name="contact" placeholder="联系方式" defaultValue={client?.contact_method} />
               <input name="source" placeholder="来源" defaultValue={client?.source} />
               <select name="plan" defaultValue={client?.plan || 'basic'}>
-                <option value="basic">基础版</option>
-                <option value="pro">专业版</option>
+                <option value="basic">基础启航版</option>
+                <option value="standard">中英双语标准版</option>
+                <option value="export">外贸多语获客版</option>
+                <option value="growth">外贸全域增长版</option>
+                <option value="custom">参考站定制版</option>
+                <option value="pro">专业版 (旧)</option>
               </select>
               <input
                 name="deal"
@@ -904,17 +913,46 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 <>
                   <input required name="end" type="date" aria-label="新到期日" />
                   <input name="paid" type="date" aria-label="收款日" required />
-                  <input
-                    name="amount"
-                    type="number"
-                    min="0"
-                    step=".01"
-                    placeholder="续费金额"
-                    required
-                  />
+                  <input name="amount" type="number" min="0" step="0.01" required placeholder="续费金额" />
                 </>
               )}
               <button disabled={busy}>执行</button>
+            </ConsoleForm>
+            <ConsoleForm
+              onSubmit={async (e) => {
+                const form = e.currentTarget
+                const f = new FormData(form)
+                setBusy(true)
+                setMessage('')
+                setOutput('')
+                try {
+                  const res = await fetch('/api/platform/commercial/import-workbook', {
+                    method: 'POST',
+                    body: f,
+                  })
+                  const d = await res.json().catch(() => ({}))
+                  if (res.ok) {
+                    setOutput(
+                      `导入完成：新建分类 ${d.createdCategories} 个，产品草稿 ${d.createdProducts} 个，FAQ ${d.createdFaqs} 条` +
+                        (d.warnings?.length ? `\n\n提示：\n${d.warnings.join('\n')}` : ''),
+                    )
+                    form.reset()
+                  } else {
+                    setMessage(d.message || 'Excel 导入失败')
+                  }
+                } catch {
+                  setMessage('导入请求失败，请检查网络或文件格式')
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              <input type="hidden" name="tenantId" value={selected} />
+              <label>
+                一键导入《客户建站资料收集表.xlsx》
+                <input name="file" type="file" accept=".xlsx" required />
+              </label>
+              <button disabled={busy}>解析并导入产品与 FAQ 草稿</button>
             </ConsoleForm>
             <ConsoleForm
               onSubmit={async (e) => {
@@ -1022,6 +1060,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
               >
                 <option value="build">建站款</option>
                 <option value="renewal">续费款</option>
+                <option value="addon">加项款</option>
                 <option value="reversal">冲正</option>
               </select>
               <input
@@ -1063,7 +1102,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
             {entries.map((r: any) => (
               <p key={r.id}>
                 {r.paid_at}　
-                {r.kind === 'build' ? '建站款' : r.kind === 'renewal' ? '续费款' : '冲正'}　
+                {receiptKindLabel(r.kind)}　
                 {currency(r.amount_fen)}　{r.id.slice(0, 8)}
               </p>
             ))}

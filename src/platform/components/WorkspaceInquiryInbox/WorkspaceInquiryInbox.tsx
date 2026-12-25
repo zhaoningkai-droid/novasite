@@ -4,9 +4,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, useTransition, type FormEvent } from 'react'
 import {
-  AlertTriangle, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, Inbox,
+  AlertTriangle, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, Download, Inbox,
   Loader2, Mail, RefreshCw, Save, Search, X,
 } from 'lucide-react'
+import { csvCell } from '../WorkspaceAnalytics/analytics-data'
 import {
   inquiryDateLabel, inquiryNotificationLabel, inquirySourceURL, inquiryStatuses,
   inquiryStatusLabel, type InquiryDetail, type InquiryNotification, type InquiryRow,
@@ -240,6 +241,31 @@ export function WorkspaceInquiryInbox(props: Props) {
   const canRetry = notification?.enabled && props.canRetryNotification
     && ['failed', 'disabled', 'ambiguous'].includes(notification.status)
 
+  const exportCsv = () => {
+    if (!props.rows.length) return
+    const header = ['提交时间', '跟进状态', '联系人', '公司', '邮箱', '电话', '国家', '留言摘要']
+    const body = props.rows.map((row) => [
+      inquiryDateLabel(row.createdAt),
+      inquiryStatusLabel(row.status),
+      row.name || '',
+      row.company || '',
+      row.email || '',
+      row.phone || '',
+      row.country || '',
+      row.summary || '',
+    ])
+    const csv = '\uFEFF' + [header, ...body].map((line) => line.map(csvCell).join(',')).join('\r\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `询盘记录-${props.companySlug}-第${props.page}页.csv`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   return <section className="workspace-inquiry" aria-label="询盘收件箱">
     <header className="workspace-inquiry__header">
       <div><h1>询盘收件箱</h1></div>
@@ -271,6 +297,9 @@ export function WorkspaceInquiryInbox(props: Props) {
         </label>
         <span role="status">{pending ? '正在读取…'
           : props.totalDocs === null ? '数量暂不可用' : `共 ${props.totalDocs} 条`}</span>
+        <button type="button" disabled={pending || !props.rows.length} onClick={exportCsv}>
+          <Download size={15} aria-hidden="true" />导出 CSV
+        </button>
       </form>
       {props.loadError ? <div className="workspace-inquiry__empty" role="alert">
         <AlertTriangle size={28} aria-hidden="true" /><h2>询盘暂时无法读取</h2>

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 const real=vi.hoisted(()=>({find:vi.fn(),get:vi.fn()}))
 vi.mock('payload',()=>({getPayload:real.get}))
 import { demoDataset, templatePayload, withDemoSource } from '@/platform/commercial/demo-data'
+import { originalDemoPath } from '@/platform/commercial/original-preview'
 
 describe('standalone rendering uses request scoped sample data',()=>{
  it('keeps concurrent templates separate and restores real Payload afterward',async()=>{
@@ -31,5 +32,15 @@ describe('standalone rendering uses request scoped sample data',()=>{
   expect(filtered.totalDocs).toBe(3)
   expect(filtered.docs).toHaveLength(1)
   expect(filtered.docs[0].category.id).toBe(1)
+ })
+ it('routes all 14 commercial templates to standalone anonymous demos',()=>{
+  const keys=[
+   'power-engineering-v1','precision-light-v1','executive-industrial-pro-v1','atelier-industry-v1',
+   'allynav-v1','interior-575-v1','power-705-v1','autoparts-571-v1','machinery-710-v1',
+   'solar-test-655-v1','plush-607-v1','plush-712-v1','trinasolar-energy-v1','spec-supply-v1',
+  ]
+  for(const key of keys){
+   expect(originalDemoPath(key,'zh')).toMatch(/^\/template-demo\//)
+  }
  })
 })

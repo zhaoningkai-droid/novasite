@@ -52,6 +52,26 @@ const productCopy = {
     request: 'Dieses Produkt anfragen',
     specifications: 'Technische Daten',
   },
+  fr: {
+    portfolio: 'Produits',
+    request: 'Demander ce produit',
+    specifications: 'Spécifications techniques',
+  },
+  pt: {
+    portfolio: 'Produtos',
+    request: 'Solicitar este produto',
+    specifications: 'Especificações técnicas',
+  },
+  ja: {
+    portfolio: '製品一覧',
+    request: 'この製品について問い合わせる',
+    specifications: '技術仕様',
+  },
+  ko: {
+    portfolio: '제품소개',
+    request: '이 제품 문의하기',
+    specifications: '기술 사양',
+  },
 } as const
 
 const productTags = (product: { tags?: unknown }) =>

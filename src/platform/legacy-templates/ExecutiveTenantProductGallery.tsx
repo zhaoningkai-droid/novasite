@@ -46,6 +46,30 @@ const labels: Record<SiteLocale, { previous: string; next: string; image: string
       image: 'Изображение',
       empty: 'Нет изображений товара',
     },
+    fr: {
+      previous: 'Image précédente',
+      next: 'Image suivante',
+      image: 'Image',
+      empty: 'Aucune image du produit',
+    },
+    pt: {
+      previous: 'Imagem anterior',
+      next: 'Próxima imagem',
+      image: 'Imagem',
+      empty: 'Sem imagens do produto',
+    },
+    ja: {
+      previous: '前の画像',
+      next: '次の画像',
+      image: '画像',
+      empty: '製品画像はありません',
+    },
+    ko: {
+      previous: '이전 이미지',
+      next: '다음 이미지',
+      image: '이미지',
+      empty: '제품 이미지가 없습니다',
+    },
   }
 
 export function ExecutiveTenantProductGallery({

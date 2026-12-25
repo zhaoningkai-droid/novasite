@@ -1,4 +1,6 @@
-/** Reuse the pre-existing preview destinations from SiteManager. */
+import { demoLocales } from './demo-capabilities'
+
+/** Reuse the pre-existing preview destinations from SiteManager, and route remaining templates to standalone demos. */
 export function originalDemoPath(key: string, locale = 'zh'): string | null {
   if (key === 'trinasolar-energy-v1' || key === 'spec-supply-v1')
     return '/template-demo/' + key + '/en'
@@ -7,6 +9,8 @@ export function originalDemoPath(key: string, locale = 'zh'): string | null {
   if (key === 'power-705-v1' || key === 'autoparts-571-v1')
     return '/template-demo/' + key + '/' +
       (['zh','en','es','ar','id','de'].includes(locale) ? locale : 'zh')
+  if (demoLocales(key).length > 0)
+    return '/template-demo/' + key + '/zh'
   return null
 }
 

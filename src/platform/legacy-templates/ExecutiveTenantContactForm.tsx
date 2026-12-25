@@ -11,10 +11,14 @@ const addressLabels: Record<SiteLocale, string> = {
   zh: '地址',
   en: 'Address',
   es: 'Dirección',
-  ar: 'العنوان',
-  id: 'Alamat',
+  fr: 'Adresse',
   de: 'Adresse',
+  pt: 'Endereço',
   ru: 'Адрес',
+  ar: 'العنوان',
+  ja: '住所',
+  ko: '주소',
+  id: 'Alamat',
 }
 
 export function ExecutiveTenantContactForm({

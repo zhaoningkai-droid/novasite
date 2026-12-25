@@ -10,7 +10,7 @@ import React from 'react'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import { copy, getBaseURL, getSite, isSiteLocale, jsonLD, locales, siteHref } from '@/platform/site'
+import { copy, getBaseURL, getSite, isSiteLocale, isSiteSuspended, jsonLD, locales, siteHref } from '@/platform/site'
 import {
   ExecutiveTenantHeader,
   type ExecutiveNavigationGroup,
@@ -78,7 +78,23 @@ export default async function SiteLayout({ children, params }: Props) {
   const { lang, site: siteSlug } = await params
   if (!isSiteLocale(lang)) notFound()
   const site = await getSite(siteSlug, lang)
-  if (!site) notFound()
+  if (!site) {
+    if (await isSiteSuspended(siteSlug)) {
+      return (
+        <html lang={lang === 'zh' ? 'zh-CN' : lang} data-theme="light">
+          <body style={{ margin: 0, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif', background: '#f8fafc', color: '#0f172a', display: 'grid', placeItems: 'center', minHeight: '100dvh', padding: 24 }}>
+            <main style={{ maxWidth: 460, width: '100%', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: 32, textAlign: 'center', boxShadow: '0 8px 30px rgba(15, 23, 42, 0.06)' }}>
+              <h1 style={{ fontSize: 20, margin: '0 0 12px' }}>网站服务已暂停 · Service Suspended</h1>
+              <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.7, margin: 0 }}>
+                该站点当前已暂停公开访问。如果您是站点管理员，请登录管理后台核对服务期限并联系客服续费恢复。
+              </p>
+            </main>
+          </body>
+        </html>
+      )
+    }
+    notFound()
+  }
   const enabledLocales = [...(site.enabledLocales?.length ? site.enabledLocales : locales)]
   if (!enabledLocales.includes(lang)) notFound()
   const ga4 = ga4TrackingTarget(site, (await headers()).get('host'))

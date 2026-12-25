@@ -9,6 +9,7 @@ import { ExecutiveTemplateDemo } from '@/platform/legacy-templates/ExecutiveTemp
 import type { ExecutiveDemoLocale } from '@/platform/legacy-templates/executive-demo-data'
 import { IndustryDemo, industryDemoLocales } from '@/platform/industry-templates/demo'
 import { isIndustryKey } from '@/platform/industry-templates/model'
+import { StandaloneDemo, hasStandaloneDemo } from '@/platform/commercial/StandaloneDemo'
 import type { SiteLocale } from '@/platform/site-locales'
 
 export const dynamic = 'force-dynamic'
@@ -29,7 +30,11 @@ export default async function TemplateDemoPage({ params }: Props) {
   if (isReferenceKey(key)) return <ReferenceDemo templateKey={key} locale={lang} />
   if (isIndustryKey(key) && industryDemoLocales.some((locale) => locale === lang))
     return <IndustryDemo templateKey={key} locale={lang as Exclude<SiteLocale, 'ru'>} />
-  if (key !== 'executive-industrial-pro-v1' || (lang !== 'zh' && lang !== 'en')) notFound()
-
-  return <ExecutiveTemplateDemo locale={lang as ExecutiveDemoLocale} />
+  if (key === 'executive-industrial-pro-v1' && (lang === 'zh' || lang === 'en')) {
+    return <ExecutiveTemplateDemo locale={lang as ExecutiveDemoLocale} />
+  }
+  if (lang === 'zh' && hasStandaloneDemo(key)) {
+    return <StandaloneDemo templateKey={key} locale={lang} />
+  }
+  notFound()
 }

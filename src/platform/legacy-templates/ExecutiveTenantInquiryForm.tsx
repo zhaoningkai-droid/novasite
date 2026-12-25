@@ -12,10 +12,14 @@ const fieldCopy: Record<SiteLocale, { name: string; message: string }> = {
   zh: { name: '称呼', message: '项目需求' },
   en: { name: 'Name', message: 'Project requirements' },
   es: { name: 'Nombre', message: 'Requisitos del proyecto' },
-  ar: { name: 'الاسم', message: 'متطلبات المشروع' },
-  id: { name: 'Nama', message: 'Kebutuhan proyek' },
+  fr: { name: 'Nom', message: 'Besoins du projet' },
   de: { name: 'Name', message: 'Projektanforderungen' },
+  pt: { name: 'Nome', message: 'Requisitos do projeto' },
   ru: { name: 'Имя', message: 'Требования к проекту' },
+  ar: { name: 'الاسم', message: 'متطلبات المشروع' },
+  ja: { name: 'お名前', message: 'ご要望内容' },
+  ko: { name: '성함', message: '프로젝트 요구사항' },
+  id: { name: 'Nama', message: 'Kebutuhan proyek' },
 }
 
 /** The live homepage uses the demo's form layout, with the real tenant submission endpoint. */

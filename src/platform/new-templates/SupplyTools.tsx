@@ -52,6 +52,10 @@ const labels = {
   ru: ['Поиск на странице', 'Сравнить', 'Очистить'],
   ar: ['بحث في الصفحة', 'مقارنة', 'مسح'],
   id: ['Cari di halaman ini', 'Bandingkan', 'Hapus'],
+  fr: ['Rechercher sur cette page', 'Comparer', 'Effacer'],
+  pt: ['Pesquisar nesta página', 'Comparar', 'Limpar'],
+  ja: ['このページを検索', '比較', 'クリア'],
+  ko: ['이 페이지 검색', '비교', '지우기'],
 }
 export function SupplyDirectory({ items, locale }: { items: Item[]; locale: SiteLocale }) {
   const [query, setQuery] = useState('')

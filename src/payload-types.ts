@@ -138,8 +138,8 @@ export interface Config {
     | ('false' | 'none' | 'null')
     | false
     | null
-    | ('zh' | 'en' | 'es' | 'ar' | 'id' | 'de' | 'ru')
-    | ('zh' | 'en' | 'es' | 'ar' | 'id' | 'de' | 'ru')[];
+    | ('zh' | 'en' | 'es' | 'fr' | 'de' | 'pt' | 'ru' | 'ar' | 'ja' | 'ko' | 'id')
+    | ('zh' | 'en' | 'es' | 'fr' | 'de' | 'pt' | 'ru' | 'ar' | 'ja' | 'ko' | 'id')[];
   globals: {
     header: Header;
     footer: Footer;
@@ -148,7 +148,7 @@ export interface Config {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
   };
-  locale: 'zh' | 'en' | 'es' | 'ar' | 'id' | 'de' | 'ru';
+  locale: 'zh' | 'en' | 'es' | 'fr' | 'de' | 'pt' | 'ru' | 'ar' | 'ja' | 'ko' | 'id';
   widgets: {
     collections: CollectionsWidget;
   };
@@ -199,7 +199,7 @@ export interface Tenant {
    * 平台自动分配的预览地址。
    */
   previewDomain?: string | null;
-  defaultLocale: 'zh' | 'en' | 'es' | 'ar' | 'id' | 'de' | 'ru';
+  defaultLocale: 'zh' | 'en' | 'es' | 'fr' | 'de' | 'pt' | 'ru' | 'ar' | 'ja' | 'ko' | 'id';
   /**
    * 只读展示当前模板；请在站点管理的模板库中预览、应用或恢复版本。
    */
@@ -219,7 +219,7 @@ export interface Tenant {
     | number
     | boolean
     | null;
-  enabledLocales: ('zh' | 'en' | 'es' | 'ar' | 'id' | 'de' | 'ru')[];
+  enabledLocales: ('zh' | 'en' | 'es' | 'fr' | 'de' | 'pt' | 'ru' | 'ar' | 'ja' | 'ko' | 'id')[];
   branding: {
     companyName: string;
     headerText?: string | null;
@@ -611,7 +611,7 @@ export interface SiteNavigation {
   id: number;
   tenant?: (number | null) | Tenant;
   title: string;
-  localeCode: 'zh' | 'en' | 'es' | 'ar' | 'id' | 'de' | 'ru';
+  localeCode: 'zh' | 'en' | 'es' | 'fr' | 'de' | 'pt' | 'ru' | 'ar' | 'ja' | 'ko' | 'id';
   footerIntro?: string | null;
   items?:
     | {
@@ -1186,7 +1186,7 @@ export interface ProductSpecification {
   tenant?: (number | null) | Tenant;
   title: string;
   product: number | Product;
-  localeCode: 'zh' | 'en' | 'es' | 'ar' | 'id' | 'de' | 'ru';
+  localeCode: 'zh' | 'en' | 'es' | 'fr' | 'de' | 'pt' | 'ru' | 'ar' | 'ja' | 'ko' | 'id';
   items?:
     | {
         label: string;

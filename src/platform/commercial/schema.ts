@@ -3,8 +3,9 @@ CREATE SCHEMA IF NOT EXISTS platform_commercial;
 CREATE TABLE IF NOT EXISTS platform_commercial.settings (
  id integer PRIMARY KEY CHECK(id=1), brand_name text NOT NULL DEFAULT '企业网站模板展示中心',
  contact_text text NOT NULL DEFAULT '', logo_id uuid, show_prices boolean NOT NULL DEFAULT false,
- basic_price_fen integer NOT NULL DEFAULT 19900, pro_price_fen integer NOT NULL DEFAULT 39900,
- pro_description text NOT NULL DEFAULT '按参考网站定制', revision integer NOT NULL DEFAULT 1
+ basic_price_fen integer NOT NULL DEFAULT 26900, pro_price_fen integer NOT NULL DEFAULT 98000,
+ pro_description text NOT NULL DEFAULT '按参考网站定制', plans_config jsonb,
+ contact_qr_asset_id uuid, taobao_url text NOT NULL DEFAULT '', revision integer NOT NULL DEFAULT 1
 );
 INSERT INTO platform_commercial.settings(id) VALUES(1) ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS platform_commercial.assets (
@@ -21,7 +22,7 @@ CREATE TABLE IF NOT EXISTS platform_commercial.catalog (
 );
 CREATE TABLE IF NOT EXISTS platform_commercial.clients (
  tenant_id integer PRIMARY KEY REFERENCES public.tenants(id), contact_name text NOT NULL DEFAULT '',
- contact_method text NOT NULL DEFAULT '', source text NOT NULL DEFAULT '', plan text NOT NULL CHECK(plan IN ('basic','pro')),
+ contact_method text NOT NULL DEFAULT '', source text NOT NULL DEFAULT '', plan text NOT NULL CHECK(plan IN ('basic','standard','export','growth','custom','pro')),
  deal_fen integer NOT NULL DEFAULT 0 CHECK(deal_fen>=0), project_stage text NOT NULL DEFAULT 'preparing',
  internal_note text NOT NULL DEFAULT '', start_on date, end_on date, delivered_on date,
  lifecycle_enabled boolean NOT NULL DEFAULT false, pause_reason text, previous_status text,
@@ -31,7 +32,7 @@ CREATE TABLE IF NOT EXISTS platform_commercial.clients (
 );
 CREATE TABLE IF NOT EXISTS platform_commercial.receipts (
  id uuid PRIMARY KEY, tenant_id integer NOT NULL REFERENCES platform_commercial.clients(tenant_id),
- kind text NOT NULL CHECK(kind IN ('build','renewal','reversal')), amount_fen integer NOT NULL CHECK(amount_fen>0),
+ kind text NOT NULL CHECK(kind IN ('build','renewal','addon','reversal')), amount_fen integer NOT NULL CHECK(amount_fen>0),
  paid_at date NOT NULL, actor_id integer NOT NULL, request_id uuid NOT NULL UNIQUE,
  reversal_of uuid UNIQUE REFERENCES platform_commercial.receipts(id), created_at timestamptz NOT NULL DEFAULT now(),
  CHECK((kind='reversal')=(reversal_of IS NOT NULL))

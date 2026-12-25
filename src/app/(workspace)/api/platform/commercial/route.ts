@@ -6,7 +6,7 @@ import { issueInvite } from '@/platform/commercial/invites'
 import { domainAction } from '@/platform/commercial/domain-service'
 import { randomUUID } from 'node:crypto'
 import { commercialAdmin, commercialResponse, CommercialError, requiredText, optionalText, dateValue, money, uuid } from '@/platform/commercial/server'
-import { validCode } from '@/platform/commercial/rules'
+import { isCommercialPlan, isReceiptKind, validCode } from '@/platform/commercial/rules'
 import { getLegacyTemplate } from '@/platform/legacy-template-catalog'
 import { getNewTemplate } from '@/platform/new-templates/registry'
 import { requireSameOrigin } from '@/platform/commercial/validation'
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
     }
     if (b.action === 'client') {
       const tenant = Number(b.tenantId)
-      if (!Number.isSafeInteger(tenant) || tenant < 1 || !['basic','pro'].includes(b.plan)) throw new CommercialError('公司或套餐无效')
+      if (!Number.isSafeInteger(tenant) || tenant < 1 || !isCommercialPlan(b.plan)) throw new CommercialError('公司或套餐无效')
       const start = dateValue(b.startOn), end = dateValue(b.endOn), delivered = dateValue(b.deliveredOn)
       if (start && end && end < start) throw new CommercialError('到期日早于开通日')
       const stage = ['preparing','building','review','delivered'].includes(b.stage)?b.stage:'preparing'
@@ -109,7 +109,7 @@ export async function POST(request: Request) {
       return Response.json(result.rows[0])
     }
     if (b.action === 'receipt') {
-      if (!uuid(b.requestId) || !['build','renewal','reversal'].includes(b.kind) || !dateValue(b.paidAt) || money(b.amountFen)<1) throw new CommercialError('收款信息无效')
+      if (!uuid(b.requestId) || !isReceiptKind(b.kind) || !dateValue(b.paidAt) || money(b.amountFen)<1) throw new CommercialError('收款信息无效')
       if (b.kind !== 'reversal') b.reversalOf = null
       if (b.kind === 'reversal' && !uuid(b.reversalOf)) throw new CommercialError('冲正需关联原单')
       const result = await pool.query(`INSERT INTO platform_commercial.receipts(id,tenant_id,kind,amount_fen,paid_at,actor_id,request_id,reversal_of)

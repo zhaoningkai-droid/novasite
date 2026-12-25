@@ -1,3 +1,40 @@
+export const COMMERCIAL_PLANS = ['basic', 'standard', 'export', 'growth', 'custom', 'pro'] as const
+export type CommercialPlan = (typeof COMMERCIAL_PLANS)[number]
+export const isCommercialPlan = (value: unknown): value is CommercialPlan =>
+  typeof value === 'string' && COMMERCIAL_PLANS.includes(value as CommercialPlan)
+
+const PLAN_LABELS: Record<CommercialPlan, string> = {
+  basic: '基础启航版',
+  standard: '中英双语标准版',
+  export: '外贸多语获客版',
+  growth: '外贸全域增长版',
+  custom: '参考站定制版',
+  pro: '专业版',
+}
+
+const PLAN_WARRANTY_DAYS: Record<CommercialPlan, number> = {
+  basic: 15,
+  standard: 30,
+  export: 60,
+  growth: 90,
+  custom: 60,
+  pro: 30,
+}
+
+export const planLabel = (plan: string | null | undefined) =>
+  (plan && PLAN_LABELS[plan as CommercialPlan]) || '标准版'
+
+export const planWarrantyDays = (plan: string | null | undefined) =>
+  (plan && PLAN_WARRANTY_DAYS[plan as CommercialPlan]) || 30
+
+export const COMMERCIAL_RECEIPT_KINDS = ['build', 'renewal', 'addon', 'reversal'] as const
+export type CommercialReceiptKind = (typeof COMMERCIAL_RECEIPT_KINDS)[number]
+export const isReceiptKind = (value: unknown): value is CommercialReceiptKind =>
+  typeof value === 'string' && COMMERCIAL_RECEIPT_KINDS.includes(value as CommercialReceiptKind)
+
+export const receiptKindLabel = (kind: string | null | undefined) =>
+  ({ build: '建站款', renewal: '续费款', addon: '加项款', reversal: '冲正' } as Record<string, string>)[kind || ''] || '其他'
+
 export const commercialEnabled = () => process.env.NOVASITE_COMMERCIAL_V1 === 'true'
 export const isCustomer = (user: { roles?: string[] | null } | null | undefined) => Boolean(user?.roles?.includes('customer'))
 export const isSuper = (user: { roles?: string[] | null } | null | undefined) => Boolean(user?.roles?.includes('super-admin') && !isCustomer(user))

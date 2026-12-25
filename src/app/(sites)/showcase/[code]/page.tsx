@@ -22,5 +22,5 @@ export default async function Preview({ params }: { params: Promise<{ code: stri
     if (!company) redirect('/workspace/companies')
     src = originalCompanyPreview(company.slug, item.template_key, company.defaultLocale || 'zh')
   }
-  return <PreviewFrame title={item.display_name} src={src} />
+  return <PreviewFrame title={item.display_name} src={src} code={item.code} contactText={catalog?.settings?.contact_text || ''} />
 }

@@ -1,4 +1,4 @@
-export const locales = ['zh', 'en', 'es', 'ar', 'id', 'de', 'ru'] as const
+export const locales = ['zh', 'en', 'es', 'fr', 'de', 'pt', 'ru', 'ar', 'ja', 'ko', 'id'] as const
 
 export type SiteLocale = (typeof locales)[number]
 
@@ -6,28 +6,41 @@ export const localeOptions: ReadonlyArray<{ code: SiteLocale; label: string }> =
   { code: 'zh', label: '简体中文' },
   { code: 'en', label: '英语' },
   { code: 'es', label: '西班牙语' },
-  { code: 'ar', label: '阿拉伯语' },
-  { code: 'id', label: '印尼语' },
+  { code: 'fr', label: '法语' },
   { code: 'de', label: '德语' },
+  { code: 'pt', label: '葡萄牙语' },
   { code: 'ru', label: '俄语' },
+  { code: 'ar', label: '阿拉伯语' },
+  { code: 'ja', label: '日语' },
+  { code: 'ko', label: '韩语' },
+  { code: 'id', label: '印尼语' },
 ]
 
 export const productTranslationTargets = [
   'en',
   'es',
-  'ar',
-  'id',
+  'fr',
   'de',
+  'pt',
+  'ru',
+  'ar',
+  'ja',
+  'ko',
+  'id',
 ] as const satisfies readonly SiteLocale[]
 
 export const localeEnglishNames: Record<SiteLocale, string> = {
   zh: 'Simplified Chinese',
   en: 'English',
   es: 'Spanish',
-  ar: 'Arabic',
-  id: 'Indonesian',
+  fr: 'French',
   de: 'German',
+  pt: 'Portuguese',
   ru: 'Russian',
+  ar: 'Arabic',
+  ja: 'Japanese',
+  ko: 'Korean',
+  id: 'Indonesian',
 }
 
 export const isSiteLocale = (value: string): value is SiteLocale =>

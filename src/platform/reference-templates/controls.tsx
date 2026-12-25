@@ -5,7 +5,7 @@ import type { SiteLocale } from '@/platform/site-locales'
 import type { IndustryLink } from '@/platform/industry-templates/model'
 import { templateLocaleHref } from '@/platform/new-templates/links'
 import { templateCopy } from '@/platform/new-templates/copy'
-const names:Record<SiteLocale,string>={zh:'简体中文',en:'English',es:'Español',ar:'العربية',de:'Deutsch',id:'Bahasa Indonesia',ru:'Русский'}
+const names:Record<SiteLocale,string>={zh:'简体中文',en:'English',es:'Español',fr:'Français',de:'Deutsch',pt:'Português',ru:'Русский',ar:'العربية',ja:'日本語',ko:'한국어',id:'Bahasa Indonesia'}
 export function ReferenceHeader({company,headerText,tagline,logo,base,locale,languages,links}:{company:string;headerText?:string;tagline?:string|null;logo?:string;base:string;locale:SiteLocale;languages:SiteLocale[];links:IndustryLink[]}) {
  const [open,setOpen]=useState(false),[language,setLanguage]=useState(false);const path=usePathname(),query=useSearchParams();const t=templateCopy(locale)
  useEffect(()=>{setOpen(false);setLanguage(false)},[path])

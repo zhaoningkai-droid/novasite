@@ -2,10 +2,10 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useState, useTransition } from 'react'
+import { useCallback, useEffect, useState, useTransition } from 'react'
 import {
-  ArrowRight, BarChart3, BookOpenText, BriefcaseBusiness, Download, Globe2,
-  Info, MessageSquare, Newspaper, Package, RefreshCw, TrendingUp, Users,
+  ArrowRight, BarChart3, BookOpenText, BriefcaseBusiness, Check, Copy, Download, Globe2,
+  Info, MessageSquare, Newspaper, Package, RefreshCw, Sparkles, TrendingUp, Users, X,
 } from 'lucide-react'
 
 import type { WorkspaceCompany } from '@/platform/workspace'
@@ -36,6 +36,30 @@ export function WorkspaceAnalytics({ company, counts, range, leads, refreshedAt,
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [exportNotice, setExportNotice] = useState('')
+  const [guideOpen, setGuideOpen] = useState(true)
+  const [copiedUrl, setCopiedUrl] = useState(false)
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('novasite_guide_hidden') === '1') setGuideOpen(false)
+    } catch { /* ignore storage errors */ }
+  }, [])
+  const sitePreviewUrl = company.primaryDomain
+    ? `https://${company.primaryDomain}`
+    : `/s/${company.slug}/${company.defaultLocale || 'zh'}`
+  const copySiteUrl = async () => {
+    const full = sitePreviewUrl.startsWith('http')
+      ? sitePreviewUrl
+      : `${window.location.origin}${sitePreviewUrl}`
+    try {
+      await navigator.clipboard.writeText(full)
+      setCopiedUrl(true)
+      window.setTimeout(() => setCopiedUrl(false), 1800)
+    } catch { /* ignore clipboard errors */ }
+  }
+  const dismissGuide = () => {
+    setGuideOpen(false)
+    try { window.localStorage.setItem('novasite_guide_hidden', '1') } catch { /* ignore */ }
+  }
   const refresh = useCallback(() => startTransition(() => router.refresh()), [router])
   useAnalyticsRefresh(refresh, pending, `${company.slug}:${range}`)
   const currentPath = `/workspace/${company.slug}/website/analytics`
@@ -93,6 +117,44 @@ export function WorkspaceAnalytics({ company, counts, range, leads, refreshedAt,
         <span>{statusLabel(company.status)}</span><Globe2 size={16} aria-hidden="true" /><ArrowRight size={14} aria-hidden="true" />
       </Link>
     </header>
+
+    {guideOpen ? (
+      <section className="workspace-analytics__panel" aria-label="4 步快速上手指南" style={{ marginBottom: 16 }}>
+        <div className="workspace-analytics__section-heading">
+          <div>
+            <h2><Sparkles size={16} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 6 }} />快速上手指南（4 步完成建站维护）</h2>
+            <p>按顺序核对资料并上传产品，随时点击右上角或下方链接预览您的网站效果。</p>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button type="button" onClick={copySiteUrl} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              {copiedUrl ? <Check size={14} /> : <Copy size={14} />}
+              {copiedUrl ? '已复制网站地址' : '复制网站地址'}
+            </button>
+            <button type="button" onClick={dismissGuide} aria-label="收起新手引导" title="以后不再自动展开">
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
+          <Link href={`/workspace/${company.slug}/website/contact`} className="workspace-analytics__card" style={{ textDecoration: 'none' }}>
+            <strong>1. 核对公司与联系方式</strong>
+            <span className="workspace-analytics__metric-hint">确认电话、邮箱、地址与二维码</span>
+          </Link>
+          <Link href={`/workspace/${company.slug}/website/content`} className="workspace-analytics__card" style={{ textDecoration: 'none' }}>
+            <strong>2. 上传与管理产品</strong>
+            <span className="workspace-analytics__metric-hint">添加产品图、卖点与技术参数</span>
+          </Link>
+          <Link href={`/workspace/${company.slug}/website/inquiries`} className="workspace-analytics__card" style={{ textDecoration: 'none' }}>
+            <strong>3. 查看访客询盘</strong>
+            <span className="workspace-analytics__metric-hint">跟进客户留言并导出 CSV 表格</span>
+          </Link>
+          <a href={sitePreviewUrl} target="_blank" rel="noopener noreferrer" className="workspace-analytics__card" style={{ textDecoration: 'none' }}>
+            <strong>4. 打开预览您的网站</strong>
+            <span className="workspace-analytics__metric-hint">支持在手机浏览器打开自查排版</span>
+          </a>
+        </div>
+      </section>
+    ) : null}
 
     <div className="workspace-analytics__toolbar">
       <div className="workspace-analytics__ranges" role="group" aria-label="统计时间范围">

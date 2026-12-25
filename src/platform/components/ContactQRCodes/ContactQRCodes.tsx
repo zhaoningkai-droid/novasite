@@ -12,10 +12,14 @@ type Item = { label: string; src: string }
 const messages: Record<SiteLocale, { enlarge: string; close: string; scan: string }> = {
   zh: { enlarge: '点击放大', close: '关闭', scan: '请使用对应应用扫描二维码' },
   en: { enlarge: 'Enlarge', close: 'Close', scan: 'Scan with the corresponding app' },
-  de: { enlarge: 'Vergrößern', close: 'Schließen', scan: 'Mit der entsprechenden App scannen' },
   es: { enlarge: 'Ampliar', close: 'Cerrar', scan: 'Escanea con la aplicación correspondiente' },
+  fr: { enlarge: 'Agrandir', close: 'Fermer', scan: 'Scannez avec l’application correspondante' },
+  de: { enlarge: 'Vergrößern', close: 'Schließen', scan: 'Mit der entsprechenden App scannen' },
+  pt: { enlarge: 'Ampliar', close: 'Fechar', scan: 'Digitalize com o aplicativo correspondente' },
   ru: { enlarge: 'Увеличить', close: 'Закрыть', scan: 'Сканируйте в соответствующем приложении' },
   ar: { enlarge: 'تكبير', close: 'إغلاق', scan: 'امسح الرمز باستخدام التطبيق المناسب' },
+  ja: { enlarge: '拡大表示', close: '閉じる', scan: '対応アプリでQRコードをスキャンしてください' },
+  ko: { enlarge: '확대', close: '닫기', scan: '해당 앱으로 QR 코드를 스캔하세요' },
   id: { enlarge: 'Perbesar', close: 'Tutup', scan: 'Pindai dengan aplikasi yang sesuai' },
 }
 

@@ -363,7 +363,7 @@ export function IndustryDemo({
   path?: string[]
   search?: { category?: string | string[]; page?: string | string[] }
 }) {
-  const copy = text[locale]
+  const copy = (text as Record<string, typeof text.en>)[locale] || text.en
   const t = templateCopy(locale)
   const power = templateKey === 'power-705-v1'
   const base = `/template-demo/${templateKey}/${locale}`

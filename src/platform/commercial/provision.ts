@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto'
 import { commercialAdmin, CommercialError, requiredText, optionalText, money, uuid, dateValue } from './server'
+import { isCommercialPlan } from './rules'
+import { isSiteLocale } from '@/platform/site-locales'
 import { issueInvite } from './invites'
 import { POST as createCompany } from '@/app/(workspace)/api/workspace/companies/route'
 
 export async function provisionClient(b: any) {
   const { pool, payload } = await commercialAdmin()
-  if (!uuid(b.requestId) || !['basic','pro'].includes(b.plan)) throw new CommercialError('请求信息无效')
+  if (!uuid(b.requestId) || !isCommercialPlan(b.plan)) throw new CommercialError('请求信息无效')
   const name=requiredText(b.name), slug=requiredText(b.slug,56)
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new CommercialError('站点标识无效')
   const root=process.env.PLATFORM_ROOT_DOMAIN?.toLowerCase()
@@ -16,7 +18,7 @@ export async function provisionClient(b: any) {
   const email=requiredText(b.email,254).toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new CommercialError('邮箱无效')
   const templateId=Number(b.templateId)
-  if (b.locales !== undefined && (!Array.isArray(b.locales) || b.locales.some((v:unknown)=>typeof v!=='string' || !['zh','en','ru','id'].includes(v))))
+  if (b.locales !== undefined && (!Array.isArray(b.locales) || b.locales.some((v:unknown)=>typeof v!=='string' || !isSiteLocale(v))))
     throw new CommercialError('请选择支持的网站语言')
   const locales=Array.isArray(b.locales)?[...new Set<string>(b.locales)]:['zh']
   if (!Number.isSafeInteger(templateId) || templateId<1 || !locales.length) throw new CommercialError('模板或语言无效')

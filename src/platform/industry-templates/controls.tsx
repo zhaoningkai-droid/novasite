@@ -14,10 +14,14 @@ const languageNames: Record<SiteLocale, string> = {
   zh: '简体中文',
   en: 'English',
   es: 'Español',
-  ar: 'العربية',
-  id: 'Bahasa Indonesia',
+  fr: 'Français',
   de: 'Deutsch',
+  pt: 'Português',
   ru: 'Русский',
+  ar: 'العربية',
+  ja: '日本語',
+  ko: '한국어',
+  id: 'Bahasa Indonesia',
 }
 
 export function IndustryHeader({

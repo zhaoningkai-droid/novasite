@@ -9,6 +9,7 @@ import { ExecutiveTemplatePages } from '@/platform/legacy-templates/ExecutiveTem
 import type { ExecutiveDemoLocale } from '@/platform/legacy-templates/executive-demo-data'
 import { IndustryDemo, industryDemoLocales } from '@/platform/industry-templates/demo'
 import { isIndustryKey } from '@/platform/industry-templates/model'
+import { StandaloneDemo, hasStandaloneDemo } from '@/platform/commercial/StandaloneDemo'
 import type { SiteLocale } from '@/platform/site-locales'
 
 type Props = {
@@ -44,21 +45,25 @@ export default async function ExecutiveTemplateDemoPage({ params, searchParams }
       />
     )
   if (
-    key !== 'executive-industrial-pro-v1' ||
-    (lang !== 'zh' && lang !== 'en') ||
-    !kinds.has(path[0])
-  )
-    notFound()
-  const pageValue = Array.isArray(query.page) ? query.page[0] : query.page
-  const page = pageValue && /^\d+$/.test(pageValue) ? Math.max(1, Number(pageValue)) : 1
-  const category = Array.isArray(query.category) ? query.category[0] : query.category
+    key === 'executive-industrial-pro-v1' &&
+    (lang === 'zh' || lang === 'en') &&
+    kinds.has(path[0])
+  ) {
+    const pageValue = Array.isArray(query.page) ? query.page[0] : query.page
+    const page = pageValue && /^\d+$/.test(pageValue) ? Math.max(1, Number(pageValue)) : 1
+    const category = Array.isArray(query.category) ? query.category[0] : query.category
 
-  return (
-    <ExecutiveTemplatePages
-      category={category}
-      locale={lang as ExecutiveDemoLocale}
-      page={page}
-      path={path}
-    />
-  )
+    return (
+      <ExecutiveTemplatePages
+        category={category}
+        locale={lang as ExecutiveDemoLocale}
+        page={page}
+        path={path}
+      />
+    )
+  }
+  if (lang === 'zh' && hasStandaloneDemo(key)) {
+    return <StandaloneDemo templateKey={key} locale={lang} path={path} search={query} />
+  }
+  notFound()
 }

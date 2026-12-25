@@ -48,10 +48,14 @@ export function Inquiry({
     zh: '访客地址',
     en: 'Your address',
     es: 'Su dirección',
-    ar: 'عنوانك',
-    id: 'Alamat Anda',
+    fr: 'Votre adresse',
     de: 'Ihre Adresse',
+    pt: 'Seu endereço',
     ru: 'Ваш адрес',
+    ar: 'عنوانك',
+    ja: 'ご住所',
+    ko: '주소',
+    id: 'Alamat Anda',
   }
   return (
     <form className="nt-inquiry" onSubmit={submit}>

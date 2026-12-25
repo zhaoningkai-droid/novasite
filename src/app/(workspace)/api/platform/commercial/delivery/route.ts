@@ -1,4 +1,5 @@
 import { commercialAdminOrigin } from '@/platform/commercial/release-readiness'
+import { planLabel, planWarrantyDays } from '@/platform/commercial/rules'
 import { commercialAdmin, commercialResponse, CommercialError } from '@/platform/commercial/server'
 import { configuredCustomerOrigin } from '@/platform/platform-hosts'
 export async function GET(request: Request) {
@@ -24,11 +25,12 @@ export async function GET(request: Request) {
       c.project_stage!=='delivered' && '项目尚未标记交付',!adminOrigin && '统一后台地址待配置',
       !c.recipient_confirmed && '询盘收件邮箱待超管确认',
       !process.env.COMMERCIAL_SUPPORT_CONTACT?.trim() && '售后联系方式待配置'].filter(Boolean)
-    const warranty=c.delivered_on ? new Date(Date.parse(c.delivered_on)+29*86400000).toISOString().slice(0,10) : '待确认'
+    const warrantyDays = planWarrantyDays(c.plan)
+    const warranty=c.delivered_on ? new Date(Date.parse(c.delivered_on)+(warrantyDays-1)*86400000).toISOString().slice(0,10) : '待确认'
     const text=[c.name,'网站：'+(published?'https://'+c.primary_domain:'待正式发布'),
       '后台：'+(adminOrigin || '待配置统一后台地址'),
       '账号：'+(c.email || '待创建'), '首次登录：使用管理员单独提供的一次性设密链接',
-      '套餐：'+(c.plan==='basic'?'基础版':'专业版'),'服务期限：'+(c.start_on || '待确认')+' 至 '+(c.end_on || '待确认'),
+      '套餐：'+planLabel(c.plan),'服务期限：'+(c.start_on || '待确认')+' 至 '+(c.end_on || '待确认'),
       '售后截至：'+warranty, '支持方式：'+(process.env.COMMERCIAL_SUPPORT_CONTACT?.trim() || '待补充'),
       ...(missing.length?['','交付待办：'+missing.join('；')]:[])].join('\n')
     return Response.json({text,missing,ready:missing.length===0},{headers:{'Cache-Control':'no-store'}})
