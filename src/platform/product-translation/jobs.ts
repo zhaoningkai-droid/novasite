@@ -64,6 +64,15 @@ export async function readTranslationSource(
     (Array.isArray(company.enabledLocales) && company.enabledLocales.includes('zh')
       ? 'zh'
       : company.defaultLocale)
+  const scopedReq = () =>
+    req
+      ? ({
+          payload: req.payload,
+          transactionID: req.transactionID,
+          user: req.user,
+        } as Partial<PayloadRequest>)
+      : undefined
+
   const querySource = async (loc: SiteLocale) =>
     Promise.all([
       payload.find({
@@ -75,16 +84,17 @@ export async function readTranslationSource(
         locale: loc,
         overrideAccess: false,
         user,
-        req,
+        req: scopedReq(),
         where: { and: [{ id: { equals: productID } }, { tenant: { equals: company.id } }] },
       }),
       payload.find({
         collection: 'product-specifications',
         depth: 0,
+        fallbackLocale: false,
         limit: 1,
         overrideAccess: false,
         user,
-        req,
+        req: scopedReq(),
         where: {
           and: [
             { product: { equals: productID } },

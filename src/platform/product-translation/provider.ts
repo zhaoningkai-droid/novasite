@@ -20,6 +20,7 @@ const protectedPattern =
 export function protectTranslationText(text: string) {
   const prefix = text.match(/^\s*/)?.[0] || ''
   const suffix = text.match(/\s*$/)?.[0] || ''
+  const hasChineseNumeral = /[零一二三四五六七八九十百千万亿两壹贰叁肆伍陆柒捌玖拾佰仟]/.test(text)
   const values: string[] = []
   const protectedText = text.replace(protectedPattern, (value) => {
     const key = `__PROTECTED_${values.length}__`
@@ -42,7 +43,7 @@ export function protectTranslationText(text: string) {
           true,
         )
       const unprotected = translated.replace(/__PROTECTED_\d+__/g, '')
-      if (/\p{N}/u.test(unprotected))
+      if (!hasChineseNumeral && /\p{N}/u.test(unprotected))
         throw new TranslationProviderError('译文新增了源文没有的数字。', 'UNEXPECTED_NUMBER', true)
       return (
         prefix +
