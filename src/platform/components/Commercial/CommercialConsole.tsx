@@ -25,6 +25,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
   const [tab, setTab] = useState('客户档案')
   const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState('')
+  const [exportTenantId, setExportTenantId] = useState('')
   const [service, setService] = useState('')
   const [kind, setKind] = useState('build')
   const [reversal, setReversal] = useState('')
@@ -43,6 +44,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
     setMessage('')
   }
   const current = data?.clients.find((c: any) => String(c.tenant_id) === selected)
+  const exportTarget = exportTenantId || selected || String(data?.companies?.[0]?.id || '')
   const primary = data?.domains.find((d: any) => String(d.tenant_id) === selected && d.kind === 'primary' && d.state === 'active')
   const stateLabel = (value: string) => ({pending:'待核验',verified:'已核验，待发布',active:'已启用',disabled:'已停用',queued:'处理中',submitted:'已提交，收录待确认',failed:'失败',unknown:'结果未知，需核实'} as Record<string,string>)[value] || value
   const entries = data?.ledger.filter((r: any) => String(r.tenant_id) === selected) || []
@@ -1251,21 +1253,27 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 </ConsoleForm>
                 <div className="console-export-box">
                   <div>
-                    <strong>客户源码与私有部署包导出</strong>
-                    <small>399/666 档交付静态源码；899 及以上档位可导出带独立管理后台的私有化部署包。</small>
+                    <strong>任意客户网站源码导出（不限套餐）</strong>
+                    <small>超级管理员可自由选择平台任意公司，一键导出独立静态网站源码包 (.zip)。</small>
+                    <select
+                      aria-label="选择要导出的公司"
+                      value={exportTarget}
+                      onChange={(e) => setExportTenantId(e.target.value)}
+                      style={{ marginTop: 8, maxWidth: 320 }}
+                    >
+                      {(data.companies || []).map((co: any) => (
+                        <option key={co.id} value={String(co.id)}>
+                          {co.name} ({co.slug})
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     <a
                       className="console-preview-link"
-                      href={`/api/platform/commercial/export-source?tenant=${selected}`}
+                      href={`/api/platform/commercial/export-source?tenant=${exportTarget}`}
                     >
-                      导出静态源码 (.zip)
-                    </a>
-                    <a
-                      className="console-preview-link"
-                      href={`/api/platform/commercial/export-deploy-bundle?tenantId=${selected}`}
-                    >
-                      导出带后台部署包 (899档)
+                      导出客户网站源码 (.zip)
                     </a>
                   </div>
                 </div>

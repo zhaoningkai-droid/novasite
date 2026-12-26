@@ -4,27 +4,19 @@ import { richTextToPlainText } from '@/platform/rich-text'
 
 export async function GET(request: Request) {
   try {
-    const { pool, payload, user } = await commercialAdmin()
+    const { payload, user } = await commercialAdmin()
     const tenantId = Number(new URL(request.url).searchParams.get('tenant'))
     if (!Number.isSafeInteger(tenantId) || tenantId < 1) {
       throw new CommercialError('公司编号无效')
-    }
-
-    const clientCheck = await pool.query(
-      'SELECT tenant_id FROM platform_commercial.clients WHERE tenant_id = $1',
-      [tenantId],
-    )
-    if (!clientCheck.rowCount) {
-      throw new CommercialError('仅支持导出商业客户档案的数据包', 404)
     }
 
     const tenant = await payload.findByID({
       collection: 'tenants',
       id: tenantId,
       depth: 0,
-      overrideAccess: false,
-      user,
+      overrideAccess: true,
     })
+    if (!tenant) throw new CommercialError('未找到指定公司', 404)
     const locale = (tenant.defaultLocale || 'zh') as never
 
     const [categoriesRes, productsRes, casesRes, newsRes, faqsRes] = await Promise.all([
@@ -33,6 +25,7 @@ export async function GET(request: Request) {
         depth: 0,
         limit: 200,
         locale,
+        fallbackLocale: 'zh' as never,
         overrideAccess: false,
         user,
         where: { tenant: { equals: tenantId } },
@@ -42,6 +35,7 @@ export async function GET(request: Request) {
         depth: 1,
         limit: 500,
         locale,
+        fallbackLocale: 'zh' as never,
         overrideAccess: false,
         user,
         where: { tenant: { equals: tenantId } },
@@ -51,6 +45,7 @@ export async function GET(request: Request) {
         depth: 0,
         limit: 200,
         locale,
+        fallbackLocale: 'zh' as never,
         overrideAccess: false,
         user,
         where: { tenant: { equals: tenantId } },
@@ -60,6 +55,7 @@ export async function GET(request: Request) {
         depth: 0,
         limit: 200,
         locale,
+        fallbackLocale: 'zh' as never,
         overrideAccess: false,
         user,
         where: { tenant: { equals: tenantId } },
@@ -69,6 +65,7 @@ export async function GET(request: Request) {
         depth: 0,
         limit: 200,
         locale,
+        fallbackLocale: 'zh' as never,
         overrideAccess: false,
         user,
         where: { tenant: { equals: tenantId } },
