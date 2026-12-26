@@ -111,7 +111,7 @@ function hostedRequest(request: NextRequest, dynamicBinding: DynamicBinding = nu
       response.headers.set('X-Robots-Tag','noindex, nofollow')
       return response
     }
-    if (atPath(path, '/showcase') || atPath(path, '/template-demo') || atPath(path, '/_next') ||
+    if (atPath(path, '/showcase') || atPath(path, '/test') || atPath(path, '/template-demo') || atPath(path, '/_next') ||
       atPath(path, '/template-demos') || atPath(path, '/sites') || atPath(path, '/images') || atPath(path, '/fonts') ||
       atPath(path, '/assets') || ['/favicon.ico','/favicon.svg','/logo.svg','/logo.png'].includes(path)) {
       const response = next()
@@ -151,7 +151,7 @@ function hostedRequest(request: NextRequest, dynamicBinding: DynamicBinding = nu
       return NextResponse.redirect(new URL(path + request.nextUrl.search, 'https://demo.' + platformDomainSettings().root))
     }
     // Legacy shared /search, /posts and arbitrary /[slug] are not part of V1.
-    const allowed = ['/activate', '/showcase', '/showcase-admin', '/login', '/logout', '/workspace', '/api', '/health', '/_next', '/s', '/template-demo', '/template-preview', '/template-demos', '/sites', '/images', '/fonts', '/assets']
+    const allowed = ['/activate', '/showcase', '/test', '/showcase-admin', '/login', '/logout', '/workspace', '/api', '/health', '/_next', '/s', '/template-demo', '/template-preview', '/template-demos', '/sites', '/images', '/fonts', '/assets']
     if (!allowed.some((prefix) => atPath(path, prefix)) && !['/favicon.ico', '/favicon.svg', '/logo.svg', '/logo.png', '/robots.txt'].includes(path)) return unavailable()
     const response = next()
     response.headers.set('X-Robots-Tag', 'noindex, nofollow')
