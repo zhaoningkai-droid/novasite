@@ -26,7 +26,7 @@ import {
   fingerprintFromProductTranslationMarker,
   productTranslationFingerprint,
 } from '@/platform/product-translation'
-import { companyTranslationTargets } from '@/platform/site-locales'
+import { companyTranslationSourceLocale, companyTranslationTargets } from '@/platform/site-locales'
 import {
   productTranslationViews,
   translationQueueEnabled,
@@ -113,6 +113,7 @@ export default async function ProductsManagementPage({
     overrideAccess: false,
     user,
   })
+  const translationSourceLocale = companyTranslationSourceLocale(site)
   const targetLocales = companyTranslationTargets(site)
   const translationViews =
     canEdit && !userHasRole(user, ['customer']) && productIDs.length && translationQueueEnabled()
@@ -132,7 +133,7 @@ export default async function ProductsManagementPage({
             and: [
               { product: { in: productIDs } },
               { tenant: { equals: company.id } },
-              { localeCode: { equals: company.defaultLocale } },
+              { localeCode: { equals: translationSourceLocale } },
             ],
           },
         }),
@@ -148,7 +149,7 @@ export default async function ProductsManagementPage({
               { documentId: { in: productIDs.map(String) } },
               {
                 summary: {
-                  contains: `product-translation:v1:${company.id}:${company.defaultLocale}:`,
+                  contains: `product-translation:v1:${company.id}:${translationSourceLocale}:`,
                 },
               },
             ],
@@ -276,7 +277,7 @@ export default async function ProductsManagementPage({
             tags: item.tags?.map((tag) => tag.label),
             title: item.title,
           }
-          const fingerprint = productTranslationFingerprint(company.defaultLocale, source)
+          const fingerprint = productTranslationFingerprint(translationSourceLocale, source)
           const translationComplete =
             targetLocales.length > 0 &&
             targetLocales.every((locale) =>

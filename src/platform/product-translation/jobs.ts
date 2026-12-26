@@ -11,7 +11,12 @@ import { NextResponse } from 'next/server'
 
 import type { Tenant, User } from '@/payload-types'
 import { userHasRole } from '@/access/roles'
-import { companyTranslationTargets, isSiteLocale, type SiteLocale } from '../site-locales'
+import {
+  companyTranslationSourceLocale,
+  companyTranslationTargets,
+  isSiteLocale,
+  type SiteLocale,
+} from '../site-locales'
 import {
   productTranslationFingerprint,
   productTranslationMarker,
@@ -139,7 +144,11 @@ export async function completedTranslationLocales(
   req?: Partial<PayloadRequest>,
   sourceLocale?: SiteLocale,
 ) {
-  const marker = productTranslationMarker(company.id, sourceLocale || company.defaultLocale, fingerprint)
+  const marker = productTranslationMarker(
+    company.id,
+    sourceLocale || companyTranslationSourceLocale(company),
+    fingerprint,
+  )
   const audits = await payload.find({
     collection: 'audit-logs',
     depth: 0,
@@ -317,7 +326,7 @@ export async function productTranslationViews(
   productIDs: number[],
 ) {
   const available = await translationQueueAvailable(payload)
-  const targets = companyTranslationTargets(company)
+  const enabledLocales = [...new Set(company.enabledLocales || [])].filter(isSiteLocale)
   const views: ProductTranslationView[] = []
   const jobs: JobRow[] = available
     ? (
@@ -334,14 +343,20 @@ export async function productTranslationViews(
       company,
       productID,
       snapshot.fingerprint,
+      undefined,
+      snapshot.sourceLocale,
     )
+    const filteredTargets = enabledLocales.filter((locale) => locale !== snapshot.sourceLocale)
+    const productTargets = filteredTargets.length
+      ? filteredTargets
+      : companyTranslationTargets(company)
     const active = jobs.find(
       (job) => job.product_id === productID && ['queued', 'running'].includes(job.status),
     )
     const last =
       active ||
       jobs.find((job) => job.product_id === productID && job.source_hash === snapshot.fingerprint)
-    const languages = targets.map((locale) => ({
+    const languages = productTargets.map((locale) => ({
       locale,
       status: completed.has(locale)
         ? ('succeeded' as const)
@@ -350,21 +365,32 @@ export async function productTranslationViews(
     }))
     const count = languages.filter((item) => item.status === 'succeeded').length
     const failed = languages.some((item) => item.status === 'failed')
-    const needsAction = Boolean(last && uncertainTranslation(last, snapshot.fingerprint, targets.filter((locale) => !completed.has(locale))))
+    const needsAction = Boolean(
+      last &&
+        uncertainTranslation(
+          last,
+          snapshot.fingerprint,
+          productTargets.filter((locale) => !completed.has(locale)),
+        ),
+    )
     views.push({
       productID,
       jobID: last?.id,
       locked: Boolean(active),
       retryAt: active?.next_run_at ? new Date(active.next_run_at).toISOString() : undefined,
       needsAction,
-      review: active ? undefined : translationReview(last, snapshot.fingerprint, targets, user, company.id),
-      canTranslate: Boolean(targets.length && !active && count < targets.length && !needsAction),
+      review: active
+        ? undefined
+        : translationReview(last, snapshot.fingerprint, productTargets, user, company.id),
+      canTranslate: Boolean(
+        productTargets.length && !active && count < productTargets.length && !needsAction,
+      ),
       completed: count,
-      total: targets.length,
+      total: productTargets.length,
       languages,
       status: active
         ? (active.status as 'queued' | 'running')
-        : targets.length && count === targets.length
+        : productTargets.length && count === productTargets.length
           ? 'completed'
           : failed
             ? count
