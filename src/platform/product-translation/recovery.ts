@@ -46,6 +46,7 @@ export function translationFailure(
     msg: 'Translation step failed',
     jobID, tenantID, locale, stage, code, fields,
     errorType: error instanceof Error ? error.constructor.name : typeof error,
+    errorMessage: error instanceof Error ? error.message.slice(0, 300) : String(error).slice(0, 300),
     sqlState, retryAt,
   })
   const message = unknown ? uncertainTranslationMessage
