@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import { classifyPlatformHost, isCustomerPagePath, platformDomainsEnabled } from '@/platform/platform-hosts'
 import { classifyRequestHost } from '@/platform/commercial/request-host.server'
 import { isSiteLocale } from '@/platform/site-locales'
+import { resolveVisitorLocale } from '@/platform/visitor-locale'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +22,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ site
     status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'" },
   })
   if (!site || !isSiteLocale(site.defaultLocale) || !site.enabledLocales?.includes(site.defaultLocale)) return new Response('Not found', { status: 404 })
+  const enabled = (site.enabledLocales || []).filter(isSiteLocale)
+  const targetLocale = resolveVisitorLocale(request, enabled, site.defaultLocale)
   const query = new URL(request.url).search
-  return new Response(null, { status: 307, headers: { Location: `/${site.defaultLocale}${suffix}${query}`, 'Cache-Control': 'no-store' } })
+  return new Response(null, { status: 307, headers: { Location: `/${targetLocale}${suffix}${query}`, 'Cache-Control': 'no-store', Vary: 'CF-IPCountry, Cookie' } })
 }

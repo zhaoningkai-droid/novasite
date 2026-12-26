@@ -59,7 +59,11 @@ export async function readTranslationSource(
   req?: Partial<PayloadRequest>,
   explicitSourceLocale?: SiteLocale,
 ) {
-  let sourceLocale: SiteLocale = explicitSourceLocale || company.defaultLocale
+  let sourceLocale: SiteLocale =
+    explicitSourceLocale ||
+    (Array.isArray(company.enabledLocales) && company.enabledLocales.includes('zh')
+      ? 'zh'
+      : company.defaultLocale)
   const querySource = async (loc: SiteLocale) =>
     Promise.all([
       payload.find({
@@ -97,12 +101,10 @@ export async function readTranslationSource(
   if (
     !explicitSourceLocale &&
     !String(product.title || '').trim() &&
-    sourceLocale !== 'zh' &&
-    Array.isArray(company.enabledLocales) &&
-    company.enabledLocales.includes('zh')
+    sourceLocale !== company.defaultLocale
   ) {
-    sourceLocale = 'zh'
-    ;[products, specs] = await querySource('zh')
+    sourceLocale = company.defaultLocale
+    ;[products, specs] = await querySource(sourceLocale)
     product = products.docs[0] || product
   }
   const specification = specs.docs[0]
@@ -600,7 +602,14 @@ export async function runOneProductTranslation(payload: Payload) {
           code: undefined,
         }
         await saveStates()
-        const currentSource = await readTranslationSource(payload, currentCompany, currentActor, job.product_id)
+        const currentSource = await readTranslationSource(
+          payload,
+          currentCompany,
+          currentActor,
+          job.product_id,
+          undefined,
+          job.source_locale,
+        )
         if (currentSource.fingerprint !== job.source_hash)
           throw new APIError('源内容已修改，请重新提交翻译。', 409)
         stage = 'provider'

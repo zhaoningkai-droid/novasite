@@ -156,11 +156,16 @@ export async function POST(request: Request) {
     if (b.action === 'save-entitlements') {
       const tenantId = Number(b.tenantId)
       if (!Number.isSafeInteger(tenantId) || tenantId < 1) throw new CommercialError('公司参数无效')
+      const adminSourceLocale =
+        typeof b.adminSourceLocale === 'string' && isSiteLocale(b.adminSourceLocale)
+          ? b.adminSourceLocale
+          : null
       const entitlement = await upsertTenantEntitlement(pool, tenantId, {
         enableGeo: b.enableGeo === true,
         enableVideo: b.enableVideo === true,
         enableSocial: b.enableSocial === true,
         maxLocales: typeof b.maxLocales === 'number' ? b.maxLocales : undefined,
+        adminSourceLocale,
       })
       if (Array.isArray(b.enabledLocales)) {
         const nextLocales = [...new Set<string>(b.enabledLocales.filter((v: unknown): v is string => typeof v === 'string' && isSiteLocale(v)))]

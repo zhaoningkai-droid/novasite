@@ -4,7 +4,7 @@ import { isAllyKey } from '@/platform/allynav-template/key'
 import { isReferenceKey, referenceCode } from '@/platform/reference-templates/keys'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ExternalLink, ImageUp, Save, X } from 'lucide-react'
+import { Check, ExternalLink, ImageUp, Languages, Save, X } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { getLegacyTemplate } from '@/platform/legacy-template-catalog'
@@ -125,6 +125,7 @@ export function SiteManager({
   const [status, setStatus] = useState('')
   const [error, setError] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [translatingAll, setTranslatingAll] = useState(false)
   const [translationLocked, setTranslationLocked] = useState(false)
   const previewPath = `/s/${companySlug}/${savedValue.defaultLocale}`
   const previewURL = initial.previewDomain ? new URL(previewPath, initial.previewDomain).href : previewPath
@@ -300,6 +301,31 @@ export function SiteManager({
     }
   }
 
+  const runGlobalTranslate = async () => {
+    if (translatingAll || saving || !canManageSite) return
+    setTranslatingAll(true)
+    setError(false)
+    setStatus('')
+    try {
+      const response = await fetch(`/api/workspace/${encodeURIComponent(companySlug)}/translate-all`, {
+        method: 'POST',
+      })
+      const result = (await response.json().catch(() => ({}))) as { message?: string }
+      if (!response.ok) {
+        setError(true)
+        setStatus(result.message || '全站一键翻译提交失败，请重试。')
+        return
+      }
+      setStatus(result.message || '已将全站待翻译内容加入后台翻译队列。')
+      router.refresh()
+    } catch {
+      setError(true)
+      setStatus('网络错误，全站一键翻译提交失败。')
+    } finally {
+      setTranslatingAll(false)
+    }
+  }
+
   return (
     <section className="workspace-fixed-editor site-manager">
       <header>
@@ -307,14 +333,16 @@ export function SiteManager({
           <h1>站点与模板</h1>
         </div>
         <div className="content-translation-header-actions">
-          <ContentTranslationAction
-            companySlug={companySlug}
-            resource="settings"
-            id={companyID}
-            disabled={dirty || saving || !canManageSite}
-            refreshKey={JSON.stringify(savedValue)}
-            onLockedChange={setTranslationLocked}
-          />
+          <button
+            className="site-manager__global-translate"
+            disabled={translatingAll || dirty || saving || !canManageSite}
+            onClick={() => void runGlobalTranslate()}
+            title={dirty ? '请先保存站点设置后再翻译' : '一键将全站未翻译的产品、分类、页面、文章与导航加入翻译队列'}
+            type="button"
+          >
+            <Languages size={16} />
+            {translatingAll ? '正在提交全站翻译…' : '全站一键翻译'}
+          </button>
           <button
             disabled={saving || translationLocked || !canManageSite}
             form="site-settings"
@@ -439,6 +467,7 @@ export function SiteManager({
                   {localeOptions
                     .filter(({ code }) => value.enabledLocales.includes(code))
                     .map(({ code, label }) => {
+                      const isZhBase = code === 'zh'
                       const isDefault = value.defaultLocale === code
                       const isCurrentManaging = activeLocale === code
                       return (
@@ -447,45 +476,39 @@ export function SiteManager({
                             <strong>{label}</strong>
                           </div>
                           <div className="site-manager__lang-actions">
+                            {!isZhBase && (
+                              <button
+                                className="is-manage"
+                                onClick={async () => {
+                                  document.cookie =
+                                    'payload-workspace-locale=' +
+                                    encodeURIComponent(code) +
+                                    '; Max-Age=31536000; Path=/; SameSite=Lax' +
+                                    (location.protocol === 'https:' ? '; Secure' : '')
+                                  await fetch(`/api/workspace/${encodeURIComponent(companySlug)}/active-locale`, {
+                                    method: 'POST',
+                                    headers: { 'content-type': 'application/json' },
+                                    body: JSON.stringify({ locale: code }),
+                                  }).catch(() => null)
+                                  window.location.assign(`/workspace/${companySlug}/website/homepage`)
+                                }}
+                                type="button"
+                              >
+                                {isCurrentManaging ? '管理站点（当前）' : '管理站点'}
+                              </button>
+                            )}
                             {isDefault ? (
                               <span className="is-default">默认站点</span>
                             ) : (
-                              <>
-                                <button
-                                  className="is-manage"
-                                  onClick={async () => {
-                                    if (code === 'zh') {
-                                      document.cookie =
-                                        'payload-workspace-locale=; Max-Age=0; Path=/; SameSite=Lax' +
-                                        (location.protocol === 'https:' ? '; Secure' : '')
-                                    } else {
-                                      document.cookie =
-                                        'payload-workspace-locale=' +
-                                        encodeURIComponent(code) +
-                                        '; Max-Age=31536000; Path=/; SameSite=Lax' +
-                                        (location.protocol === 'https:' ? '; Secure' : '')
-                                    }
-                                    await fetch(`/api/workspace/${encodeURIComponent(companySlug)}/active-locale`, {
-                                      method: 'POST',
-                                      headers: { 'content-type': 'application/json' },
-                                      body: JSON.stringify({ locale: code }),
-                                    }).catch(() => null)
-                                    window.location.assign(`/workspace/${companySlug}/website/homepage`)
-                                  }}
-                                  type="button"
-                                >
-                                  {isCurrentManaging ? '管理站点（当前）' : '管理站点'}
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    setValue({ ...value, defaultLocale: code })
-                                    setStatus(`已将 ${label} 设为默认站点，请点击右上角「保存站点设置」生效。`)
-                                  }}
-                                  type="button"
-                                >
-                                  设为默认站点
-                                </button>
-                              </>
+                              <button
+                                onClick={() => {
+                                  setValue({ ...value, defaultLocale: code })
+                                  setStatus(`已将 ${label} 设为默认站点，请点击右上角「保存站点设置」生效。`)
+                                }}
+                                type="button"
+                              >
+                                设为默认站点
+                              </button>
                             )}
                           </div>
                         </div>

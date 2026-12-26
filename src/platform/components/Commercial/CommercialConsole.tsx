@@ -568,6 +568,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                             enableSocial: f.has('enableSocial'),
                             enabledLocales: locales,
                             defaultLocale: f.get('defaultLocale'),
+                            adminSourceLocale: f.get('adminSourceLocale') || null,
                           })
                         }}
                       >
@@ -601,8 +602,17 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                           ))}
                         </fieldset>
                         <label>
-                          默认展示语言
-                          <select name="defaultLocale" defaultValue={selectedCompany.defaultLocale || 'zh'}>
+                          前端默认兜底语言（未匹配 IP 时进入）
+                          <select name="defaultLocale" defaultValue={selectedCompany.defaultLocale || 'en'}>
+                            {localeOptions.map(({ code, label }) => (
+                              <option key={code} value={code}>{label}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          后台默认编辑语言（选填，不选默认中文）
+                          <select name="adminSourceLocale" defaultValue={selectedEntitlement?.adminSourceLocale || ''}>
+                            <option value="">默认中文 (zh)</option>
                             {localeOptions.map(({ code, label }) => (
                               <option key={code} value={code}>{label}</option>
                             ))}
