@@ -11,12 +11,14 @@ import { getLegacyTemplate } from '@/platform/legacy-template-catalog'
 import { getNewTemplate } from '@/platform/new-templates/registry'
 import { requireSameOrigin } from '@/platform/commercial/validation'
 import { releaseReadiness, recipientFieldsReady } from '@/platform/commercial/release-readiness'
+import { listTenantEntitlements, upsertTenantEntitlement } from '@/platform/commercial/entitlements'
+import { isSiteLocale } from '@/platform/site-locales'
 
 export const dynamic = 'force-dynamic'
 export async function GET() {
   try {
-    const { pool } = await commercialAdmin()
-    const [settings, catalog, clients, summary, receipts, domains, submissions, connections, ledger, companies] = await Promise.all([
+    const { pool, payload } = await commercialAdmin()
+    const [settings, catalog, clients, summary, receipts, domains, submissions, connections, ledger, tenantsRes, usersRes, entitlements] = await Promise.all([
       pool.query('SELECT * FROM platform_commercial.settings WHERE id=1'),
       pool.query('SELECT * FROM platform_commercial.catalog ORDER BY featured DESC,sort_order,code'),
       pool.query(`SELECT c.*,c.start_on::text,c.end_on::text,c.delivered_on::text,t.name,t.slug,t.status,t.primary_domain,
@@ -32,8 +34,28 @@ export async function GET() {
       pool.query('SELECT tenant_id,sitemap_url,status,submitted_at,error_summary FROM platform_commercial.submissions ORDER BY submitted_at DESC LIMIT 100'),
       pool.query('SELECT tenant_id,property_url,verified_at FROM platform_commercial.search_connections'),
       pool.query('SELECT id,tenant_id,kind,paid_at::text,amount_fen,reversal_of FROM platform_commercial.receipts ORDER BY paid_at DESC,created_at DESC'),
-      pool.query('SELECT id,name,slug FROM public.tenants ORDER BY name')
+      payload.find({ collection: 'tenants', limit: 200, depth: 0, overrideAccess: true, sort: '-updatedAt' }),
+      payload.find({ collection: 'users', where: { roles: { contains: 'customer' } }, limit: 200, depth: 0, overrideAccess: true }),
+      listTenantEntitlements(pool),
     ])
+    const companies = tenantsRes.docs.map((t) => ({
+      id: t.id,
+      name: t.name,
+      slug: t.slug,
+      status: t.status || 'building',
+      primaryDomain: t.primaryDomain || '',
+      defaultLocale: t.defaultLocale || 'zh',
+      enabledLocales: Array.isArray(t.enabledLocales) && t.enabledLocales.length ? t.enabledLocales : ['zh'],
+      selectedTemplate: typeof t.selectedTemplate === 'number' ? t.selectedTemplate : null,
+    }))
+    const companyAccounts: Record<number, Array<{ id: number; name: string; email: string }>> = {}
+    for (const u of usersRes.docs) {
+      const tenantIds = (u.tenants || []).map((row) => (typeof row.tenant === 'number' ? row.tenant : row.tenant?.id)).filter((id): id is number => typeof id === 'number')
+      for (const tid of tenantIds) {
+        if (!companyAccounts[tid]) companyAccounts[tid] = []
+        companyAccounts[tid].push({ id: u.id, name: u.name || u.email, email: u.email })
+      }
+    }
     const usage: Record<number, { translationCalls: number; translationChars: number; geoArticles: number }> = {}
     try {
       const [tuRes, geoRes] = await Promise.all([
@@ -53,7 +75,7 @@ export async function GET() {
         }
       }
     } catch { /* Non-blocking if usage tables have different schema */ }
-    return Response.json({ recipientReady:await recipientFieldsReady(pool), readiness:releaseReadiness(), companies:companies.rows, ledger:ledger.rows, settings: settings.rows[0], catalog: catalog.rows, clients: clients.rows, domains:domains.rows, submissions:submissions.rows, connections:connections.rows, usage, summary: { ...summary.rows[0], ...receipts.rows[0] } }, { headers: { 'Cache-Control': 'no-store' } })
+    return Response.json({ recipientReady:await recipientFieldsReady(pool), readiness:releaseReadiness(), companies, companyAccounts, entitlements, ledger:ledger.rows, settings: settings.rows[0], catalog: catalog.rows, clients: clients.rows, domains:domains.rows, submissions:submissions.rows, connections:connections.rows, usage, summary: { ...summary.rows[0], ...receipts.rows[0] } }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (e) { return commercialResponse(e) }
 }
 export async function POST(request: Request) {
@@ -130,6 +152,83 @@ export async function POST(request: Request) {
         : await pool.query(`UPDATE platform_commercial.settings SET brand_name=$1,contact_text=$2,show_prices=$3,basic_price_fen=$4,pro_price_fen=$5,pro_description=$6,logo_id=$7,revision=revision+1 WHERE id=1 RETURNING *`,
           [requiredText(b.brandName),optionalText(b.contactText),b.showPrices===true,money(b.basicPrice),money(b.proPrice),requiredText(b.proDescription,1000),b.logoId || null])
       return Response.json(result.rows[0])
+    }
+    if (b.action === 'save-entitlements') {
+      const tenantId = Number(b.tenantId)
+      if (!Number.isSafeInteger(tenantId) || tenantId < 1) throw new CommercialError('公司参数无效')
+      const entitlement = await upsertTenantEntitlement(pool, tenantId, {
+        enableGeo: b.enableGeo === true,
+        enableVideo: b.enableVideo === true,
+        enableSocial: b.enableSocial === true,
+        maxLocales: typeof b.maxLocales === 'number' ? b.maxLocales : undefined,
+      })
+      if (Array.isArray(b.enabledLocales)) {
+        const nextLocales = [...new Set<string>(b.enabledLocales.filter((v: unknown): v is string => typeof v === 'string' && isSiteLocale(v)))]
+        if (!nextLocales.length) throw new CommercialError('至少保留一种启用语言')
+        const nextDefault = typeof b.defaultLocale === 'string' && nextLocales.includes(b.defaultLocale)
+          ? b.defaultLocale
+          : nextLocales[0]
+        await payload.update({
+          collection: 'tenants',
+          id: tenantId,
+          data: {
+            enabledLocales: nextLocales as never,
+            defaultLocale: nextDefault as never,
+          },
+          overrideAccess: true,
+        })
+      }
+      return Response.json({ ok: true, entitlement })
+    }
+    if (b.action === 'set-client-account') {
+      const tenantId = Number(b.tenantId)
+      if (!Number.isSafeInteger(tenantId) || tenantId < 1) throw new CommercialError('公司参数无效')
+      const accountName = requiredText(b.accountName, 60)
+      if (accountName.length < 2) throw new CommercialError('账号名至少 2 个字符')
+      const password = typeof b.password === 'string' ? b.password : ''
+      if (password.length < 6) throw new CommercialError('密码至少需要 6 位')
+      const rawEmail = optionalText(b.email, 254).toLowerCase()
+      const email = rawEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)
+        ? rawEmail
+        : `${accountName.toLowerCase().replace(/[^a-z0-9._-]/g, '') || `client${tenantId}`}@o669.com`
+      const existing = await payload.find({
+        collection: 'users',
+        where: { or: [{ name: { equals: accountName } }, { email: { equals: email } }] },
+        limit: 5,
+        depth: 0,
+        overrideAccess: true,
+      })
+      const hit = existing.docs[0]
+      if (hit) {
+        if ((hit.roles || []).some((r) => r !== 'customer')) {
+          throw new CommercialError('该账号名或邮箱属于平台管理员，请换一个', 409)
+        }
+        const updated = await payload.update({
+          collection: 'users',
+          id: hit.id,
+          data: {
+            name: accountName,
+            email,
+            password,
+            roles: ['customer'],
+            tenants: [{ tenant: tenantId }],
+          },
+          overrideAccess: true,
+        })
+        return Response.json({ ok: true, account: { id: updated.id, name: updated.name, email: updated.email } })
+      }
+      const created = await payload.create({
+        collection: 'users',
+        data: {
+          name: accountName,
+          email,
+          password,
+          roles: ['customer'],
+          tenants: [{ tenant: tenantId }],
+        },
+        overrideAccess: true,
+      })
+      return Response.json({ ok: true, account: { id: created.id, name: created.name, email: created.email } })
     }
     if (b.action === 'client') {
       const tenant = Number(b.tenantId)

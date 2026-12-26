@@ -451,34 +451,64 @@ export function SiteManager({
                   {localeOptions.map(({ code, label }) => {
                     const enabled = value.enabledLocales.includes(code)
                     const last = enabled && value.enabledLocales.length === 1
+                    const isDefault = value.defaultLocale === code
+                    const cleanDomain = value.primaryDomain.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '')
+                    const langPreviewUrl = cleanDomain
+                      ? `https://${cleanDomain}/${code}`
+                      : previewURL.replace(/\/[^/?#]+([?#].*)?$/, `/${code}$1`)
                     return (
-                      <label key={code}>
-                        <input
-                          checked={enabled}
-                          disabled={last}
-                          onChange={(event) => {
-                            if (!event.target.checked && last) {
-                              setStatus('至少保留一种启用语言。')
-                              return
-                            }
-                            setValue({
-                              ...value,
-                              enabledLocales: event.target.checked
-                                ? [...value.enabledLocales, code]
-                                : value.enabledLocales.filter((entry) => entry !== code),
-                              defaultLocale:
-                                value.defaultLocale === code && !event.target.checked
-                                  ? value.enabledLocales.find((entry) => entry !== code) || 'zh'
-                                  : value.defaultLocale,
-                            })
-                          }}
-                          type="checkbox"
-                        />
-                        <strong>{label}</strong>
+                      <div key={code} className="site-manager__lang-row">
+                        <label className="site-manager__lang-check">
+                          <input
+                            checked={enabled}
+                            disabled={last}
+                            onChange={(event) => {
+                              if (!event.target.checked && last) {
+                                setStatus('至少保留一种启用语言。')
+                                return
+                              }
+                              setValue({
+                                ...value,
+                                enabledLocales: event.target.checked
+                                  ? [...value.enabledLocales, code]
+                                  : value.enabledLocales.filter((entry) => entry !== code),
+                                defaultLocale:
+                                  value.defaultLocale === code && !event.target.checked
+                                    ? value.enabledLocales.find((entry) => entry !== code) || 'zh'
+                                    : value.defaultLocale,
+                              })
+                            }}
+                            type="checkbox"
+                          />
+                          <strong>{label}</strong>
+                        </label>
+                        {enabled ? (
+                          <div className="site-manager__lang-actions">
+                            <a href={langPreviewUrl} rel="noopener noreferrer" target="_blank">
+                              预览站点 ↗
+                            </a>
+                            <a href={`/workspace/${companySlug}/website/homepage?locale=${code}`}>
+                              改首页
+                            </a>
+                            <a href={`/workspace/${companySlug}/website/content?locale=${code}`}>
+                              改内容
+                            </a>
+                            {isDefault ? (
+                              <span className="is-default">默认站</span>
+                            ) : (
+                              <button
+                                onClick={() => setValue({ ...value, defaultLocale: code })}
+                                type="button"
+                              >
+                                设为默认
+                              </button>
+                            )}
+                          </div>
+                        ) : null}
                         <span className={enabled ? 'is-enabled' : 'is-disabled'}>
                           {enabled ? '已启用' : '已停用'}
                         </span>
-                      </label>
+                      </div>
                     )
                   })}
                 </div>

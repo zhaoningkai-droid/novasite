@@ -137,4 +137,24 @@ body:has(.account-security){margin:0;background:#f6f7fb;color:#202537}
 .console-subcard form+form{margin-top:12px;padding-top:14px}
 .console-subcard-note{font-size:12px;color:#667085;margin:6px 0 12px;line-height:1.6}
 @media(max-width:1050px){.console-card-grid{grid-template-columns:1fr}}
+.console-primary-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:9px;border:1px solid #6558e8;background:#6558e8;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.console-primary-btn:hover{background:#5145cb}
+.console-secondary-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:8px;border:1px solid #dce1ee;background:#fff;color:#334155;font-size:12px;font-weight:550;cursor:pointer}
+.console-secondary-btn:hover{border-color:#6558e8;color:#6558e8}
+.console-create-panel{margin-bottom:20px;padding:18px 20px;border:1px solid #ddd6fe;background:#faf9ff;border-radius:12px}
+.console-create-panel h3{margin:0 0 12px;font-size:15px;color:#1e293b}
+.console-fieldset-full{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:10px 16px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:9px;background:#fff}
+.console-fieldset-full legend{font-size:12px;font-weight:600;color:#475569;padding:0 6px}
+.console-fieldset-full label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#334155;cursor:pointer}
+.console-count-pill{font-size:12px;color:#64748b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:999px;padding:6px 12px}
+.console-pill-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.console-pill{font-size:11px;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
+.console-pill.is-on{background:#eef2ff;color:#4338ca;border-color:#c7d2fe;font-weight:600}
+.console-pill.is-lang{background:#ecfdf5;color:#047857;border-color:#a7f3d0;font-weight:600}
+.client-card.is-selected{border-color:#6558e8;box-shadow:0 0 0 2px #ede9fe}
+.client-card-actions button.is-active{background:#6558e8;color:#fff;border-color:#6558e8}
+.console-company-drawer{margin-top:20px;padding:20px;border:1px solid #d8d4f8;border-radius:14px;background:#fff;box-shadow:0 8px 26px #312e810d}
+.console-drawer-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #edf0f5}
+.console-drawer-header h3{margin:0 0 4px;font-size:16px;color:#1e293b}
+.console-drawer-header p{margin:0;font-size:12px;color:#64748b}
 @media(max-width:480px){.account-security section{padding:26px 22px}.account-security h1{font-size:24px}.commercial-console .release-checklist>div{align-items:flex-start;flex-direction:column;gap:10px}}
