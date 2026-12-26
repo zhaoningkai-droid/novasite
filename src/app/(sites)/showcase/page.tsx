@@ -3,7 +3,39 @@ import { ArrowUpRight, Check, Layers3, Monitor, Search, ShieldCheck, Sparkles, X
 import { publicCatalog } from '@/platform/commercial/catalog-public'
 import { CopyButton } from '@/platform/components/Commercial/CopyButton'
 
-export const metadata = { title: '企业网站模板展示中心 · NovaSite' }
+export const metadata = { title: '启航建站 · 企业网站模板展示中心' }
+
+type ExternalTemplateItem = {
+  code: string
+  display_name: string
+  category: string
+  url: string
+  summary: string
+}
+
+const EXTERNAL_TEMPLATES: ExternalTemplateItem[] = [
+  { code: '575', display_name: '室内家居设计模板', category: '家居装饰', url: 'http://zh.preview.default3.temp.o668.com/', summary: '室内家居与软装设计展示，图文排版清晰，支持快速替换品牌与案例。' },
+  { code: '705', display_name: '电源设备外贸网站模板', category: '电气设备', url: 'http://zh.preview.default2.temp.o668.com/', summary: '电源、变压器与电气设备外贸官网布局，突出产品参数与询盘转化。' },
+  { code: '571', display_name: '汽车零配件五金机械模板', category: '汽车配件', url: 'http://zh.preview.k571.temp.o668.com/', summary: '面向汽配、五金与机械制造企业，支持多分类产品目录展示。' },
+  { code: '710', display_name: '通用机械设备网站模板', category: '机械设备', url: 'http://zh.preview.k710.temp.o668.com/', summary: '通用工业与机械设备企业官网，清晰呈现设备实力与工程应用。' },
+  { code: '655', display_name: '光伏测试仪网站模板', category: '新能源', url: 'http://zh.preview.k655.temp.o668.com/', summary: '光伏检测与新能源仪器行业模板，适合技术型设备与测试方案展示。' },
+  { code: '715', display_name: 'PE包装袋网站模板', category: '包装材料', url: 'http://zh.preview.default1.temp.o668.com/', summary: '塑料包装、PE袋及印刷包装工厂官网，突出定制规格与批量供货能力。' },
+  { code: 'k717', display_name: '仪表电气模板', category: '电气设备', url: 'http://zh.preview.k717.temp.o668.com/', summary: '仪器仪表与自动化电气官网，结构严谨，便于展示技术规格与认证。' },
+  { code: 'k608', display_name: '日用百货模板', category: '日用百货', url: 'http://zh.preview.k608.temp.o668.com/', summary: '日用百货与消费品贸易模板，视觉清爽，适合多 SKU 产品陈列。' },
+  { code: '535', display_name: '酒店床上用品英文外贸模板', category: '家纺酒店', url: 'http://zh.preview.k535.temp.o668.com/', summary: '酒店布草、床上用品与家纺外贸独立站风格，质感雅致。' },
+  { code: 'k692', display_name: '门业门窗模板', category: '建筑材料', url: 'http://zh.preview.k692.temp.o668.com/', summary: '系统门窗、入户门与建材企业模板，突出实景案例与工艺细节。' },
+  { code: 'k672', display_name: '节能技术设备模板', category: '新能源', url: 'http://zh.preview.k672.temp.o668.com/', summary: '节能环保与工业热能设备展示站，适合方案型企业获客。' },
+  { code: 'k520', display_name: '企业产品展示模板', category: '通用企业', url: 'http://zh.preview.k520.temp.o668.com/', summary: '通用型企业产品展示官网，布局均衡，适配多数制造与贸易行业。' },
+  { code: 'k712', display_name: '环保企业模板', category: '环保节能', url: 'http://zh.preview.k712.temp.o668.com/', summary: '环保治理、水处理与清洁技术企业官网，绿色科技风格。' },
+  { code: 'k675', display_name: '数控车床模板', category: '机械设备', url: 'http://zh.preview.k675.temp.o668.com/', summary: 'CNC 数控机床与精密加工设备官网，凸显工业制造实力。' },
+  { code: '704', display_name: '汽配汽车轮胎模板', category: '汽车配件', url: 'http://zh.preview.k704.temp.o668.com/', summary: '汽车轮胎、轮毂及汽配出口模板，支持按型号与系列清晰归类。' },
+  { code: 'k635', display_name: '破碎机模板', category: '机械设备', url: 'http://zh.preview.k635.temp.o668.com/', summary: '矿山机械、破碎机与重工设备展示模板，大气稳重。' },
+  { code: 'k607', display_name: '家具生产企业模板', category: '家居装饰', url: 'http://zh.preview.k607.temp.o668.com/', summary: '定制家具、办公/民用家具工厂官网，注重空间实拍与系列感。' },
+  { code: '714', display_name: '精选行业模板 714', category: '通用企业', url: 'http://zh.preview.k714.temp.o668.com/', summary: '现代简约企业官网布局，适合品牌展示与外贸产品推广。' },
+  { code: '247', display_name: '精选行业模板 247', category: '通用企业', url: 'http://zh.preview.k274.temp.o668.com/', summary: '经典企业展示站模板，结构清晰，支持快速替换图文与多语言。' },
+  { code: 'default', display_name: '经典通用企业默认模板', category: '通用企业', url: 'http://zh.preview.default.temp.o668.com/', summary: '百搭企业官网标准框架，适合各行业快速上线与产品询盘。' },
+  { code: '721', display_name: '精选行业模板 721', category: '通用企业', url: 'http://zh.preview.k721.temp.o668.com/', summary: '商务感企业独立站模板，产品与公司实力模块齐全。' },
+]
 
 const PACKAGES = [
   {
@@ -108,7 +140,7 @@ export default async function Showcase({
   const catalog = await publicCatalog()
   const settings = catalog?.settings
   const items = catalog?.items || []
-  const categories = [...new Set<string>(items.map((item) => item.category))]
+  const categories = [...new Set<string>([...items.map((item) => item.category), ...EXTERNAL_TEMPLATES.map((item) => item.category)])]
   const resolved = await searchParams
   const requested = resolved.category
   const query = (resolved.q || '').trim()
@@ -128,6 +160,16 @@ export default async function Showcase({
       .toLowerCase()
       .includes(keyword)
   })
+  const visibleExternal = EXTERNAL_TEMPLATES.filter((item) => {
+    if (category && item.category !== category) return false
+    if (!keyword) return true
+    return [item.code, item.display_name, item.category, item.summary]
+      .join(' ')
+      .toLowerCase()
+      .includes(keyword)
+  })
+  const totalCount = items.length + EXTERNAL_TEMPLATES.length
+  const visibleCount = visible.length + visibleExternal.length
 
   return (
     <main className="showcase">
@@ -137,18 +179,18 @@ export default async function Showcase({
       <div className="showcase-top">
         <Link className="showcase-brand" href="/showcase">
           {settings?.logo_id ? (
-            <img src={'/showcase/assets/' + settings.logo_id} alt="" width="32" height="32" />
+            <img src={'/showcase/assets/' + settings.logo_id} alt="启航建站" width="38" height="38" />
           ) : (
             <span>
               <Layers3 size={20} />
             </span>
           )}
-          <strong>NovaSite</strong>
+          <strong>启航建站</strong>
           <small>企业建站模板中心</small>
         </Link>
         <span className="showcase-top-note">
           <i />
-          真实样站 · 在线预览 · 一键选号建站
+          {settings?.contact_qr_asset_id ? '真实样站 · 在线预览 · 微信扫码咨询选号' : '真实样站 · 在线预览 · 一键选号建站'}
         </span>
       </div>
 
@@ -191,7 +233,7 @@ export default async function Showcase({
               >
                 {value || '全部行业'}
                 <small>
-                  {value ? items.filter((i) => i.category === value).length : items.length}
+                  {value ? items.filter((i) => i.category === value).length + EXTERNAL_TEMPLATES.filter((i) => i.category === value).length : totalCount}
                 </small>
               </Link>
             )
@@ -203,7 +245,7 @@ export default async function Showcase({
             {category || '全部模板'}
             {query ? ` · 搜索“${query}”` : ''}
           </span>
-          <span>共 {visible.length} 套</span>
+          <span>共 {visibleCount} 套</span>
         </div>
 
         <div className="showcase-grid">
@@ -254,14 +296,59 @@ export default async function Showcase({
               </div>
             </article>
           ))}
+          {visibleExternal.map((ext) => (
+            <article key={`ext-${ext.code}`}>
+              <a
+                aria-label={'预览 ' + ext.display_name}
+                className="showcase-thumbnail showcase-thumbnail-external"
+                href={ext.url}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                <div className="showcase-browser-bar">
+                  <span />
+                  <span />
+                  <span />
+                  <i>外部实景演示站</i>
+                </div>
+                <div className="showcase-external-cover">
+                  <span>#{ext.code} · {ext.category}</span>
+                  <strong>{ext.display_name}</strong>
+                  <em>点击新窗口打开实景演示 ↗</em>
+                </div>
+                <span className="showcase-thumbnail-action">
+                  打开实景演示 <ArrowUpRight size={17} />
+                </span>
+              </a>
+              <div className="showcase-card-content">
+                <div className="showcase-card-meta">
+                  <span>#{ext.code}</span>
+                  <small>{ext.category}</small>
+                  <em>
+                    <Sparkles size={11} />
+                    实景演示
+                  </em>
+                </div>
+                <h3>{ext.display_name}</h3>
+                <p>{ext.summary}</p>
+                <div className="actions">
+                  <a href={ext.url} rel="noopener noreferrer" target="_blank">
+                    在线预览 <ArrowUpRight size={15} />
+                  </a>
+                  <CopyButton value={ext.code} />
+                  <CopyButton value={ext.url} />
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
 
-        {!visible.length && (
+        {!visibleCount && (
           <div className="showcase-empty">
             <Layers3 size={30} />
-            <h3>{items.length ? '未找到匹配的模板' : '样站正在准备中'}</h3>
+            <h3>{totalCount ? '未找到匹配的模板' : '样站正在准备中'}</h3>
             <p>
-              {items.length
+              {totalCount
                 ? '可尝试更换关键词或清除筛选条件，也可直接联系我们按参考站定制。'
                 : '欢迎联系咨询您需要的网站类型。'}
             </p>
@@ -288,7 +375,7 @@ export default async function Showcase({
                 ) : null}
               </div>
               {settings?.contact_qr_asset_id ? (
-                <img alt="客服微信二维码" className="showcase-contact-qr" height="68" src={'/showcase/assets/' + settings.contact_qr_asset_id} width="68" />
+                <img alt="客服微信二维码" className="showcase-contact-qr" height="96" src={'/showcase/assets/' + settings.contact_qr_asset_id} width="96" />
               ) : null}
             </div>
           ) : null}
@@ -349,9 +436,17 @@ export default async function Showcase({
       </section>
 
       <div className="showcase-bottom">
-        <span>NovaSite · 每一个品牌，都值得拥有高转化独立站。</span>
+        <span>启航建站 · 每一个品牌，都值得拥有高转化独立站。</span>
         <a href="#template-collection">返回模板列表 ↑</a>
       </div>
+
+      {settings?.contact_qr_asset_id ? (
+        <aside className="showcase-wechat-float" aria-label="微信扫码咨询">
+          <img alt="启航建站微信二维码" height="116" src={'/showcase/assets/' + settings.contact_qr_asset_id} width="116" />
+          <strong>微信扫码咨询</strong>
+          {settings?.contact_text ? <span>{settings.contact_text}</span> : null}
+        </aside>
+      ) : null}
     </main>
   )
 }
