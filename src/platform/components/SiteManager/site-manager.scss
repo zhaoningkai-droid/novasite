@@ -27,10 +27,12 @@
 .site-manager__lang-check { align-items: center; cursor: pointer; display: flex !important; gap: 10px !important; margin: 0; min-width: 110px; }
 .site-manager__lang-check input, .site-manager__checkbox input { accent-color: var(--ws-primary, #315be8); height: 17px; width: 17px; }
 .site-manager__lang-check strong { font-size: 13px; font-weight: 600; }
-.site-manager__lang-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; margin-right: auto; }
-.site-manager__lang-actions a, .site-manager__lang-actions button { background: #f4f6fb; border: 1px solid #dce2ee; border-radius: 6px; color: #364152; cursor: pointer; font-size: 11px; font-weight: 500; padding: 4px 8px; text-decoration: none; }
-.site-manager__lang-actions a:hover, .site-manager__lang-actions button:hover { background: #eaf0ff; border-color: #b7c8f8; color: #2448c7; }
-.site-manager__lang-actions .is-default { background: #eef2ff; border: 1px solid #d5dffb; border-radius: 6px; color: #315be8; font-size: 11px; font-weight: 600; padding: 4px 8px; }
+.site-manager__lang-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
+.site-manager__lang-actions button { background: #fff; border: 1px solid #d5dce8; border-radius: 7px; color: #364152; cursor: pointer; font-size: 12px; font-weight: 500; padding: 5px 11px; text-decoration: none; }
+.site-manager__lang-actions button:hover { background: #f3f6ff; border-color: #9ab3f5; color: #2448c7; }
+.site-manager__lang-actions button.is-manage { background: var(--ws-primary, #315be8); border-color: var(--ws-primary, #315be8); color: #fff; font-weight: 600; }
+.site-manager__lang-actions button.is-manage:hover { background: #2448c7; border-color: #2448c7; color: #fff; }
+.site-manager__lang-actions .is-default { background: #eef2ff; border: 1px solid #d5dffb; border-radius: 7px; color: #315be8; font-size: 12px; font-weight: 600; padding: 5px 11px; }
 .site-manager__lang-row > span { border-radius: 20px; font-size: 11px; font-weight: 500; padding: 4px 8px; }
 .site-manager__languages .is-enabled { background: #eaf7ef; color: #28724d; }
 .site-manager__languages .is-disabled { background: #edf0f5; color: #6f7b8f; }

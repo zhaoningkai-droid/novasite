@@ -36,7 +36,7 @@ export async function PATCH(request: Request, { params }: Context) {
   const products = await payload.find({
     collection: 'products',
     limit: 1,
-    locale: 'zh',
+    locale: company.defaultLocale,
     overrideAccess: false,
     user,
     where: { and: [{ id: { equals: productID } }, { tenant: { equals: company.id } }] },
@@ -45,7 +45,7 @@ export async function PATCH(request: Request, { params }: Context) {
   if (!product) return NextResponse.json({ message: '未找到当前公司的产品，或该产品已被移除。' }, { status: 404 })
 
   try {
-    await payload.update({ collection: 'products', context: { workspaceBaseEdit: true }, data: { model: title, title }, id: product.id, locale: 'zh', overrideAccess: false, user })
+    await payload.update({ collection: 'products', context: { workspaceBaseEdit: true }, data: { model: title, title }, id: product.id, locale: company.defaultLocale, overrideAccess: false, user })
     revalidatePath(`/workspace/${slug}/website/content`)
     revalidatePath(`/workspace/${slug}/website/content/${product.id}/edit`)
     return NextResponse.json({ message: '保存成功。' })

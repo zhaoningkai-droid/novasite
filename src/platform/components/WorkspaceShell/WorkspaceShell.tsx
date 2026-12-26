@@ -19,5 +19,5 @@ type Props = {
 }
 
 export function WorkspaceShell(props: Props) {
-  return <WorkspaceFrame {...props} key={props.currentCompany.slug} />
+  return <WorkspaceFrame {...props} key={`${props.currentCompany.slug}:${props.currentCompany.defaultLocale}`} />
 }

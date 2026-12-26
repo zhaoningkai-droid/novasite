@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { WorkspaceCompany } from '@/platform/workspace'
 import { WorkspacePermissionsProvider } from './WorkspacePermissions'
 import { WorkspaceCompanySwitcher } from './WorkspaceCompanySwitcher'
+import { WorkspaceLocaleSwitcher } from './WorkspaceLocaleSwitcher'
 import { WorkspaceSideNavigation } from './WorkspaceSideNavigation'
 import { WorkspaceTopNavigation } from './WorkspaceTopNavigation'
 import { isGeoWorkspace, isKnowledgeWorkspace, isVideoWorkspace } from '@/platform/geo/navigation'
@@ -185,6 +186,13 @@ export function WorkspaceFrame({
             socialReadOnly={!canEditContent}
           />
           <div className="workspace-shell__company">
+            <WorkspaceLocaleSwitcher
+              activeLocale={currentCompany.defaultLocale}
+              companySlug={currentCompany.slug}
+              enabledLocales={currentCompany.enabledLocales}
+              primaryDomain={currentCompany.primaryDomain}
+              siteDefaultLocale={currentCompany.siteDefaultLocale}
+            />
             {!customerMode && <WorkspaceCompanySwitcher companies={companies} currentCompany={currentCompany} />}
           </div>
         </header>

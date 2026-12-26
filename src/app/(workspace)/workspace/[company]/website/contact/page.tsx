@@ -18,13 +18,13 @@ export default async function ContactWorkspacePage({ params }: {
   if (!company) return null
   const payload = await getPayload({ config })
   const tenant = await payload.findByID({ collection: 'tenants', id: company.id,
-    depth: 1, locale: 'zh', overrideAccess: false, user })
+    depth: 1, locale: company.defaultLocale, fallbackLocale: false, overrideAccess: false, user })
   const contact = tenant.contact
   const page = tenant.fixedPages?.contactPage
   const whatsapp = image(contact?.whatsappQRCode)
   const wechat = image(contact?.wechatQRCode)
   const international = image(contact?.wechatInternationalQRCode)
-  return <ContactEditor key={company.id} companySlug={slug} initial={{
+  return <ContactEditor key={`${company.id}-${company.defaultLocale}`} companySlug={slug} initial={{
     address: contact?.address || '', email: contact?.email || '', intro: page?.intro || '',
     phone: contact?.phone || '', showInquiryForm: page?.showInquiryForm !== false,
     title: page?.title || '', whatsapp: contact?.whatsapp || '',

@@ -47,6 +47,7 @@ type TemplateOption = {
 }
 
 type Props = {
+  activeLocale?: string
   canManageGa4?: boolean
   companyID: number
   companySlug: string
@@ -105,6 +106,7 @@ const parseUploadResponse = async (response: Response) => {
 }
 
 export function SiteManager({
+  activeLocale,
   companyID,
   companySlug,
   initial,
@@ -452,10 +454,7 @@ export function SiteManager({
                     const enabled = value.enabledLocales.includes(code)
                     const last = enabled && value.enabledLocales.length === 1
                     const isDefault = value.defaultLocale === code
-                    const cleanDomain = value.primaryDomain.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '')
-                    const langPreviewUrl = cleanDomain
-                      ? `https://${cleanDomain}/${code}`
-                      : previewURL.replace(/\/[^/?#]+([?#].*)?$/, `/${code}$1`)
+                    const isCurrentManaging = activeLocale === code
                     return (
                       <div key={code} className="site-manager__lang-row">
                         <label className="site-manager__lang-check">
@@ -484,23 +483,36 @@ export function SiteManager({
                         </label>
                         {enabled ? (
                           <div className="site-manager__lang-actions">
-                            <a href={langPreviewUrl} rel="noopener noreferrer" target="_blank">
-                              预览站点 ↗
-                            </a>
-                            <a href={`/workspace/${companySlug}/website/homepage?locale=${code}`}>
-                              改首页
-                            </a>
-                            <a href={`/workspace/${companySlug}/website/content?locale=${code}`}>
-                              改内容
-                            </a>
+                            <button
+                              className="is-manage"
+                              onClick={async () => {
+                                document.cookie =
+                                  'payload-workspace-locale=' +
+                                  encodeURIComponent(code) +
+                                  '; Max-Age=31536000; Path=/; SameSite=Lax' +
+                                  (location.protocol === 'https:' ? '; Secure' : '')
+                                await fetch(`/api/workspace/${encodeURIComponent(companySlug)}/active-locale`, {
+                                  method: 'POST',
+                                  headers: { 'content-type': 'application/json' },
+                                  body: JSON.stringify({ locale: code }),
+                                }).catch(() => null)
+                                window.location.assign(`/workspace/${companySlug}/website/homepage`)
+                              }}
+                              type="button"
+                            >
+                              {isCurrentManaging ? '管理站点（当前）' : '管理站点'}
+                            </button>
                             {isDefault ? (
-                              <span className="is-default">默认站</span>
+                              <span className="is-default">默认站点</span>
                             ) : (
                               <button
-                                onClick={() => setValue({ ...value, defaultLocale: code })}
+                                onClick={() => {
+                                  setValue({ ...value, defaultLocale: code })
+                                  setStatus(`已将 ${label} 设为默认站点，请点击右上角「保存站点设置」生效。`)
+                                }}
                                 type="button"
                               >
-                                设为默认
+                                设为默认站点
                               </button>
                             )}
                           </div>
