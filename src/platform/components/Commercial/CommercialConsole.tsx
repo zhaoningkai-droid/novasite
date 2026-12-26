@@ -254,6 +254,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
         <div className="console-sidebar-bottom">
           <Link href="/showcase" target="_blank"><Globe2 size={17} />客户模板站<ArrowUpRight size={15} /></Link>
           <Link href="/test" target="_blank"><LayoutGrid size={17} />内部全量模板<ArrowUpRight size={15} /></Link>
+          <Link href="/workspace/account"><Settings2 size={17} />账号与服务</Link>
           <Link href="/workspace/companies"><Building2 size={17} />返回公司列表</Link>
           <span><i />超级管理员</span>
         </div>

@@ -46,17 +46,22 @@ export async function contentQueueAvailable(payload: Payload) {
   return (await pool(payload).query("SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('platform_jobs.product_translation') AND attname='next_run_at' AND NOT attisdropped) AS ready")).rows[0]?.ready === true
 }
 
-export const contentSourceLocale = (resource: TranslationResource, company: Tenant): SiteLocale => resource === 'navigation-items' ? 'zh' : company.defaultLocale
-export const contentTargetLocales = (resource: TranslationResource, company: Tenant): SiteLocale[] => resource === 'navigation-items'
-  ? [...new Set(company.enabledLocales || [])].filter((locale) => isSiteLocale(locale) && locale !== 'zh') as SiteLocale[]
-  : companyTranslationTargets(company)
+export const contentSourceLocale = (resource: TranslationResource, company: Tenant): SiteLocale => {
+  if (resource === 'navigation-items') return 'zh'
+  return Array.isArray(company.enabledLocales) && company.enabledLocales.includes('zh') ? 'zh' : company.defaultLocale
+}
+export const contentTargetLocales = (resource: TranslationResource, company: Tenant): SiteLocale[] => {
+  const source = contentSourceLocale(resource, company)
+  return [...new Set(company.enabledLocales || [])].filter((locale) => isSiteLocale(locale) && locale !== source) as SiteLocale[]
+}
 
 export async function readContentSource(payload: Payload, company: Tenant, user: User, resource: TranslationResource, id: number, req?: Partial<PayloadRequest>) {
   const definition = translationResources[resource]
+  const sourceLocale = contentSourceLocale(resource, company)
   let document: Record<string, unknown> | undefined
   if (definition.collection === 'tenants') {
     if (id !== company.id) throw new APIError('内容不属于当前公司。', 403)
-    document = await payload.findByID({ collection: 'tenants', id, depth: 0, locale: company.defaultLocale, fallbackLocale: false, overrideAccess: false, user, req, context: { skipContentTranslationOverlay: true } }) as unknown as Record<string, unknown>
+    document = await payload.findByID({ collection: 'tenants', id, depth: 0, locale: sourceLocale, fallbackLocale: false, overrideAccess: false, user, req, context: { skipContentTranslationOverlay: true } }) as unknown as Record<string, unknown>
   } else if (resource === 'navigation-items') {
     const result = await payload.find({ collection: 'site-navigation', depth: 0, limit: 1, overrideAccess: false, user, req,
       where: { and: [{ tenant: { equals: company.id } }, { localeCode: { equals: 'zh' } }] } })
@@ -65,21 +70,21 @@ export async function readContentSource(payload: Payload, company: Tenant, user:
     document = matches[0] as unknown as Record<string, unknown>
   } else if (resource === 'navigation') {
     if (id !== company.id) throw new APIError('导航不属于当前公司。', 403)
-    const result = await payload.find({ collection: 'site-navigation', depth: 0, locale: company.defaultLocale, fallbackLocale: false, limit: 1, sort: '-updatedAt', overrideAccess: false, user, req, context: { skipContentTranslationOverlay: true }, where: { and: [{ tenant: { equals: company.id } }, { localeCode: { equals: company.defaultLocale } }] } })
+    const result = await payload.find({ collection: 'site-navigation', depth: 0, locale: sourceLocale, fallbackLocale: false, limit: 1, sort: '-updatedAt', overrideAccess: false, user, req, context: { skipContentTranslationOverlay: true }, where: { and: [{ tenant: { equals: company.id } }, { localeCode: { equals: sourceLocale } }] } })
     document = result.docs[0] as unknown as Record<string, unknown> | undefined
     if (document) document = { ...document, title: document.title || '主导航' }
     else {
-      const tenant = await payload.findByID({ collection: 'tenants', id: company.id, depth: 0, locale: company.defaultLocale, fallbackLocale: false, overrideAccess: false, user, req, context: { skipContentTranslationOverlay: true } })
+      const tenant = await payload.findByID({ collection: 'tenants', id: company.id, depth: 0, locale: sourceLocale, fallbackLocale: false, overrideAccess: false, user, req, context: { skipContentTranslationOverlay: true } })
       const footer = objectValue(tenant.fixedPages?.footer)
-      document = { title: '主导航', tenant: company.id, localeCode: company.defaultLocale, items: tenant.siteNavigation || [], quickLinks: footer.quickLinks || [], footerIntro: footer.intro || '' }
+      document = { title: '主导航', tenant: company.id, localeCode: sourceLocale, items: tenant.siteNavigation || [], quickLinks: footer.quickLinks || [], footerIntro: footer.intro || '' }
     }
   } else {
-    const result = await payload.find({ collection: definition.collection, depth: 0, draft: true, locale: company.defaultLocale, fallbackLocale: false, limit: 1, overrideAccess: false, user, req, context: { skipContentTranslationOverlay: true }, where: { and: [{ id: { equals: id } }, { tenant: { equals: company.id } }] } })
+    const result = await payload.find({ collection: definition.collection, depth: 0, draft: true, locale: sourceLocale, fallbackLocale: false, limit: 1, overrideAccess: false, user, req, context: { skipContentTranslationOverlay: true }, where: { and: [{ id: { equals: id } }, { tenant: { equals: company.id } }] } })
     document = result.docs[0] as unknown as Record<string, unknown> | undefined
   }
   if (!document) throw new APIError(`未找到当前公司的${definition.label}源内容，请先保存默认语言内容。`, 404)
   if (resource !== 'navigation' && resource !== 'navigation-items' && contentQueueEnabled()) {
-    const overlays = await contentOverlays(payload, company.id, definition.collection, id, company.defaultLocale, document._status === 'draft')
+    const overlays = await contentOverlays(payload, company.id, definition.collection, id, sourceLocale, document._status === 'draft')
     for (const item of overlays) {
       let current: unknown = document
       for (const key of item.path) current = current && typeof current === 'object' ? (current as Record<string, unknown>)[key] : undefined
@@ -89,7 +94,7 @@ export async function readContentSource(payload: Payload, company: Tenant, user:
     }
   }
   const snapshot = buildContentSnapshot(resource, id, document, payload.collections[definition.collection].config.fields)
-  return { document, snapshot, fingerprint: contentFingerprint(snapshot, contentSourceLocale(resource, company)) }
+  return { document, snapshot, fingerprint: contentFingerprint(snapshot, sourceLocale) }
 }
 
 async function jobsFor(payload: Payload, companyID: number, resource: TranslationResource, ids: number[], req?: Partial<PayloadRequest>) {

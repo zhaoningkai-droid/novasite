@@ -26,7 +26,6 @@ import {
   History,
   Video,
   LogOut,
-  UserCog,
 } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -330,10 +329,6 @@ export function WorkspaceSideNavigation({
           </Link>
         ))}
         <div style={{ marginTop: 'auto', paddingTop: 14, borderTop: '1px solid #edf0f5', display: 'grid', gap: 4 }}>
-          <Link className="workspace-side-navigation__link" href="/workspace/account" onClick={onNavigate}>
-            <UserCog size={17} aria-hidden="true" />
-            <span>账号与服务</span>
-          </Link>
           <button
             className="workspace-side-navigation__link"
             disabled={signingOut}

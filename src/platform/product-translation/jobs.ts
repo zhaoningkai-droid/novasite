@@ -57,39 +57,54 @@ export async function readTranslationSource(
   user: User,
   productID: number,
   req?: Partial<PayloadRequest>,
+  explicitSourceLocale?: SiteLocale,
 ) {
-  const sourceLocale = company.defaultLocale
-  const [products, specs] = await Promise.all([
-    payload.find({
-      collection: 'products',
-      depth: 0,
-      draft: true,
-      fallbackLocale: false,
-      limit: 1,
-      locale: sourceLocale,
-      overrideAccess: false,
-      user,
-      req,
-      where: { and: [{ id: { equals: productID } }, { tenant: { equals: company.id } }] },
-    }),
-    payload.find({
-      collection: 'product-specifications',
-      depth: 0,
-      limit: 1,
-      overrideAccess: false,
-      user,
-      req,
-      where: {
-        and: [
-          { product: { equals: productID } },
-          { tenant: { equals: company.id } },
-          { localeCode: { equals: sourceLocale } },
-        ],
-      },
-    }),
-  ])
-  const product = products.docs[0]
+  let sourceLocale: SiteLocale = explicitSourceLocale || company.defaultLocale
+  const querySource = async (loc: SiteLocale) =>
+    Promise.all([
+      payload.find({
+        collection: 'products',
+        depth: 0,
+        draft: true,
+        fallbackLocale: false,
+        limit: 1,
+        locale: loc,
+        overrideAccess: false,
+        user,
+        req,
+        where: { and: [{ id: { equals: productID } }, { tenant: { equals: company.id } }] },
+      }),
+      payload.find({
+        collection: 'product-specifications',
+        depth: 0,
+        limit: 1,
+        overrideAccess: false,
+        user,
+        req,
+        where: {
+          and: [
+            { product: { equals: productID } },
+            { tenant: { equals: company.id } },
+            { localeCode: { equals: loc } },
+          ],
+        },
+      }),
+    ])
+
+  let [products, specs] = await querySource(sourceLocale)
+  let product = products.docs[0]
   if (!product) throw new APIError('未找到当前公司的产品。', 404)
+  if (
+    !explicitSourceLocale &&
+    !String(product.title || '').trim() &&
+    sourceLocale !== 'zh' &&
+    Array.isArray(company.enabledLocales) &&
+    company.enabledLocales.includes('zh')
+  ) {
+    sourceLocale = 'zh'
+    ;[products, specs] = await querySource('zh')
+    product = products.docs[0] || product
+  }
   const specification = specs.docs[0]
   const source = sourceFrom(
     product as unknown as Record<string, unknown>,
@@ -99,6 +114,7 @@ export async function readTranslationSource(
     product,
     specification,
     source,
+    sourceLocale,
     fingerprint: productTranslationFingerprint(sourceLocale, source.fingerprintSource),
   }
 }
@@ -109,8 +125,9 @@ export async function completedTranslationLocales(
   productID: number,
   fingerprint: string,
   req?: Partial<PayloadRequest>,
+  sourceLocale?: SiteLocale,
 ) {
-  const marker = productTranslationMarker(company.id, company.defaultLocale, fingerprint)
+  const marker = productTranslationMarker(company.id, sourceLocale || company.defaultLocale, fingerprint)
   const audits = await payload.find({
     collection: 'audit-logs',
     depth: 0,
@@ -175,8 +192,8 @@ export async function queueProductTranslations({
     return NextResponse.json({ message: 'AI翻译服务尚未配置。' }, { status: 503 })
   if (!(await translationUsageReady(payload)))
     return NextResponse.json({ message: '翻译用量记录暂不可用，请联系管理员。' }, { status: 503 })
-  const targets = companyTranslationTargets(company)
-  if (!targets.length)
+  const enabledLocales = [...new Set((company.enabledLocales || []).filter(isSiteLocale))]
+  if (enabledLocales.length < 2)
     return NextResponse.json(
       { message: '请先在站点与模板中启用至少一个目标语言站点。' },
       { status: 422 },
@@ -201,14 +218,27 @@ export async function queueProductTranslations({
         continue
       }
       const snapshot = await readTranslationSource(payload, company, user, productID, req)
+      if (!String(snapshot.product.title || '').trim()) {
+        skipped.push(productID)
+        skipReasons[productID] = 'missing-source' as never
+        continue
+      }
       if (JSON.stringify(snapshot.source.content).length > 250_000)
         throw new APIError('所选产品文字超过任务处理上限，请联系管理员处理。', 422)
+      const sourceLocale = snapshot.sourceLocale
+      const targets = enabledLocales.filter((locale) => locale !== sourceLocale)
+      if (!targets.length) {
+        skipped.push(productID)
+        skipReasons[productID] = 'completed'
+        continue
+      }
       const completed = await completedTranslationLocales(
         payload,
         company,
         productID,
         snapshot.fingerprint,
         req,
+        sourceLocale,
       )
       const pending = targets.filter((locale) => !completed.has(locale))
       if (!pending.length) {
@@ -223,7 +253,7 @@ export async function queueProductTranslations({
       `)) as { rows: JobRow[] }
       if (previous.rows.some((job) => uncertainTranslation(job, snapshot.fingerprint, pending)))
         throw new APIError(uncertainTranslationMessage, 409)
-      const resume = resumableTranslationJob(previous.rows, snapshot.fingerprint, company.defaultLocale, pending)
+      const resume = resumableTranslationJob(previous.rows, snapshot.fingerprint, sourceLocale, pending)
       if (resume) {
         await transaction.execute(sql`UPDATE platform_jobs.product_translation SET status='queued',actor_id=${user.id},next_run_at=NULL,states=${JSON.stringify(resetTranslationFailures(resume))}::jsonb,updated_at=clock_timestamp() WHERE id=${resume.id}::uuid AND tenant_id=${company.id}`)
         previousRevisions[resume.id] = resume.admission_revision!
@@ -233,7 +263,7 @@ export async function queueProductTranslations({
       const states = Object.fromEntries(pending.map((locale) => [locale, { status: 'queued' }]))
       const id = randomUUID()
       await transaction.execute(
-        sql`INSERT INTO platform_jobs.product_translation(id,tenant_id,product_id,actor_id,source_locale,source_hash,targets,source,states,status) VALUES (${id}::uuid,${company.id},${productID},${user.id},${company.defaultLocale},${snapshot.fingerprint},${JSON.stringify(pending)}::jsonb,${JSON.stringify(snapshot.source)}::jsonb,${JSON.stringify(states)}::jsonb,'queued')`,
+        sql`INSERT INTO platform_jobs.product_translation(id,tenant_id,product_id,actor_id,source_locale,source_hash,targets,source,states,status) VALUES (${id}::uuid,${company.id},${productID},${user.id},${sourceLocale},${snapshot.fingerprint},${JSON.stringify(pending)}::jsonb,${JSON.stringify(snapshot.source)}::jsonb,${JSON.stringify(states)}::jsonb,'queued')`,
       )
       accepted.push({ productID, jobID: id })
     }
@@ -547,8 +577,10 @@ export async function runOneProductTranslation(payload: Payload) {
           overrideAccess: true,
         })
         if (
-          currentCompany.defaultLocale !== job.source_locale ||
-          !companyTranslationTargets(currentCompany).includes(locale)
+          !Array.isArray(currentCompany.enabledLocales) ||
+          !currentCompany.enabledLocales.includes(job.source_locale) ||
+          !currentCompany.enabledLocales.includes(locale) ||
+          locale === job.source_locale
         )
           throw new APIError('站点语言设置已改变，本次未覆盖译文。', 409)
         const currentActor = await payload.findByID({
@@ -617,8 +649,10 @@ export async function runOneProductTranslation(payload: Payload) {
             req,
           })
           if (
-            freshCompany.defaultLocale !== job.source_locale ||
-            !companyTranslationTargets(freshCompany).includes(locale)
+            !Array.isArray(freshCompany.enabledLocales) ||
+            !freshCompany.enabledLocales.includes(job.source_locale) ||
+            !freshCompany.enabledLocales.includes(locale) ||
+            locale === job.source_locale
           )
             throw new APIError('站点语言设置已经改变，本次未覆盖译文。', 409)
           const fresh = await readTranslationSource(
@@ -627,6 +661,7 @@ export async function runOneProductTranslation(payload: Payload) {
             savingActor,
             job.product_id,
             req,
+            job.source_locale,
           )
           if (fresh.fingerprint !== job.source_hash)
             throw new APIError('产品源内容已经改变，本次未覆盖译文。', 409)
