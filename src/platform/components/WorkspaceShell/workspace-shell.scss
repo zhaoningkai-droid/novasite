@@ -164,13 +164,6 @@
 .workspace-shell__brand:has(.workspace-shell__customer-logo) strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-shell__brand > span { min-width: 0; }
 
-.workspace-shell__company { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.workspace-locale-switcher { display: flex; align-items: center; gap: 8px; }
-.workspace-locale-switcher__select { display: inline-flex; align-items: center; gap: 6px; background: #f3f6fc; border: 1px solid #d9e1f0; border-radius: 8px; padding: 4px 8px; font-size: 12px; color: #384357; }
-.workspace-locale-switcher__select span { font-weight: 500; white-space: nowrap; }
-.workspace-locale-switcher__select select { border: 0; background: transparent; color: var(--ws-primary, #315be8); font: inherit; font-weight: 600; outline: none; cursor: pointer; max-width: 150px; }
-.workspace-locale-switcher__preview { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #475569; padding: 5px 9px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; text-decoration: none; white-space: nowrap; }
-.workspace-locale-switcher__preview:hover { border-color: var(--ws-primary, #315be8); color: var(--ws-primary, #315be8); }
-@media (max-width: 900px) {
-  .workspace-locale-switcher__select span, .workspace-locale-switcher__preview { display: none; }
-}
+.workspace-managing-site { display: inline-flex; align-items: center; gap: 8px; background: #eef3ff; border: 1px solid #cddbfe; border-radius: 999px; color: #2448c7; font-size: 12px; font-weight: 600; padding: 4px 6px 4px 12px; margin-right: auto; }
+.workspace-managing-site button { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid #c6d4fb; border-radius: 999px; color: #2448c7; cursor: pointer; font-size: 11px; font-weight: 600; padding: 3px 9px; }
+.workspace-managing-site button:hover { background: #2448c7; border-color: #2448c7; color: #fff; }

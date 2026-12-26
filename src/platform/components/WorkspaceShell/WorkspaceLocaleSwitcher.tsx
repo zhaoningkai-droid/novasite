@@ -1,6 +1,6 @@
 'use client'
 
-import { ExternalLink, Globe } from 'lucide-react'
+import { Globe, RotateCcw } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { localeOptions } from '@/platform/site-locales'
@@ -11,74 +11,46 @@ const LOCALE_LABELS: Record<string, string> = Object.fromEntries(
 
 export function WorkspaceLocaleSwitcher({
   companySlug,
-  activeLocale,
-  siteDefaultLocale,
-  enabledLocales,
-  primaryDomain,
+  managingLocale,
 }: {
   companySlug: string
-  activeLocale: string
-  siteDefaultLocale: string
-  enabledLocales: string[]
-  primaryDomain?: string | null
+  managingLocale: string | null
 }) {
   const router = useRouter()
-  const [switching, setSwitching] = useState(false)
+  const [resetting, setResetting] = useState(false)
 
-  if (!enabledLocales.length) return null
+  if (!managingLocale) return null
 
-  const cleanDomain = (primaryDomain || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '')
-  const previewHref = cleanDomain
-    ? `https://${cleanDomain}/${activeLocale}`
-    : `/s/${companySlug}/${activeLocale}`
+  const label = LOCALE_LABELS[managingLocale] || managingLocale
 
-  const handleChange = async (nextLocale: string) => {
-    if (switching || !nextLocale || nextLocale === activeLocale) return
-    setSwitching(true)
+  const handleBackToZh = async () => {
+    if (resetting) return
+    setResetting(true)
     document.cookie =
-      'payload-workspace-locale=' +
-      encodeURIComponent(nextLocale) +
-      '; Max-Age=31536000; Path=/; SameSite=Lax' +
+      'payload-workspace-locale=; Max-Age=0; Path=/; SameSite=Lax' +
       (location.protocol === 'https:' ? '; Secure' : '')
     try {
       await fetch(`/api/workspace/${encodeURIComponent(companySlug)}/active-locale`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ locale: nextLocale }),
+        method: 'DELETE',
       })
       router.refresh()
     } finally {
-      setSwitching(false)
+      setResetting(false)
     }
   }
 
   return (
-    <div className="workspace-locale-switcher">
-      <label className="workspace-locale-switcher__select">
-        <Globe size={14} aria-hidden="true" />
-        <span>当前管理</span>
-        <select
-          aria-label="切换当前管理的语言站"
-          disabled={switching}
-          onChange={(e) => void handleChange(e.target.value)}
-          value={activeLocale}
-        >
-          {enabledLocales.map((code) => (
-            <option key={code} value={code}>
-              {LOCALE_LABELS[code] || code}站{code === siteDefaultLocale ? ' (默认)' : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      <a
-        className="workspace-locale-switcher__preview"
-        href={previewHref}
-        rel="noopener noreferrer"
-        target="_blank"
+    <div className="workspace-managing-site" role="status">
+      <Globe size={14} aria-hidden="true" />
+      <span>当前正在管理：{label}站</span>
+      <button
+        disabled={resetting}
+        onClick={() => void handleBackToZh()}
+        type="button"
       >
-        预览当前语言站
-        <ExternalLink size={12} aria-hidden="true" />
-      </a>
+        <RotateCcw size={12} aria-hidden="true" />
+        {resetting ? '正在返回…' : '返回中文后台'}
+      </button>
     </div>
   )
 }

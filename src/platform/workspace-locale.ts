@@ -5,15 +5,15 @@ export const WORKSPACE_LOCALE_COOKIE = 'payload-workspace-locale'
 
 export async function resolveWorkspaceLocale(
   enabledLocales: readonly string[],
-  siteDefaultLocale: SiteLocale,
-): Promise<SiteLocale> {
+  _siteDefaultLocale: SiteLocale,
+): Promise<{ activeLocale: SiteLocale; managingLocale: SiteLocale | null }> {
   try {
     const raw = (await cookies()).get(WORKSPACE_LOCALE_COOKIE)?.value
-    if (raw && isSiteLocale(raw) && enabledLocales.includes(raw)) {
-      return raw
+    if (raw && raw !== 'zh' && isSiteLocale(raw) && enabledLocales.includes(raw)) {
+      return { activeLocale: raw, managingLocale: raw }
     }
   } catch {
     // Fallback when invoked outside a Next.js request scope
   }
-  return siteDefaultLocale
+  return { activeLocale: 'zh', managingLocale: null }
 }

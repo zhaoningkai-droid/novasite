@@ -486,11 +486,17 @@ export function SiteManager({
                             <button
                               className="is-manage"
                               onClick={async () => {
-                                document.cookie =
-                                  'payload-workspace-locale=' +
-                                  encodeURIComponent(code) +
-                                  '; Max-Age=31536000; Path=/; SameSite=Lax' +
-                                  (location.protocol === 'https:' ? '; Secure' : '')
+                                if (code === 'zh') {
+                                  document.cookie =
+                                    'payload-workspace-locale=; Max-Age=0; Path=/; SameSite=Lax' +
+                                    (location.protocol === 'https:' ? '; Secure' : '')
+                                } else {
+                                  document.cookie =
+                                    'payload-workspace-locale=' +
+                                    encodeURIComponent(code) +
+                                    '; Max-Age=31536000; Path=/; SameSite=Lax' +
+                                    (location.protocol === 'https:' ? '; Secure' : '')
+                                }
                                 await fetch(`/api/workspace/${encodeURIComponent(companySlug)}/active-locale`, {
                                   method: 'POST',
                                   headers: { 'content-type': 'application/json' },

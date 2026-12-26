@@ -9,6 +9,7 @@ export type WorkspaceCompany = Pick<Tenant, 'id' | 'name' | 'slug' | 'status' | 
   selectedTemplateID: number | null
   enabledLocales: SiteLocale[]
   siteDefaultLocale: SiteLocale
+  managingLocale: SiteLocale | null
 }
 
 const selectedTemplateID = (value: Tenant['selectedTemplate']): number | null =>
@@ -27,7 +28,7 @@ async function mapCompany(company: SelectedTenant): Promise<WorkspaceCompany> {
   const enabledLocales = rawEnabled.includes(siteDefaultLocale)
     ? rawEnabled
     : [siteDefaultLocale, ...rawEnabled]
-  const activeLocale = await resolveWorkspaceLocale(enabledLocales, siteDefaultLocale)
+  const { activeLocale, managingLocale } = await resolveWorkspaceLocale(enabledLocales, siteDefaultLocale)
   return {
     id: company.id,
     name: company.name,
@@ -36,6 +37,7 @@ async function mapCompany(company: SelectedTenant): Promise<WorkspaceCompany> {
     primaryDomain: company.primaryDomain,
     defaultLocale: activeLocale,
     siteDefaultLocale,
+    managingLocale,
     enabledLocales,
     selectedTemplateID: selectedTemplateID(company.selectedTemplate),
     updatedAt: company.updatedAt,

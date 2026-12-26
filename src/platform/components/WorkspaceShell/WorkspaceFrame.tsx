@@ -186,13 +186,6 @@ export function WorkspaceFrame({
             socialReadOnly={!canEditContent}
           />
           <div className="workspace-shell__company">
-            <WorkspaceLocaleSwitcher
-              activeLocale={currentCompany.defaultLocale}
-              companySlug={currentCompany.slug}
-              enabledLocales={currentCompany.enabledLocales}
-              primaryDomain={currentCompany.primaryDomain}
-              siteDefaultLocale={currentCompany.siteDefaultLocale}
-            />
             {!customerMode && <WorkspaceCompanySwitcher companies={companies} currentCompany={currentCompany} />}
           </div>
         </header>
@@ -243,9 +236,13 @@ export function WorkspaceFrame({
               >
                 <Menu size={20} />
               </button>
+              <WorkspaceLocaleSwitcher
+                companySlug={currentCompany.slug}
+                managingLocale={currentCompany.managingLocale}
+              />
               <a
                 className="workspace-shell__preview"
-                href={`/s/${currentCompany.slug}/${currentCompany.defaultLocale}`}
+                href={`/s/${currentCompany.slug}/${currentCompany.managingLocale || currentCompany.siteDefaultLocale}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >

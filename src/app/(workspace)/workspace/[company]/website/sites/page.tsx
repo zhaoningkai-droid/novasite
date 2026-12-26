@@ -55,7 +55,7 @@ export default async function SitesPage({ params }: { params: Promise<{ company:
   const previewDomain = new URL(`/s/${slug}/${siteDefault}`, previewOrigin).href
 
   return <SiteManager
-    activeLocale={company.defaultLocale}
+    activeLocale={company.managingLocale || 'zh'}
     canManageGa4={userHasRole(user, ['super-admin'])}
     companyID={company.id}
     companySlug={slug}
