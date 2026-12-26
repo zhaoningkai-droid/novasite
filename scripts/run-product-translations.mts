@@ -70,7 +70,7 @@ async function work(index: number) {
 // Small single-server installations may lower concurrency without changing
 // the database's global/per-company locks or the default managed deployment.
 const concurrency = process.env.TRANSLATION_WORKER_CONCURRENCY || '2'
-if (!['1', '2'].includes(concurrency)) throw new Error('TRANSLATION_WORKER_CONCURRENCY must be 1 or 2.')
+if (!['1', '2', '3', '4'].includes(concurrency)) throw new Error('TRANSLATION_WORKER_CONCURRENCY must be between 1 and 4.')
 process.stdout.write(`Translation worker ready (${concurrency} workers, per-company 1).\n`)
 await Promise.all(Array.from({ length: Number(concurrency) }, (_, index) => work(index)))
 if (heartbeatTimer) clearInterval(heartbeatTimer)
