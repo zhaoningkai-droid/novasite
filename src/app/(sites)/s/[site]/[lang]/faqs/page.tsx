@@ -134,7 +134,7 @@ export default async function FAQPage({ params, searchParams }: Props) {
     where: { and: [{ tenant: { equals: site.id } }, { enabled: { equals: true } }] },
   })
   const faqs = result.docs.map((item) => ({ question: item.question, answer: plain(item.answer) }))
-  const title = lang === 'zh' ? '常见问题' : 'Frequently asked questions'
+  const title = copy[lang].faq
   return (
     <main>
       <section className="site-page-hero">

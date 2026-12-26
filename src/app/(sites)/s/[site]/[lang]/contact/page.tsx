@@ -93,7 +93,7 @@ export default async function ContactPage({ params }: Props) {
       <section className="site-section site-section--white">
         <div className="site-wrap site-contact-grid">
           <div>
-            <h2>{lang === 'zh' ? '联系方式' : 'Contact details'}</h2>
+            <h2>{t.contactDetails}</h2>
             <p>{site.contact?.email}</p>
             <p>{site.contact?.phone}</p>
             {site.contact?.whatsapp ? <p>WhatsApp：{site.contact.whatsapp}</p> : null}

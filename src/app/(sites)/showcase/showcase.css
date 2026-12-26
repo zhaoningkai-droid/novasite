@@ -86,8 +86,8 @@ body:has(.showcase),body:has(.preview-frame){margin:0;background:#f7f8fc}
 .preview-frame button{border:1px solid transparent;color:#788295;background:transparent;padding:7px 14px;border-radius:6px;font-size:12px}
 .preview-frame button[aria-pressed=true]{background:#efecfc;color:#6558e8;border-color:#e3dcfb}
 .preview-frame iframe{display:block;flex:1;min-height:0;margin:12px auto 0;border:0;box-shadow:0 4px 28px #1c25431a;background:white;transition:width .2s}
-@media(min-width:700px){.showcase-grid{grid-template-columns:repeat(2,1fr)}.showcase-packages{grid-template-columns:1fr 1fr}.showcase-package-intro{grid-column:1/-1}}
-@media(min-width:1100px){.showcase-grid{grid-template-columns:repeat(3,1fr);gap:26px}.showcase-packages{grid-template-columns:1fr 1fr 1fr;padding:32px;gap:26px}.showcase-package-intro{grid-column:auto}}
+@media(min-width:700px){.showcase-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.showcase-packages{grid-template-columns:1fr 1fr}.showcase-package-intro{grid-column:1/-1}}
+@media(min-width:1100px){.showcase-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.showcase-packages{grid-template-columns:1fr 1fr 1fr;padding:32px;gap:26px}.showcase-package-intro{grid-column:auto}}
 @media(max-width:800px){.showcase-hero-stat{display:none}.showcase-hero{padding:36px 0 30px}.showcase-top{height:70px}.showcase-benefits{gap:12px;font-size:10px}.showcase-hero p{font-size:12px}.showcase-section-heading>span{display:none}.showcase-top-note{font-size:9px}.showcase-brand small{display:none}.showcase-section-heading h2{font-size:19px}.showcase nav{padding:9px;gap:4px}.showcase nav a{font-size:11px;padding:7px 9px}.showcase-collection{padding-top:28px}.showcase-packages{padding:22px;margin-top:30px}.showcase-bottom{font-size:9px}.preview-frame header{flex-wrap:wrap;padding:10px 14px}.preview-frame strong{font-size:11px}.preview-frame button{font-size:11px;padding:6px 8px}.preview-frame iframe{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){html:has(.showcase){scroll-behavior:auto}.showcase *,.preview-frame *{transition:none!important}}
 /* Keep supporting text readable on the pale collection background. */
@@ -122,10 +122,11 @@ body:has(.showcase),body:has(.preview-frame){margin:0;background:#f7f8fc}
 .showcase-package-features>span{display:flex;gap:7px;align-items:flex-start;font-size:12px;color:#525d72;line-height:1.5}
 .showcase-package-features svg{flex:0 0 auto;margin-top:3px;color:#6558e8}
 .showcase-package h3 small i{font-style:normal;font-size:12px;font-weight:400;color:#7a8497;margin-left:6px}
-.showcase-addons-bar{margin-top:18px;padding:14px 16px;border-radius:10px;background:#f8f9fd;border:1px dashed #d7dcf0;font-size:12px;color:#525d72;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.showcase-addons-bar{margin-top:18px;padding:14px 18px;border-radius:10px;background:#fff8f8;border:1px dashed #f3b8b8;font-size:12px;color:#525d72;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.showcase-promo-red{color:#dc2626;font-weight:700;font-size:13px}
 .showcase-addons-bar em{font-style:normal;color:#667085;margin-left:auto}
 .showcase-faq{margin-top:44px}
-.showcase-faq-list{display:grid;grid-template-columns:1fr;gap:12px}
+.showcase-faq-list{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
 .showcase-faq-list details{background:#fff;border:1px solid #e5e7f1;border-radius:11px;padding:14px 18px}
 .showcase-faq-list summary{font-weight:600;font-size:14px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
 .showcase-faq-list summary::after{content:'+';color:#6558e8;font-size:18px;line-height:1}

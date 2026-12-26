@@ -246,7 +246,7 @@ export function SitePageBlocks({ base, cases, locale, news, page, posts, product
               )}
             </div>
             {trustItems.length ? (
-              <aside className="executive-hero-panel" aria-label={locale === 'zh' ? '核心能力' : 'Core capabilities'}>
+              <aside className="executive-hero-panel" aria-label={t.coreCapabilities}>
                 {trustItems.map((item, index) => (
                   <div key={`${item.label}-${index}`}>
                     <strong>{item.value}{item.unit}</strong>
@@ -262,7 +262,7 @@ export function SitePageBlocks({ base, cases, locale, news, page, posts, product
           <section className="executive-section executive-video" data-site-video>
             <div className="site-wrap executive-video__grid">
               <div className="executive-section-title">
-                <span className="site-eyebrow">{locale === 'zh' ? '官方视频' : 'Official video'}</span>
+                <span className="site-eyebrow">{t.officialVideo}</span>
                 {homepage.videoTitle ? <h2>{homepage.videoTitle}</h2> : null}
                 {homepage.videoDescription ? <p>{homepage.videoDescription}</p> : null}
               </div>
@@ -286,7 +286,7 @@ export function SitePageBlocks({ base, cases, locale, news, page, posts, product
           <section className="executive-section executive-proof">
             <div className="site-wrap executive-proof__grid">
               <div className="executive-section-title">
-                <span className="site-eyebrow">{locale === 'zh' ? '企业实力' : 'Company strength'}</span>
+                <span className="site-eyebrow">{t.companyStrength}</span>
                 <h2>{t.advantages}</h2>
               </div>
               <div className="executive-proof__cards">
@@ -309,7 +309,7 @@ export function SitePageBlocks({ base, cases, locale, news, page, posts, product
                 <span className="site-eyebrow">{t.about}</span>
                 {aboutTitle ? <h2>{aboutTitle}</h2> : null}
                 {aboutText ? <p>{aboutText}</p> : null}
-                <Link className="site-button" href={pageHref(siteSlug, locale, '/about')}>{locale === 'zh' ? '查看企业介绍' : 'View company profile'}</Link>
+                <Link className="site-button" href={pageHref(siteSlug, locale, '/about')}>{t.viewCompanyProfile}</Link>
               </div>
               {aboutImage ? <div className="executive-about__image" style={{ backgroundImage: `url(${aboutImage})` }} /> : null}
             </div>
@@ -320,7 +320,7 @@ export function SitePageBlocks({ base, cases, locale, news, page, posts, product
           <section className="executive-section executive-factory">
             <div className="site-wrap">
               <div className="executive-section-title">
-                <span className="site-eyebrow">{locale === 'zh' ? '关于我们模块' : 'About modules'}</span>
+                <span className="site-eyebrow">{t.aboutModules}</span>
                 {about?.title ? <h2>{about.title}</h2> : null}
               </div>
               <div className="executive-factory__grid">
@@ -449,7 +449,7 @@ export function SitePageBlocks({ base, cases, locale, news, page, posts, product
                   <span className="site-eyebrow">{locale === 'zh' ? '新闻资讯' : t.knowledge}</span>
                   <h2>{t.news}</h2>
                 </div>
-                <Link className="site-text-link" href={pageHref(siteSlug, locale, '/news')}>{locale === 'zh' ? '查看全部新闻' : 'View all news'} →</Link>
+                <Link className="site-text-link" href={pageHref(siteSlug, locale, '/news')}>{t.viewAllNews} →</Link>
               </div>
               <div className="executive-news-grid">
                 {news.map((item) => (
@@ -562,16 +562,16 @@ export function SitePageBlocks({ base, cases, locale, news, page, posts, product
         </div>
       </section> : null}
 
-      {homepage?.showCases !== false && cases.length ? <section className="site-section site-section--white" data-site-catalog="cases"><div className="site-wrap"><div className="site-section__heading"><div><span className="site-eyebrow">{locale === 'zh' ? '客户案例 / 展会' : 'Cases / Exhibitions'}</span><h2>{t.cases}</h2></div><Link className="site-text-link" href={pageHref(siteSlug, locale, '/cases')}>{locale === 'zh' ? '查看全部案例' : 'View all cases'} →</Link></div><div className="case-showcase">{cases.map((item) => <Link className="case-card" href={pageHref(siteSlug, locale, `/cases/${item.slug}`)} key={item.id}>{imageURL(item.cover) ? <img alt={item.title} src={imageURL(item.cover)} /> : null}<div><small>{item.country || item.industry || t.cases}</small><h3>{item.title}</h3>{item.summary ? <p>{item.summary}</p> : null}</div></Link>)}</div></div></section> : null}
+      {homepage?.showCases !== false && cases.length ? <section className="site-section site-section--white" data-site-catalog="cases"><div className="site-wrap"><div className="site-section__heading"><div><span className="site-eyebrow">{t.casesExhibitions}</span><h2>{t.cases}</h2></div><Link className="site-text-link" href={pageHref(siteSlug, locale, '/cases')}>{t.viewAllCases} →</Link></div><div className="case-showcase">{cases.map((item) => <Link className="case-card" href={pageHref(siteSlug, locale, `/cases/${item.slug}`)} key={item.id}>{imageURL(item.cover) ? <img alt={item.title} src={imageURL(item.cover)} /> : null}<div><small>{item.country || item.industry || t.cases}</small><h3>{item.title}</h3>{item.summary ? <p>{item.summary}</p> : null}</div></Link>)}</div></div></section> : null}
 
-      {productCategories.length ? <section className="site-section product-category-band" data-site-catalog="categories"><div className="site-wrap"><div className="industrial-section-title"><span className="site-eyebrow">{locale === 'zh' ? '产品分类' : 'Product Range'}</span><h2>{t.products}</h2></div><div className="category-grid">{productCategories.map((category) => <Link className="category-tile" href={pageHref(siteSlug, locale, `/products?category=${category.slug}`)} key={category.id}>{imageURL(category.cover) ? <img alt={category.name} src={imageURL(category.cover)} /> : null}<strong>{category.name}</strong>{category.description ? <span>{category.description}</span> : null}</Link>)}</div></div></section> : null}
+      {productCategories.length ? <section className="site-section product-category-band" data-site-catalog="categories"><div className="site-wrap"><div className="industrial-section-title"><span className="site-eyebrow">{t.productRange}</span><h2>{t.products}</h2></div><div className="category-grid">{productCategories.map((category) => <Link className="category-tile" href={pageHref(siteSlug, locale, `/products?category=${category.slug}`)} key={category.id}>{imageURL(category.cover) ? <img alt={category.name} src={imageURL(category.cover)} /> : null}<strong>{category.name}</strong>{category.description ? <span>{category.description}</span> : null}</Link>)}</div></div></section> : null}
 
       {homepage?.showFeaturedProducts !== false && products.length ? (
         <section className="site-section site-section--white" data-site-catalog="products">
           <div className="site-wrap">
             <div className="site-section__heading">
               <div>
-                <span className="site-eyebrow">{locale === 'zh' ? '产品展示' : 'Products'}</span>
+                <span className="site-eyebrow">{t.products}</span>
                 <h2>{t.products}</h2>
               </div>
               <Link className="site-text-link" href={pageHref(siteSlug, locale, '/products')}>
@@ -625,8 +625,8 @@ export function SitePageBlocks({ base, cases, locale, news, page, posts, product
         <section className="site-section solution-band">
           <div className="site-wrap">
             <div className="industrial-section-title">
-              <span className="site-eyebrow">{locale === 'zh' ? '应用解决方案' : 'Solutions'}</span>
-              <h2>{locale === 'zh' ? '应用解决方案' : 'Solutions'}</h2>
+              <span className="site-eyebrow">{t.solutions}</span>
+              <h2>{t.solutions}</h2>
             </div>
             <div className="solution-grid">
               {solutionItems.map((category) => {
@@ -654,7 +654,7 @@ export function SitePageBlocks({ base, cases, locale, news, page, posts, product
                 <span className="site-eyebrow">{locale === 'zh' ? '新闻资讯' : t.knowledge}</span>
                 <h2>{t.news}</h2>
               </div>
-              <Link className="site-text-link" href={pageHref(siteSlug, locale, '/news')}>{locale === 'zh' ? '查看全部新闻' : 'View all news'} →</Link>
+              <Link className="site-text-link" href={pageHref(siteSlug, locale, '/news')}>{t.viewAllNews} →</Link>
             </div>
             <div className="news-grid">
               {news.map((item) => {

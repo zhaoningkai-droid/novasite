@@ -214,13 +214,13 @@ export default async function SiteLayout({ children, params }: Props) {
     (site.fixedPages?.homepage as { inquiryRequiredFields?: Record<string, boolean> } | undefined)
       ?.inquiryRequiredFields || {}
   const defaultExecutiveNavigation = [
-    { href: '/', label: lang === 'zh' ? '主页' : 'Home' },
-    { href: '/products', label: lang === 'zh' ? '产品' : 'Products' },
-    { href: '/news', label: lang === 'zh' ? '新闻' : 'News' },
-    { href: '/cases', label: lang === 'zh' ? '案例' : 'Cases' },
-    { href: '/about', label: lang === 'zh' ? '关于我们' : 'About us' },
+    { href: '/', label: t.home },
+    { href: '/products', label: t.products },
+    { href: '/news', label: t.news },
+    { href: '/cases', label: t.cases },
+    { href: '/about', label: t.about },
     { href: '/faqs', label: faqLabel },
-    { href: '/contact', label: lang === 'zh' ? '联系我们' : 'Contact' },
+    { href: '/contact', label: t.contact },
   ]
   const canonicalNavigation = isExecutive ? (sinotile || storedNavigation.length ? navigation : defaultExecutiveNavigation)
     .map((item, index) => ({ ...item, key: ({ '/products': 'products', '/materials': 'materials', '/solutions': 'solutions', '/specs': 'specs', '/news': 'news', '/cases': 'cases', '/faqs': 'faq', '/': 'home' } as Record<string, string>)[item.href] || `custom-${index}` })) : []
@@ -300,7 +300,7 @@ export default async function SiteLayout({ children, params }: Props) {
         key: item.key,
         label: item.label,
         href: item.href,
-        children: [{ href: item.href, label: lang === 'zh' ? '查看全部' : 'View all' }, ...childLinks],
+        children: [{ href: item.href, label: t.viewAll }, ...childLinks],
       })
     }
   }
@@ -486,7 +486,7 @@ export default async function SiteLayout({ children, params }: Props) {
                   ) : null}
                 </div>
                 <div className="ed-footer__links">
-                  <strong>{lang === 'zh' ? '快速导航' : 'Quick navigation'}</strong>
+                  <strong>{t.quickLinks}</strong>
                   {canonicalNavigation.map((item) => (
                     <Link href={toSiteHref(item.href)} key={`footer-${item.key}`}>
                       {item.label}
@@ -506,7 +506,7 @@ export default async function SiteLayout({ children, params }: Props) {
                     </div>
                   ))}
                 <div className="ed-footer__contact">
-                  <strong>{lang === 'zh' ? '联系方式' : 'Contact'}</strong>
+                  <strong>{t.contact}</strong>
                   {site.contact?.phone ? <p>{site.contact.phone}</p> : null}
                   {site.contact?.whatsapp ? <p>WhatsApp: {site.contact.whatsapp}</p> : null}
                   {site.contact?.address ? <p>{site.contact.address}</p> : null}
@@ -547,7 +547,7 @@ export default async function SiteLayout({ children, params }: Props) {
                   ) : null}
                 </div>
                 <div>
-                  <strong>{lang === 'zh' ? '快速导航' : 'Quick links'}</strong>
+                  <strong>{t.quickLinks}</strong>
                   {footer?.quickLinks?.map((link) => (
                     <Link href={toSiteHref(link.href)} key={link.id || link.href}>
                       {link.label}
@@ -555,7 +555,7 @@ export default async function SiteLayout({ children, params }: Props) {
                   ))}
                 </div>
                 <div>
-                  <strong>{lang === 'zh' ? '联系方式' : 'Contact'}</strong>
+                  <strong>{t.contact}</strong>
                   {site.contact?.email ? <span>{site.contact.email}</span> : null}
                   {site.contact?.phone ? <span>{site.contact.phone}</span> : null}
                   {site.contact?.whatsapp ? <span>{site.contact.whatsapp}</span> : null}

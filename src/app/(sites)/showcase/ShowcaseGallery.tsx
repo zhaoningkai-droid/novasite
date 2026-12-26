@@ -65,7 +65,7 @@ const EXTERNAL_TEMPLATES: ExternalTemplateItem[] = [
 const PACKAGES = [
   {
     key: 'basic',
-    badge: 'A · 启航双语版（引流）',
+    badge: '启航双语版',
     title: '中英双语展示站 + 源码交付',
     price: '¥399',
     renewal: '次年续费折半 ¥199/年',
@@ -81,7 +81,7 @@ const PACKAGES = [
   },
   {
     key: 'standard',
-    badge: 'B · 智贸多语版（主推）',
+    badge: '智贸多语版',
     title: '4 国语言 + IP 自动切语 + 独立后台',
     price: '¥666',
     renewal: '次年续费折半 ¥333/年',
@@ -98,7 +98,7 @@ const PACKAGES = [
   },
   {
     key: 'export',
-    badge: 'C · 全域 GEO 旗舰版（推荐）',
+    badge: '全域 GEO 旗舰版',
     title: '8 国语言 + GEO 知识库 + 独立后台',
     price: '¥899',
     renewal: '次年续费折半 ¥449/年',
@@ -114,13 +114,13 @@ const PACKAGES = [
   },
   {
     key: 'growth',
-    badge: 'D · 全案尊享定制版',
+    badge: '全案尊享定制版',
     title: '8 国 GEO + AI 云剪 / 参考站定制',
     price: '¥1,680起',
     renewal: '次年续费折半 ¥840/年',
-    summary: '包含 C 档全部源码、独立后台与 GEO 能力，可二选一升级 AI 云剪工作台或参考站定制。',
+    summary: '包含全域 GEO 旗舰版全部能力，可二选一升级 AI 云剪工作台或参考站定制。',
     features: [
-      '包含 C 档 8 国语言 + 国家 IP 切语 + GEO 智能创作后台',
+      '包含 8 国语言 + 国家 IP 切语 + GEO 智能创作后台',
       '赠送独立管理后台（全站一键 AI 翻译）+ 支持交付网站源码',
       '二选一升级：① 开通企业「AI 云剪辑工作台」（一键出片）',
       '二选一升级：② 按指定参考网站深度定制页面布局',
@@ -154,6 +154,30 @@ const FAQS = [
   {
     q: '交完资料多久能看到成品网站？',
     a: '资料准备齐全后，标准现货模板站 1~2 个工作日内即可交付上线，多语种与 GEO 版本约 2~3 个工作日。',
+  },
+  {
+    q: '网站在手机、平板和电脑上都能正常打开吗？',
+    a: '可以。全系模板均采用三端响应式自适应布局，电脑宽屏、平板与海外买家常用的手机端均可流畅浏览与提交询盘。',
+  },
+  {
+    q: '我不懂外语也不懂代码，以后自己能发产品、改文案吗？',
+    a: '完全可以。¥666 及以上档位赠送中文独立管理后台，像发朋友圈一样用中文上传产品图文，点击「全站一键 AI 翻译」，即可自动同步到所有已开通的外语站点。',
+  },
+  {
+    q: '海外客户打开网站速度怎么样？需要国内备案吗？',
+    a: '海外节点部署 + 全球 CDN 加速，欧美、中东、东南亚客户打开速度很快；面向海外客户的独立站无需国内 ICP 备案，绑定域名即可直接上线访问。',
+  },
+  {
+    q: '海外客户在网站提交询盘后，我怎么第一时间收到？',
+    a: '买家提交询盘后会实时进入您的独立后台「询盘收件箱」，支持随时查看与一键导出 CSV 表格，方便业务员跟进。',
+  },
+  {
+    q: '现在先买 ¥399 档，以后想自己管理或加语种可以补差价升级吗？',
+    a: '可以。随时补 ¥267 差价即可升级独立管理后台 + 全站一键 AI 翻译（等同 666 档），也可按 ¥80 / 语种单独增加小语种，原有数据无缝保留。',
+  },
+  {
+    q: '支持按我同行或参考站风格定制，或者在现有模板上修改吗？',
+    a: '支持。限时活动期间，全系套餐均可按您提供的参考站定制，或基于现有模板站调整配色、板块顺序与展示细节。',
   },
 ]
 
@@ -242,49 +266,53 @@ export async function ShowcaseGallery({
       </div>
 
       <section id="template-collection" className="showcase-collection" style={{ marginTop: 18 }}>
-        <form action={basePath} className="showcase-search" method="get">
-          {category ? <input name="category" type="hidden" value={category} /> : null}
-          <label className="showcase-search-field">
-            <Search size={15} />
-            <input
-              defaultValue={query}
-              name="q"
-              placeholder="输入编号（如 575 或 005）、行业或关键词搜索模板…"
-              type="search"
-            />
-          </label>
-          <button type="submit">搜索模板</button>
-          {query ? (
-            <Link
-              className="showcase-search-clear"
-              href={category ? `${basePath}?category=${encodeURIComponent(category)}` : basePath}
-            >
-              <X size={14} />
-              清除
-            </Link>
-          ) : null}
-        </form>
+        {mode === 'internal' ? (
+          <>
+            <form action={basePath} className="showcase-search" method="get">
+              {category ? <input name="category" type="hidden" value={category} /> : null}
+              <label className="showcase-search-field">
+                <Search size={15} />
+                <input
+                  defaultValue={query}
+                  name="q"
+                  placeholder="输入编号（如 575 或 005）、行业或关键词搜索模板…"
+                  type="search"
+                />
+              </label>
+              <button type="submit">搜索模板</button>
+              {query ? (
+                <Link
+                  className="showcase-search-clear"
+                  href={category ? `${basePath}?category=${encodeURIComponent(category)}` : basePath}
+                >
+                  <X size={14} />
+                  清除
+                </Link>
+              ) : null}
+            </form>
 
-        <nav aria-label="按行业筛选">
-          {['', ...categories].map((value) => {
-            const params = new URLSearchParams()
-            if (value) params.set('category', value)
-            if (query) params.set('q', query)
-            const href = params.toString() ? `${basePath}?${params.toString()}` : basePath
-            return (
-              <Link
-                key={value}
-                aria-current={category === value ? 'page' : undefined}
-                href={href}
-              >
-                {value || '全部行业'}
-                <small>
-                  {value ? items.filter((i) => i.category === value).length + EXTERNAL_TEMPLATES.filter((i) => i.category === value).length : totalCount}
-                </small>
-              </Link>
-            )
-          })}
-        </nav>
+            <nav aria-label="按行业筛选">
+              {['', ...categories].map((value) => {
+                const params = new URLSearchParams()
+                if (value) params.set('category', value)
+                if (query) params.set('q', query)
+                const href = params.toString() ? `${basePath}?${params.toString()}` : basePath
+                return (
+                  <Link
+                    key={value}
+                    aria-current={category === value ? 'page' : undefined}
+                    href={href}
+                  >
+                    {value || '全部行业'}
+                    <small>
+                      {value ? items.filter((i) => i.category === value).length + EXTERNAL_TEMPLATES.filter((i) => i.category === value).length : totalCount}
+                    </small>
+                  </Link>
+                )
+              })}
+            </nav>
+          </>
+        ) : null}
 
         <div className="showcase-results">
           <span>
@@ -409,7 +437,7 @@ export async function ShowcaseGallery({
           <div>
             <span>透明报价 · 无隐形收费</span>
             <h2>选择适合您的建站套餐</h2>
-            <p>全系支持交付整站源码与独立管理后台，免买服务器与 SSL 证书，次年续费统一折半。</p>
+            <p>全系支持交付网站源码，免买服务器与 SSL 证书，次年续费统一折半。</p>
           </div>
           {settings?.contact_text || settings?.contact_qr_asset_id || safeTaobaoUrl ? (
             <div className="showcase-contact-pill">
@@ -458,10 +486,9 @@ export async function ShowcaseGallery({
         </div>
 
         <div className="showcase-addons-bar">
-          <strong>E · 参考站仿站/定制版：</strong>
-          <span>{settings?.pro_description || '按参考站定制布局与交互（¥980 起，按页面评估）'}</span>
+          <strong className="showcase-promo-red">限时活动：全系套餐均可按参考站定制或基于模板站修改</strong>
           <em>
-            常用加项：加 1 语种 +¥180 · 超额代录产品 ¥80/10 个 · GEO 长文包 ¥299/10 篇 · 域名解析代办 +¥60
+            常用加项：加 1 语种 +¥80 · 域名解析代办 +¥50 · 老站搬家 ¥200 起 · 增购 AI 云剪 +¥399
           </em>
         </div>
       </section>
