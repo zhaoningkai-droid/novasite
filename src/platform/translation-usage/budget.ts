@@ -32,6 +32,28 @@ function makeMeter(payload: Payload, scope: Scope): TranslationRequestMeter {
         const job = (await client.query("SELECT id FROM platform_jobs.product_translation WHERE id=$1::uuid AND tenant_id=$2 AND lease_owner=$3::uuid AND status='running' AND lease_until>clock_timestamp() FOR UPDATE", [scope.jobID, scope.tenantID, scope.owner])).rows[0]
         if (!job) throw new TranslationUsageError('翻译任务已失去执行权限，未调用 AI。', 'COST_LEASE_LOST')
       }
+      // Enforce per-tenant cumulative AI translation spending cap (default ¥20).
+      const maxCny = Number(process.env.TRANSLATION_TENANT_MAX_CNY || 20)
+      if (Number.isFinite(maxCny) && maxCny > 0) {
+        const spentRow = (await client.query(
+          `SELECT COALESCE(SUM(
+             CASE
+               WHEN status = 'known' THEN
+                 (COALESCE(cache_hit_input_tokens, 0) * 0.5
+                  + COALESCE(cache_miss_input_tokens, GREATEST(COALESCE(input_tokens, 0) - COALESCE(cache_hit_input_tokens, 0), 0)) * 2.0
+                  + COALESCE(output_tokens, 0) * 8.0) / 1000000.0
+               ELSE
+                 COALESCE(charged_units, reserved_units, 0) * 5.0 / 1000000.0
+             END
+           ), 0)::double precision AS spent_cny
+           FROM platform_jobs.translation_usage
+           WHERE tenant_id = $1`,
+          [scope.tenantID],
+        )).rows[0] as { spent_cny?: number } | undefined
+        if ((spentRow?.spent_cny || 0) >= maxCny) {
+          throw new TranslationUsageError(`当前公司 AI 翻译累计费用已达上限（¥${maxCny}），已停止调用。`, 'COST_BUDGET_EXCEEDED', 402)
+        }
+      }
       // Use the database clock for consistent reporting across processes.
       const clock = (await client.query("SELECT (instant AT TIME ZONE 'Asia/Shanghai')::date::text AS day,date_trunc('month',instant AT TIME ZONE 'Asia/Shanghai')::date::text AS month FROM (SELECT clock_timestamp() AS instant) AS accounting_clock")).rows[0] as { day: string; month: string }
       const id = randomUUID()

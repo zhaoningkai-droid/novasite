@@ -369,36 +369,22 @@ export function SiteManager({
         >
           {tab === 'site' ? (
             <>
-              <dl className="site-manager__facts">
-                <div>
-                  <dt>当前应用模板</dt>
-                  <dd>
-                    {templateLabel(templates.find((item) => item.id === savedTemplateID)) ||
-                      templateName}
-                  </dd>
-                </div>
-                <div>
-                  <dt>主域名</dt>
-                  <dd>{value.primaryDomain || '暂未绑定'}</dd>
-                </div>
-                <div>
-                  <dt>启用语言</dt>
-                  <dd>
-                    {value.enabledLocales.length}
-                    <small> / {localeOptions.length} 个版本</small>
-                  </dd>
-                </div>
-                <div>
-                  <dt>站点创建时间</dt>
-                  <dd>{new Date(createdAt).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })}</dd>
-                </div>
-              </dl>
               <section className="site-manager__settings-panel">
                 <div className="site-manager__section-heading">
-                  <h2>基本信息</h2>
-                  <span>{dirty ? '有未保存修改' : '当前公司的网站设置'}</span>
+                  <h2>站点与域名</h2>
+                  <span>{dirty ? '有未保存修改' : '仅展示核心站点信息'}</span>
                 </div>
                 <div className="site-manager__fields">
+                  <label>
+                    当前应用模板
+                    <input
+                      readOnly
+                      value={
+                        templateLabel(templates.find((item) => item.id === savedTemplateID)) ||
+                        templateName
+                      }
+                    />
+                  </label>
                   <label>
                     站点名称
                     <input
@@ -447,104 +433,65 @@ export function SiteManager({
               <section className="site-manager__settings-panel">
                 <div className="site-manager__section-heading">
                   <h2>语言版本</h2>
-                  <span>至少保留一种启用语言</span>
+                  <span>仅展示已开通的语言站点（共 {value.enabledLocales.length} 个）</span>
                 </div>
                 <div className="site-manager__languages">
-                  {localeOptions.map(({ code, label }) => {
-                    const enabled = value.enabledLocales.includes(code)
-                    const last = enabled && value.enabledLocales.length === 1
-                    const isDefault = value.defaultLocale === code
-                    const isCurrentManaging = activeLocale === code
-                    return (
-                      <div key={code} className="site-manager__lang-row">
-                        <label className="site-manager__lang-check">
-                          <input
-                            checked={enabled}
-                            disabled={last}
-                            onChange={(event) => {
-                              if (!event.target.checked && last) {
-                                setStatus('至少保留一种启用语言。')
-                                return
-                              }
-                              setValue({
-                                ...value,
-                                enabledLocales: event.target.checked
-                                  ? [...value.enabledLocales, code]
-                                  : value.enabledLocales.filter((entry) => entry !== code),
-                                defaultLocale:
-                                  value.defaultLocale === code && !event.target.checked
-                                    ? value.enabledLocales.find((entry) => entry !== code) || 'zh'
-                                    : value.defaultLocale,
-                              })
-                            }}
-                            type="checkbox"
-                          />
-                          <strong>{label}</strong>
-                        </label>
-                        {enabled ? (
+                  {localeOptions
+                    .filter(({ code }) => value.enabledLocales.includes(code))
+                    .map(({ code, label }) => {
+                      const isDefault = value.defaultLocale === code
+                      const isCurrentManaging = activeLocale === code
+                      return (
+                        <div key={code} className="site-manager__lang-row">
+                          <div className="site-manager__lang-check">
+                            <strong>{label}</strong>
+                          </div>
                           <div className="site-manager__lang-actions">
-                            <button
-                              className="is-manage"
-                              onClick={async () => {
-                                if (code === 'zh') {
-                                  document.cookie =
-                                    'payload-workspace-locale=; Max-Age=0; Path=/; SameSite=Lax' +
-                                    (location.protocol === 'https:' ? '; Secure' : '')
-                                } else {
-                                  document.cookie =
-                                    'payload-workspace-locale=' +
-                                    encodeURIComponent(code) +
-                                    '; Max-Age=31536000; Path=/; SameSite=Lax' +
-                                    (location.protocol === 'https:' ? '; Secure' : '')
-                                }
-                                await fetch(`/api/workspace/${encodeURIComponent(companySlug)}/active-locale`, {
-                                  method: 'POST',
-                                  headers: { 'content-type': 'application/json' },
-                                  body: JSON.stringify({ locale: code }),
-                                }).catch(() => null)
-                                window.location.assign(`/workspace/${companySlug}/website/homepage`)
-                              }}
-                              type="button"
-                            >
-                              {isCurrentManaging ? '管理站点（当前）' : '管理站点'}
-                            </button>
                             {isDefault ? (
                               <span className="is-default">默认站点</span>
                             ) : (
-                              <button
-                                onClick={() => {
-                                  setValue({ ...value, defaultLocale: code })
-                                  setStatus(`已将 ${label} 设为默认站点，请点击右上角「保存站点设置」生效。`)
-                                }}
-                                type="button"
-                              >
-                                设为默认站点
-                              </button>
+                              <>
+                                <button
+                                  className="is-manage"
+                                  onClick={async () => {
+                                    if (code === 'zh') {
+                                      document.cookie =
+                                        'payload-workspace-locale=; Max-Age=0; Path=/; SameSite=Lax' +
+                                        (location.protocol === 'https:' ? '; Secure' : '')
+                                    } else {
+                                      document.cookie =
+                                        'payload-workspace-locale=' +
+                                        encodeURIComponent(code) +
+                                        '; Max-Age=31536000; Path=/; SameSite=Lax' +
+                                        (location.protocol === 'https:' ? '; Secure' : '')
+                                    }
+                                    await fetch(`/api/workspace/${encodeURIComponent(companySlug)}/active-locale`, {
+                                      method: 'POST',
+                                      headers: { 'content-type': 'application/json' },
+                                      body: JSON.stringify({ locale: code }),
+                                    }).catch(() => null)
+                                    window.location.assign(`/workspace/${companySlug}/website/homepage`)
+                                  }}
+                                  type="button"
+                                >
+                                  {isCurrentManaging ? '管理站点（当前）' : '管理站点'}
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setValue({ ...value, defaultLocale: code })
+                                    setStatus(`已将 ${label} 设为默认站点，请点击右上角「保存站点设置」生效。`)
+                                  }}
+                                  type="button"
+                                >
+                                  设为默认站点
+                                </button>
+                              </>
                             )}
                           </div>
-                        ) : null}
-                        <span className={enabled ? 'is-enabled' : 'is-disabled'}>
-                          {enabled ? '已启用' : '已停用'}
-                        </span>
-                      </div>
-                    )
-                  })}
+                        </div>
+                      )
+                    })}
                 </div>
-                <label className="site-manager__default-language">
-                  默认语言
-                  <select
-                    onChange={(event) => setValue({ ...value, defaultLocale: event.target.value })}
-                    value={value.defaultLocale}
-                  >
-                    {localeOptions
-                      .filter(({ code }) => value.enabledLocales.includes(code))
-                      .map(({ code, label }) => (
-                        <option key={code} value={code}>
-                          {label}
-                        </option>
-                      ))}
-                  </select>
-                </label>
               </section>
               <section className="site-manager__template-history" aria-label="模板版本记录">
                 <div className="site-manager__history-heading">

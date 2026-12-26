@@ -25,8 +25,11 @@ import {
   CalendarDays,
   History,
   Video,
+  LogOut,
+  UserCog,
 } from 'lucide-react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { useState } from 'react'
 import {
   geoKeywordPath,
   isGeoWorkspace,
@@ -295,6 +298,22 @@ export function WorkspaceSideNavigation({
       : []),
   ]
 
+  const router = useRouter()
+  const [signingOut, setSigningOut] = useState(false)
+  const signOut = async () => {
+    if (signingOut) return
+    setSigningOut(true)
+    try {
+      const response = await fetch('/api/users/logout', { method: 'POST' })
+      if (response.ok) {
+        router.replace('/login')
+        router.refresh()
+      } else setSigningOut(false)
+    } catch {
+      setSigningOut(false)
+    }
+  }
+
   return (
     <aside className="workspace-side-navigation" aria-label="独立站功能导航">
       <nav>
@@ -310,6 +329,22 @@ export function WorkspaceSideNavigation({
             <span>{label}</span>
           </Link>
         ))}
+        <div style={{ marginTop: 'auto', paddingTop: 14, borderTop: '1px solid #edf0f5', display: 'grid', gap: 4 }}>
+          <Link className="workspace-side-navigation__link" href="/workspace/account" onClick={onNavigate}>
+            <UserCog size={17} aria-hidden="true" />
+            <span>账号与服务</span>
+          </Link>
+          <button
+            className="workspace-side-navigation__link"
+            disabled={signingOut}
+            onClick={() => void signOut()}
+            style={{ background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', width: '100%' }}
+            type="button"
+          >
+            <LogOut size={17} aria-hidden="true" />
+            <span>{signingOut ? '正在退出…' : '退出登录'}</span>
+          </button>
+        </div>
       </nav>
     </aside>
   )
