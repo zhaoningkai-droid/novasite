@@ -1054,7 +1054,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                     <input name="source" placeholder="获客来源" defaultValue={client?.source} />
                     <select name="plan" defaultValue={client?.plan || 'basic'}>
                       <option value="basic">启航双语版</option>
-                      <option value="standard">出海多语版</option>
+                      <option value="standard">智贸多语版</option>
                       <option value="export">全域 GEO 旗舰版</option>
                       <option value="growth">全案尊享定制版</option>
                       <option value="custom">参考站定制版</option>

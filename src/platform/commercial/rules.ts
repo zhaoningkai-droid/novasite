@@ -4,12 +4,12 @@ export const isCommercialPlan = (value: unknown): value is CommercialPlan =>
   typeof value === 'string' && COMMERCIAL_PLANS.includes(value as CommercialPlan)
 
 const PLAN_LABELS: Record<CommercialPlan, string> = {
-  basic: '基础启航版',
-  standard: '中英双语标准版',
-  export: '外贸多语获客版',
-  growth: '外贸全域增长版',
+  basic: '启航双语版',
+  standard: '智贸多语版',
+  export: '全域 GEO 旗舰版',
+  growth: '全案尊享定制版',
   custom: '参考站定制版',
-  pro: '专业版',
+  pro: '全域 GEO 旗舰版',
 }
 
 const PLAN_WARRANTY_DAYS: Record<CommercialPlan, number> = {
