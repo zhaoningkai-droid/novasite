@@ -11,10 +11,16 @@ import type {
 
 let ensurePromise: Promise<void> | null = null
 
+async function requirePool() {
+  const pool = await commercialPool()
+  if (!pool) throw new Error('数据库连接池不可用')
+  return pool
+}
+
 async function ensureTable() {
   if (!ensurePromise) {
     ensurePromise = (async () => {
-      const pool = await commercialPool()
+      const pool = await requirePool()
       await pool.query(`
         CREATE SCHEMA IF NOT EXISTS platform_commercial;
         CREATE TABLE IF NOT EXISTS platform_commercial.ai_build_sessions (
@@ -67,7 +73,7 @@ function mapRow(row: Record<string, unknown>): AiBuilderSession {
 
 export async function listAiBuildSessions(limit = 30): Promise<AiBuilderSession[]> {
   await ensureTable()
-  const pool = await commercialPool()
+  const pool = await requirePool()
   const res = await pool.query(
     `SELECT * FROM platform_commercial.ai_build_sessions ORDER BY updated_at DESC LIMIT $1`,
     [limit],
@@ -77,7 +83,7 @@ export async function listAiBuildSessions(limit = 30): Promise<AiBuilderSession[
 
 export async function getAiBuildSession(id: string): Promise<AiBuilderSession | null> {
   await ensureTable()
-  const pool = await commercialPool()
+  const pool = await requirePool()
   const res = await pool.query(`SELECT * FROM platform_commercial.ai_build_sessions WHERE id = $1`, [id])
   return res.rows[0] ? mapRow(res.rows[0]) : null
 }
@@ -91,7 +97,7 @@ export async function createAiBuildSession(input: {
   createdBy?: number | null
 }): Promise<AiBuilderSession> {
   await ensureTable()
-  const pool = await commercialPool()
+  const pool = await requirePool()
   const id = randomUUID()
   const res = await pool.query(
     `INSERT INTO platform_commercial.ai_build_sessions
@@ -128,7 +134,7 @@ export async function updateAiBuildSession(
   }>,
 ): Promise<AiBuilderSession | null> {
   await ensureTable()
-  const pool = await commercialPool()
+  const pool = await requirePool()
   const current = await getAiBuildSession(id)
   if (!current) return null
 
@@ -170,7 +176,7 @@ export async function updateAiBuildSession(
 
 export async function deleteAiBuildSession(id: string): Promise<boolean> {
   await ensureTable()
-  const pool = await commercialPool()
+  const pool = await requirePool()
   const res = await pool.query(`DELETE FROM platform_commercial.ai_build_sessions WHERE id = $1`, [id])
   return (res.rowCount || 0) > 0
 }

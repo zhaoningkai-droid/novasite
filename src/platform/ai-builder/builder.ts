@@ -115,7 +115,7 @@ export async function buildSiteFromDraft(input: {
       data: {
         name: draft.companyName,
         slug,
-        status: 'draft',
+        status: 'building',
         defaultLocale,
         enabledLocales,
         selectedTemplate: matchedTemplate.id,
@@ -152,12 +152,14 @@ export async function buildSiteFromDraft(input: {
     // 同步建档到 platform_commercial.clients，保证超管控制台可管理
     try {
       const pool = await commercialPool()
-      await pool.query(
-        `INSERT INTO platform_commercial.clients (tenant_id, plan, project_stage, modules)
-         VALUES ($1, 'standard', 'building', '{"website":true,"geo":false,"video":false,"social":false}'::jsonb)
-         ON CONFLICT (tenant_id) DO NOTHING`,
-        [tenant.id],
-      )
+      if (pool) {
+        await pool.query(
+          `INSERT INTO platform_commercial.clients (tenant_id, plan, project_stage, modules)
+           VALUES ($1, 'standard', 'building', '{"website":true,"geo":false,"video":false,"social":false}'::jsonb)
+           ON CONFLICT (tenant_id) DO NOTHING`,
+          [tenant.id],
+        )
+      }
     } catch {
       warnings.push('商业客户档案自动同步跳过（可在超级管理员手动补充）。')
     }
@@ -307,6 +309,7 @@ export async function buildSiteFromDraft(input: {
           tenant: tenant.id,
           name: '工程案例',
           slug: `${tenant.slug}-cases`,
+          sortOrder: 0,
         },
       })
       caseCategoryId = cc.id

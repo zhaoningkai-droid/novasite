@@ -19,13 +19,8 @@ export async function extractDocumentText(filename: string, buffer: Buffer): Pro
       lines.push(`共识别产品 ${parsed.products.length} 项：`)
       parsed.products.forEach((p, idx) => {
         lines.push(
-          `${idx + 1}. 产品名：${p.title} | 分类：${p.category} | 摘要：${p.summary || ''} | 关键词：${p.keywords || ''} | 详情：${p.description || ''}`,
+          `${idx + 1}. 产品名：${p.title} | 分类：${p.category} | 型号：${p.model || ''} | 摘要：${p.summary || ''} | 场景：${p.scenario || ''} | 详情：${p.description || ''}`,
         )
-        if (p.specs.length) {
-          lines.push(
-            '   参数：' + p.specs.map((s) => `${s.label}:${s.value}`).join('；'),
-          )
-        }
       })
     }
     if (parsed.faqs.length) {

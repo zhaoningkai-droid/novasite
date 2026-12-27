@@ -68,6 +68,9 @@ export async function POST(request: Request) {
         return Response.json({ total: 0, completed: 0, running: 0, queued: 0, failed: 0 })
       }
       const pool = await commercialPool()
+      if (!pool) {
+        return Response.json({ total: 0, completed: 0, running: 0, queued: 0, failed: 0 })
+      }
       const res = await pool.query(
         `SELECT status, COUNT(*)::int AS cnt
          FROM platform_jobs.product_translation
