@@ -50,12 +50,13 @@ const overlayRead: CollectionAfterReadHook = async ({ doc, collection, req, cont
   if (!contentQueueEnabled() || context.skipContentTranslationOverlay || typeof req.locale !== 'string' || !isSiteLocale(req.locale)) return doc
   if (collection.slug === 'site-navigation') return doc
   const tenantID = collection.slug === 'tenants' ? Number(doc.id) : relationID(doc.tenant)
-  if (!Number.isSafeInteger(tenantID) || tenantID < 1 || !Number.isSafeInteger(Number(doc.id))) return doc
+  const docID = Number(doc.id)
+  if (!Number.isSafeInteger(tenantID) || tenantID < 1 || !Number.isSafeInteger(docID) || docID < 1 || docID > 67_108_862) return doc
   // Nonlocalized labels (e.g. banner JSON or project country) remain source data in
   // the business record. Only its target-language read receives the saved overlay.
   const cache = (req.context.contentTranslationOverlayCache ||= new Map()) as Map<string, Promise<Array<{ path: Array<string | number>; value: unknown; sourceValue: unknown }>>>
-  const key = `${tenantID}:${collection.slug}:${doc.id}:${req.locale}:${doc._status === 'draft' ? 'draft' : 'published'}`
-  if (!cache.has(key)) cache.set(key, contentOverlays(req.payload, tenantID, collection.slug, Number(doc.id), req.locale, doc._status === 'draft'))
+  const key = `${tenantID}:${collection.slug}:${docID}:${req.locale}:${doc._status === 'draft' ? 'draft' : 'published'}`
+  if (!cache.has(key)) cache.set(key, contentOverlays(req.payload, tenantID, collection.slug, docID, req.locale, doc._status === 'draft'))
   const overlays = await cache.get(key)!
   if (!overlays.length) return doc
   const result = structuredClone(doc)

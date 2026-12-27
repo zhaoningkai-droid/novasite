@@ -33,10 +33,13 @@ export async function POST(request: Request) {
       await payload.update({
         collection: 'tenants',
         id: session.tenantId,
+        locale: 'zh',
         overrideAccess: true,
+        context: { templateChangeService: true },
         data: {
           selectedTemplate: tpl.id,
           templateVersion: tpl.version || '1.0.0',
+          templateAppliedAt: new Date().toISOString(),
         },
       })
       const updated = await updateAiBuildSession(session.id, {
@@ -50,9 +53,21 @@ export async function POST(request: Request) {
       await payload.update({
         collection: 'tenants',
         id: session.tenantId,
+        locale: 'zh',
         overrideAccess: true,
         data: { status: 'published' },
       })
+      try {
+        const pool = await commercialPool()
+        if (pool) {
+          await pool.query(
+            `UPDATE platform_commercial.clients SET project_stage = 'live' WHERE tenant_id = $1`,
+            [session.tenantId],
+          )
+        }
+      } catch {
+        // 商业档案表更新失败不阻断站点发布
+      }
       const updated = await updateAiBuildSession(session.id, { status: 'delivered' })
       return Response.json({ session: updated })
     }
@@ -90,6 +105,11 @@ export async function POST(request: Request) {
 
     throw new CommercialError('不支持的操作类型')
   } catch (error) {
-    return commercialResponse(error)
+    console.error('[ai-builder/action]', error)
+    if (error instanceof CommercialError) {
+      return commercialResponse(error)
+    }
+    const msg = error instanceof Error && error.message ? error.message : '操作失败，请检查配置后重试'
+    return commercialResponse(new CommercialError(msg, 400))
   }
 }

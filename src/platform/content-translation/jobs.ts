@@ -337,6 +337,7 @@ export async function activeContentJobs(payload: Payload, tenantID: number, req:
   return result.rows
 }
 export async function contentOverlays(payload: Payload, tenantID: number, collection: string, documentID: number, locale: SiteLocale, includeDraft = false) {
+  if (!Number.isSafeInteger(documentID) || documentID < 1 || documentID > 67_108_862) return []
   const resources = Object.entries(translationResources).filter(([, value]) => value.collection === collection).map(([resource]) => resource as TranslationResource)
   if (!resources.length) return []
   const jobs = await pool(payload).query("SELECT source,states FROM platform_jobs.product_translation WHERE tenant_id=$1 AND product_id=ANY($2::int[]) AND states->($3::text)->>'status'='succeeded' AND ($4::boolean OR COALESCE(source->>'draft','false')!='true') ORDER BY created_at DESC", [tenantID, resources.map((resource) => contentTaskKey(resource, documentID)), locale, includeDraft])

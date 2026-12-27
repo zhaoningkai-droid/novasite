@@ -990,7 +990,10 @@ export function AiBuilderClient({
               )}
 
               <div className="ai-builder__switch-box">
-                <h3>一键无损切换模板试看（文案与产品自动适配）</h3>
+                <h3>
+                  一键无损切换模板试看（文案与产品自动适配 · 当前生效模板：
+                  {templates.find((t) => t.key === selectedTemplateKey)?.name || selectedTemplateKey || '默认模板'}）
+                </h3>
                 <div className="ai-builder__tpl-chips">
                   {templates.map((t) => (
                     <button
@@ -1075,6 +1078,12 @@ export function AiBuilderClient({
                     前往超级管理员设置 <ExternalLink size={15} />
                   </Link>
                 </div>
+              </div>
+
+              <div className="ai-builder__actions">
+                <button className="ai-builder__btn" onClick={() => setStep(4)} type="button">
+                  ← 返回上一步换模板
+                </button>
               </div>
             </div>
           )}

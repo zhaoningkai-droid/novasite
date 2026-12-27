@@ -344,6 +344,7 @@ export async function buildSiteFromDraft(input: {
             country: item.country || undefined,
             featured: idx < 3,
             sortOrder: idx + 1,
+            _status: 'published',
           },
         })
         createdCases++
