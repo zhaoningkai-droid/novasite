@@ -190,3 +190,15 @@
 }
 
 .company-selection__management-links { display:flex; gap:10px; flex-wrap:wrap; }
+
+.company-selection__ai-builder {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.22);
+}
+
+.company-selection__ai-builder:hover {
+  filter: brightness(1.06);
+  color: #ffffff;
+}
