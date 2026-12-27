@@ -149,8 +149,8 @@ describe('GEO manual publishing UI', () => {
     expect(screen.getByRole('tab', { name: '独立站（1）' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: '博客（1）' })).toBeTruthy()
     expect(screen.queryByText('计划状态')).toBeNull()
-    expect(screen.getByRole('radio', { name: /手动发布\/manual release/u })).toBeTruthy()
-    expect(screen.getByRole('radio', { name: /自动发布\/auto publish/u })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /手动发布/u })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /自动发布/u })).toBeTruthy()
     expect(screen.getByText('自定义编写文章内容即时直接发布')).toBeTruthy()
 
     expect(screen.getByLabelText('文章标题')).toBeTruthy()
@@ -173,14 +173,14 @@ describe('GEO manual publishing UI', () => {
     render(createElement(GeoPublishing, { company, view: 'compose' }))
     await settle()
 
-    fireEvent.click(screen.getByRole('radio', { name: /自动发布\/auto publish/u }))
+    fireEvent.click(screen.getByRole('radio', { name: /自动发布/u }))
     await settle()
     expect(screen.queryByRole('navigation', { name: '快速导航' })).toBeNull()
     expect(screen.queryByText(/Facebook|LinkedIn/u)).toBeNull()
     expect(screen.getByLabelText('开始日期')).toBeTruthy()
-    expect(screen.getByRole('radio', { name: /手动发布\/manual release/u })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /手动发布/u })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('radio', { name: /手动发布\/manual release/u }))
+    fireEvent.click(screen.getByRole('radio', { name: /手动发布/u }))
     expect(screen.queryByRole('navigation', { name: '快速导航' })).toBeNull()
     expect(screen.queryByText(/Facebook|LinkedIn/u)).toBeNull()
     expect(screen.getByLabelText('直接创作文章正文')).toBeTruthy()
