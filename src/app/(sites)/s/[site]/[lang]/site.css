@@ -496,6 +496,7 @@
   padding: 24px 26px;
 }
 
+[data-site-faqs] h2,
 [data-site-faqs] h3 {
   font-size: 18px;
   line-height: 1.5;

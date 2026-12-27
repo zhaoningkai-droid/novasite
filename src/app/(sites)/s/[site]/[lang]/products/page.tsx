@@ -169,9 +169,11 @@ export default async function ProductsPage({ params, searchParams }: Props) {
     <main>
       <section className="site-page-hero">
         <div className="site-wrap">
-          <span className="site-eyebrow">Engineered equipment</span>
+          <span className="site-eyebrow">{site.branding?.companyName || site.name}</span>
           <h1>{copy[lang].products}</h1>
-          <p>{copy[lang].intro}</p>
+          {site.branding?.tagline || site.seo?.defaultDescription ? (
+            <p>{site.branding?.tagline || site.seo?.defaultDescription}</p>
+          ) : null}
         </div>
       </section>
       <section className="site-section">
@@ -190,7 +192,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
                     <div
                       className="site-card__image"
                       style={{
-                        backgroundImage: `url(${productCoverURL(product, 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=1200&q=82')})`,
+                        backgroundImage: `url(${productCoverURL(product, '/sites/sinotile/products/courtyard-roof.webp')})`,
                       }}
                     />
                     <div className="site-card__body">

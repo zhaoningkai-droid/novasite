@@ -317,6 +317,18 @@ export async function buildSiteFromDraft(input: {
 
     for (const [idx, item] of draft.cases.entries()) {
       try {
+        const dupCase = await payload.find({
+          collection: 'cases',
+          depth: 0,
+          limit: 1,
+          locale: 'zh',
+          overrideAccess: true,
+          where: { and: [{ tenant: { equals: tenant.id } }, { title: { equals: item.title } }] },
+        })
+        if (dupCase.docs[0]?.id) {
+          createdCases++
+          continue
+        }
         await payload.create({
           collection: 'cases',
           locale: 'zh',
@@ -341,10 +353,22 @@ export async function buildSiteFromDraft(input: {
     }
   }
 
-  // 4. 创建 FAQ
+  // 4. 创建 FAQ（按 question 去重，避免多次建站重复堆积）
   let createdFaqs = 0
   for (const [idx, item] of draft.faqs.entries()) {
     try {
+      const dupFaq = await payload.find({
+        collection: 'faqs',
+        depth: 0,
+        limit: 1,
+        locale: 'zh',
+        overrideAccess: true,
+        where: { and: [{ tenant: { equals: tenant.id } }, { question: { equals: item.question } }] },
+      })
+      if (dupFaq.docs[0]?.id) {
+        createdFaqs++
+        continue
+      }
       await payload.create({
         collection: 'faqs',
         locale: 'zh',
