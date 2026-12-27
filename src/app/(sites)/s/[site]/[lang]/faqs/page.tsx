@@ -148,7 +148,7 @@ export default async function FAQPage({ params, searchParams }: Props) {
           {faqs.map((item) => (
             <article className="site-card" key={item.question}>
               <div className="site-card__body">
-                <h2>{item.question}</h2>
+                <h3>{item.question}</h3>
                 <p>{item.answer}</p>
               </div>
             </article>

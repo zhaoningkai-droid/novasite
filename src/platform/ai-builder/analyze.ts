@@ -33,6 +33,12 @@ function matchUploadedImage(
   })
 }
 
+function isValidImageUrl(url: string, images: UploadedImageAsset[]): boolean {
+  if (!url) return false
+  if (images.some((img) => img.url === url)) return true
+  return url.startsWith('/api/media/file/') || url.startsWith('/sites/')
+}
+
 function normalizeDraft(
   rawDraft: Partial<AiSiteDraft> | undefined,
   images: UploadedImageAsset[],
@@ -54,11 +60,15 @@ function normalizeDraft(
         ]
   )
     .slice(0, 3)
-    .map((b, idx) => ({
-      title: String(b.title || companyName).trim(),
-      description: String(b.description || '').trim(),
-      imageUrl: String(b.imageUrl || '').trim() || pickIndustryPlaceholder(industry, idx),
-    }))
+    .map((b) => {
+      const candidate = String(b.imageUrl || '').trim()
+      return {
+        title: String(b.title || companyName).trim(),
+        description: String(b.description || '').trim(),
+        // 仅保留真实上传图片，否则留空由模板自带高清背景图兜底，绝不使用假路径覆盖模板背景
+        imageUrl: isValidImageUrl(candidate, images) ? candidate : '',
+      }
+    })
 
   const rawProducts = Array.isArray(rawDraft?.products) ? rawDraft!.products : []
   const products = rawProducts
@@ -67,6 +77,7 @@ function normalizeDraft(
     .map((p, idx) => {
       const title = String(p.title).trim()
       const matched = matchUploadedImage(title, images)
+      const rawUrl = String(p.imageUrl || '').trim()
       return {
         title,
         category: String(p.category || '主营产品').trim(),
@@ -80,7 +91,10 @@ function normalizeDraft(
           : [String(p.category || '主营产品').trim()],
         featured: Boolean(p.featured ?? idx < 6),
         imageMediaId: matched?.id ?? p.imageMediaId,
-        imageUrl: matched?.url || String(p.imageUrl || '').trim() || pickIndustryPlaceholder(industry, idx),
+        imageUrl:
+          matched?.url ||
+          (isValidImageUrl(rawUrl, images) ? rawUrl : '') ||
+          pickIndustryPlaceholder(industry, idx),
         specs: Array.isArray(p.specs)
           ? p.specs
               .filter((s) => s && String(s.label || '').trim() && String(s.value || '').trim())
@@ -230,6 +244,7 @@ export async function analyzeRawMaterials(input: {
 4. 根据资料自动补齐 4~6 条买家高频 FAQ，以及 2~3 条合理案例（仅基于资料真实描述，不编造客户公司名）。
 5. 从下方可用模板列表中推荐最匹配的 Top 3 模板（recommendedTemplates），给出推荐理由和 0-100 匹配分：
 ${templateListText}
+6. banners[].imageUrl 必须输出空字符串 ""，严禁编造任何本地图片路径（例如 /images/banner-1.jpg）。
 
 必须返回严格 JSON，格式如下：
 {

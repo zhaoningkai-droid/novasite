@@ -91,8 +91,8 @@ export async function buildSiteFromDraft(input: {
       banners: draft.homepage.banners.map((b, idx) => ({
         title: b.title,
         description: b.description,
-        desktopImage: b.imageUrl || pickIndustryPlaceholder(draft.industry, idx),
-        mobileImage: b.imageUrl || pickIndustryPlaceholder(draft.industry, idx),
+        desktopImage: b.imageUrl || '',
+        mobileImage: b.imageUrl || '',
         sortOrder: idx,
       })),
       executiveHome: {
@@ -122,11 +122,11 @@ export async function buildSiteFromDraft(input: {
         templateVersion: matchedTemplate.version || '1.0.0',
         branding: {
           companyName: draft.companyName,
+          headerText: draft.companyName,
           tagline: draft.tagline,
           primaryColor: draft.primaryColor,
           accentColor: draft.accentColor,
-          heroImageURL:
-            draft.homepage.banners[0]?.imageUrl || pickIndustryPlaceholder(draft.industry, 0),
+          heroImageURL: draft.homepage.banners[0]?.imageUrl || '',
         },
         contact: {
           email: draft.contact.email || undefined,
@@ -433,8 +433,8 @@ export async function buildSiteFromDraft(input: {
     previewUrl: `/s/${tenant.slug}/${defaultLocale}`,
     zhPreviewUrl: `/s/${tenant.slug}/zh`,
     createdCounts: {
-      categories: createdCategories,
-      products: createdProducts,
+      categories: Math.max(createdCategories, categoryMap.size),
+      products: Math.max(createdProducts, createdProductIDs.length),
       cases: createdCases,
       faqs: createdFaqs,
     },

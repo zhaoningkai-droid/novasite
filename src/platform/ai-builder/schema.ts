@@ -140,49 +140,37 @@ const INDUSTRY_PLACEHOLDERS: Array<{ keywords: RegExp; urls: string[] }> = [
   {
     keywords: /建筑|建材|瓦|砖|古建|石材|门窗|装修|陶瓷|瓷砖/,
     urls: [
-      '/images/showcase-external/k607.webp',
-      '/images/showcase-external/k608.webp',
-      '/images/showcase-external/k635.webp',
-      '/images/showcase-external/k672.webp',
+      '/sites/sinotile/products/glazed-roof-tiles.webp',
+      '/sites/sinotile/products/grey-clay-roof-tiles.webp',
+      '/sites/sinotile/products/traditional-chinese-grey-bricks.webp',
+      '/sites/sinotile/products/chinese-brick-carving.webp',
+      '/sites/sinotile/products/chinese-screen-walls.webp',
+      '/sites/sinotile/products/clay-lattice-windows.webp',
+      '/sites/sinotile/products/roof-ridge-ornaments-and-beasts.webp',
+      '/sites/sinotile/products/courtyard-roof.webp',
     ],
   },
   {
-    keywords: /能源|光伏|储能|电气|电力|电源|锂电|环保|节能|水处理/,
+    keywords: /能源|光伏|储能|电气|电力|电源|锂电|环保|节能|水处理|机械|工业|装备|五金|紧固件|阀门|泵|模具|自动化|数控|农业|科技/,
     urls: [
-      '/images/showcase-external/655.webp',
-      '/images/showcase-external/704.webp',
-      '/images/showcase-external/k712.webp',
-      '/images/showcase-external/k717.webp',
-    ],
-  },
-  {
-    keywords: /机械|工业|装备|五金|紧固件|阀门|泵|模具|自动化|数控|农业|科技/,
-    urls: [
-      '/images/showcase-external/535.webp',
-      '/images/showcase-external/571.webp',
-      '/images/showcase-external/575.webp',
-      '/images/showcase-external/705.webp',
-    ],
-  },
-  {
-    keywords: /家居|轻工|玩具|礼品|纺织|服装|包装|日用|消费/,
-    urls: [
-      '/images/showcase-external/710.webp',
-      '/images/showcase-external/714.webp',
-      '/images/showcase-external/715.webp',
-      '/images/showcase-external/k520.webp',
+      '/sites/allynav/product-gnss.png',
+      '/sites/allynav/product-steer.png',
+      '/sites/allynav/Precision-Agriculture-Solutions.png',
+      '/sites/allynav/Geospatial-Solutions-c.png',
+      '/sites/allynav/Orchard-Robots-2.png',
+      '/sites/allynav/Agricultural-Robotics-1.png',
     ],
   },
 ]
 
 const DEFAULT_PLACEHOLDERS = [
-  '/images/showcase-external/default.webp',
-  '/images/showcase-external/721.webp',
-  '/images/showcase-external/247.webp',
-  '/images/showcase-external/k675.webp',
+  '/sites/sinotile/products/courtyard-roof.webp',
+  '/sites/allynav/Geospatial-Solutions-c.png',
+  '/sites/sinotile/products/thin-grey-brick-veneer.webp',
+  '/sites/allynav/Precision-Agriculture-Solutions.png',
 ]
 
-/** 根据行业关键词挑选内置静态占位图，保证无图产品与 Banner 也可完整预览。 */
+/** 根据行业关键词挑选真实高清产品/场景占位图，绝不使用网页截图。 */
 export function pickIndustryPlaceholder(industry: string, index = 0): string {
   const matched = INDUSTRY_PLACEHOLDERS.find((item) => item.keywords.test(industry || ''))
   const pool = matched?.urls || DEFAULT_PLACEHOLDERS
