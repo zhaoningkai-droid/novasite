@@ -164,7 +164,7 @@ export const submitInquiryEndpoint: Endpoint = {
           { error: 'Too many inquiries. Please try again later.' },
           { status: 429 },
         )
-      await req.payload.create({ collection: 'leads', data, overrideAccess: true, req })
+      await req.payload.create({ collection: 'leads', data, overrideAccess: true, req: { ...req, payloadAPI: 'local' } })
       recentSubmissions.set(localKey, [...active, now])
       if (recentSubmissions.size > 10000)
         for (const [key, times] of recentSubmissions) {

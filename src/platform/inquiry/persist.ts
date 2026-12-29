@@ -29,7 +29,9 @@ export async function persistInquiry({ payload, req, data, clientIP, requestKey 
   const clientHash = hmac(`${data.tenant}:${clientIP}`)
   const transactionID = await payload.db.beginTransaction()
   if (transactionID === null) throw new APIError('Inquiry storage is temporarily unavailable.', 503)
-  const transactionReq = { ...req, payload, transactionID } as PayloadRequest
+  // The tenant was resolved and validated by the public endpoint. This is a
+  // server-side Local API write, including for anonymous visitors.
+  const transactionReq = { ...req, payload, transactionID, payloadAPI: 'local' } as PayloadRequest
   try {
     const session = payload.db.sessions?.[String(transactionID)]?.db
     if (!session) throw new APIError('Inquiry storage is temporarily unavailable.', 503)
