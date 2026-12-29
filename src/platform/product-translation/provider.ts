@@ -22,6 +22,7 @@ export function protectTranslationText(text: string) {
   const suffix = text.match(/\s*$/)?.[0] || ''
   const values: string[] = []
   const protectedText = text.replace(protectedPattern, (value) => {
+    if (value === 'a') return value // English article, not an ampere unit.
     const key = `__PROTECTED_${values.length}__`
     values.push(value)
     return key
@@ -42,9 +43,10 @@ export function protectTranslationText(text: string) {
           true,
         )
       const residue = translated.replace(/__PROTECTED_\d+__/g, '')
-      protectedPattern.lastIndex = 0
-      const introducedProtectedValue = protectedPattern.test(residue)
-      protectedPattern.lastIndex = 0
+      // Ordinary translated words such as English “a” must not be treated
+      // as standalone electrical units. Numbers and model identifiers remain
+      // protected, including when a unit follows a restored token.
+      const introducedProtectedValue = /https?:\/\/[^\s<>]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b[A-Za-z][A-Za-z0-9_./-]*\d[A-Za-z0-9_./-]*\b|\p{N}+/iu.test(residue)
       if (introducedProtectedValue)
         throw new TranslationProviderError(
           '译文新增了来源资料中没有的型号、数字或链接。',
