@@ -24,3 +24,5 @@ backups
 **/*.pem
 **/*.key
 deploy/backups
+
+artifacts
