@@ -490,7 +490,12 @@ export function GeoMaterials({
                 </div>
               ) : (
                 <div className="geo-workspace__empty">
-                  <strong>这里还没有素材组</strong>
+                  <strong>{query ? '没有匹配的素材组' : '这里还没有素材组'}</strong>
+                  {!query && (
+                    <button type="button" className="geo-workspace__button is-primary" onClick={() => setCreateKind('group')}>
+                      创建素材组后上传图片
+                    </button>
+                  )}
                 </div>
               )}
             </>

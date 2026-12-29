@@ -162,11 +162,19 @@ export function ExecutiveTenantHome({ data }: { data: ExecutiveTenantHomeData })
       onMouseEnter={() => setCarouselPaused(true)} onMouseLeave={() => setCarouselPaused(false)}
       onFocus={() => setCarouselPaused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setCarouselPaused(false) }}>
       {slides.map((slide, index) => {
-        return <div aria-hidden={index !== activeSlide} className={`ed-hero__slide${index === activeSlide ? ' is-active' : ''}`} key={`${slide.desktopImage}-${index}`}>
-          {slide.desktopImage || slide.mobileImage ? <picture>
-            {slide.mobileImage ? <source media="(max-width: 759px)" srcSet={slide.mobileImage} /> : null}
-            <Image alt="" fill priority={index === 0} sizes="100vw" src={slide.desktopImage || slide.mobileImage || ''} unoptimized />
-          </picture> : null}
+        const defaultBanners = [
+          '/sites/sinotile/hero-glazed-temple-roof.webp',
+          '/sites/sinotile/solutions/chinese-garden.webp',
+          '/sites/sinotile/solutions/temple-roof.webp',
+        ]
+        const fallbackImage = defaultBanners[index % defaultBanners.length]
+        const desktopImg = slide.desktopImage || slide.mobileImage || fallbackImage
+        const mobileImg = slide.mobileImage || slide.desktopImage || fallbackImage
+        return <div aria-hidden={index !== activeSlide} className={`ed-hero__slide${index === activeSlide ? ' is-active' : ''}`} key={`${desktopImg}-${index}`}>
+          <picture>
+            <source media="(max-width: 759px)" srcSet={mobileImg} />
+            <Image alt="" fill priority={index === 0} sizes="100vw" src={desktopImg} unoptimized />
+          </picture>
         </div>
       })}
       <div className="ed-hero__veil" />

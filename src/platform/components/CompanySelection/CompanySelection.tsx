@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Building2, Check, Globe2, Plus, Search, X } from 'lucide-react'
+import { ArrowRight, Building2, Check, Globe2, Plus, Search, Sparkles, X } from 'lucide-react'
 
 import type { WorkspaceCompany } from '@/platform/workspace'
 import { WorkspaceTopNavigation } from '@/platform/components/WorkspaceShell/WorkspaceTopNavigation'
@@ -189,6 +189,12 @@ export function CompanySelection({ companies, initialCompanyID, templates = [], 
           <p>每家公司的网站内容和设置彼此独立。选择后直接进入对应工作台。</p>
         </div>
         <div className="company-selection__management-links">
+        {canManagePlatform && (
+          <Link className="company-selection__create-open company-selection__ai-builder" href="/workspace/ai-builder">
+            <Sparkles size={16} aria-hidden="true" />
+            AI 智能填站
+          </Link>
+        )}
         {canManagePlatform && <Link className="company-selection__create-open" href="/showcase-admin">超级管理员</Link>}
         {canManagePlatform && <Link className="company-selection__create-open" href="/showcase" target="_blank">模板展示中心</Link>}
         {canCreateCompanies && <button className="company-selection__create-open" onClick={() => setShowCreate(true)} ref={createButtonRef} type="button">

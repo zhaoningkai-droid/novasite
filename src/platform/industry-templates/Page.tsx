@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { ArrowUpRight, Mail, MapPin, Phone, MessageCircle } from 'lucide-react'
 import { Carousel } from '@/platform/new-templates/Carousel'
 import { Inquiry } from '@/platform/new-templates/Inquiry'
+import { whatsappDigits } from '@/platform/inquiry/product-whatsapp'
+import { ProductWhatsApp } from '@/platform/inquiry/ProductWhatsApp'
 import { ProductGallery } from '@/platform/new-templates/ProductGallery'
 import { templateCopy } from '@/platform/new-templates/copy'
 import { QuoteDialog } from './controls'
@@ -322,15 +324,18 @@ function IndustryBody({ model }: { model: IndustryPageModel }) {
           <Link href={m.base}>{t.home}</Link> / <Link href={href('products')}>{t.products}</Link>/{' '}
           <span>{m.title}</span>
         </nav>
-        <section className="it-wrap it-section it-product-top">
-          <ProductGallery images={m.images || []} title={m.title} />
-          <div>
-            <span className="it-eyebrow">{m.company}</span>
-            <h1>{m.title}</h1>
+        <section className={`it-wrap it-section it-product-top ${m.images?.length ? '' : 'it-product-no-image'}`}>
+          <ProductGallery images={m.images || []} title={m.title} locale={m.locale} previews={m.imagePreviews} />
+          <div className="it-product-summary">
+            <header className="it-product-heading">
+              <span className="it-eyebrow">{m.company}</span>
+              <h1>{m.title}</h1>
+            </header>
             {m.model ? <p className="it-model">{m.model}</p> : null}
             {m.summary ? <p>{m.summary}</p> : null}
             <div className="it-product-actions">
               {quote}
+              <ProductWhatsApp phone={m.contact?.whatsapp} product={m.title} locale={m.locale} disabled={m.demo || m.preview} className="it-button it-button--outline" />
               {m.datasheet ? (
                 <a
                   className="it-button it-button--outline"
@@ -349,7 +354,7 @@ function IndustryBody({ model }: { model: IndustryPageModel }) {
           <div className="it-wrap">
             {m.content ? <a href="#description">{t.description}</a> : null}
             {m.parameters?.length ? <a href="#specs">{t.specs}</a> : null}
-            <a href="#inquiry">{t.quote}</a>
+            {m.showInquiry !== false ? <a href="#inquiry">{t.quote}</a> : null}
           </div>
         </nav>
         <div className="it-wrap it-section it-product-content">
@@ -363,7 +368,7 @@ function IndustryBody({ model }: { model: IndustryPageModel }) {
             {m.parameters?.length ? (
               <section id="specs">
                 <h2>{t.specs}</h2>
-                <div className="it-table-wrap">
+                <div className="it-table-wrap" tabIndex={0} role="region" aria-label={t.specs}>
                   <table>
                     <tbody>
                       {m.parameters.map((row, i) => (
@@ -498,10 +503,10 @@ export function Contact({ model }: { model: Pick<IndustryPageModel, 'contact' | 
           <span>{c.phone}</span>
         </a>
       ) : null}
-      {c.whatsapp ? (
+      {whatsappDigits(c.whatsapp) ? (
         <a
           className="it-whatsapp"
-          href={model.demo ? undefined : `https://wa.me/${c.whatsapp.replace(/\D/g, '')}`}
+          href={model.demo ? undefined : `https://wa.me/${whatsappDigits(c.whatsapp)}`}
         >
           <MessageCircle size={19} />
           <span>WhatsApp · {c.whatsapp}</span>

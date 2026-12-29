@@ -40,7 +40,7 @@ export function ExecutiveTenantContactForm({
     const form = event.currentTarget
     setStatus('sending')
     try {
-      if (await submitInquiry(form, site)) setStatus('sent')
+      if (await submitInquiry(form, site, locale)) setStatus('sent')
     } catch {
       setStatus('error')
     }
@@ -54,7 +54,7 @@ export function ExecutiveTenantContactForm({
           {t.sent}
         </p>
       ) : null}
-      <form className="ed-contact-form" onSubmit={submit}>
+      <form method="post" className="ed-contact-form" onSubmit={submit}>
         {required.company || site === 'sinotile-sourcing' ? (
           <label>
             <span>{t.company}{mark('company')}</span>

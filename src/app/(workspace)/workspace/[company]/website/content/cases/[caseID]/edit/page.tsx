@@ -23,7 +23,7 @@ export default async function EditCasePage({ params }: { params: Promise<{ caseI
 
   return <CaseWorkspaceEditor
     categories={categories.docs.map((category) => ({ id: category.id, name: category.name || '未命名分类' }))}
-    companySlug={slug}
+    companySlug={slug} sourceLocale={company.defaultLocale}
     initial={{
       category: typeof item.category === 'number' ? item.category : typeof item.category === 'object' && item.category ? item.category.id : undefined,
       content: richTextToPlainText(item.content),

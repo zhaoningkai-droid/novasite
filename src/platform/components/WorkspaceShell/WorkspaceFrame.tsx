@@ -52,6 +52,7 @@ const pageName = (pathname: string) => {
             : (
                 {
                   analytics: '网站数据',
+                  media: '企业图片',
                   inquiries: '询盘收件箱',
                   homepage: '首页',
                   categories: '分类管理',
@@ -239,6 +240,7 @@ export function WorkspaceFrame({
               <WorkspaceLocaleSwitcher
                 companySlug={currentCompany.slug}
                 managingLocale={currentCompany.managingLocale}
+                enabledLocales={currentCompany.enabledLocales}
               />
               <a
                 className="workspace-shell__preview"

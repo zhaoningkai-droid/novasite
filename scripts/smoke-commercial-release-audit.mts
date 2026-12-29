@@ -26,7 +26,7 @@ assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,409])
 assert.equal((await post({...input,revision:undefined})).status,409)
 results.concurrentEdit='Two editors using one revision: one save, one conflict; revision-less overwrite rejected'
 const slug='invalid-audit-'+randomUUID().slice(0,8)
-const invalid=await post({action:'provision',requestId:randomUUID(),name:'Invalid test',slug,email:'invalid-'+randomUUID()+'@example.test',templateId:state.catalog[0].template_id,plan:'basic',dealFen:19900,locales:['zh'],contactName:'x'.repeat(251)})
+const invalid=await post({action:'provision',requestId:randomUUID(),name:'Invalid test',slug,email:'invalid-'+randomUUID()+'@example.test',templateId:state.catalog[0].template_id,plan:'basic',tier:'activity',dealFen:49900,locales:['zh'],contactName:'x'.repeat(251)})
 assert.equal(invalid.status,422)
 assert.ok(!(await get()).companies.some((c:any)=>c.slug===slug))
 results.preflight='Invalid contact data creates no company'

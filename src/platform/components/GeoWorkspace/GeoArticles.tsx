@@ -14,7 +14,6 @@ import { useWorkspaceUnsaved } from '../WorkspaceEditor/useWorkspaceUnsaved'
 import { GeoRichTextToolbar } from './GeoRichTextToolbar'
 import './geo-workspace.scss'
 import './geo-published-preview.scss'
-import { KnowledgeEvidence } from '../KnowledgeWorkspace/KnowledgeEvidence'
 const formValue = (item: Pick<GeoArticle, 'title' | 'summary' | 'html'>) => ({
   title: item.title,
   summary: item.summary,
@@ -29,6 +28,7 @@ export function GeoArticles({
   recordId?: string
   taskFilter?: string
 }) {
+  const publishLocale = company.siteDefaultLocale || company.defaultLocale
   const base = `/workspace/${encodeURIComponent(company.slug)}/geo/articles`,
     endpoint = `/api/workspace/${encodeURIComponent(company.slug)}/geo/articles`
   const [article, setArticle] = useState<GeoArticle | null>(null),
@@ -324,7 +324,11 @@ export function GeoArticles({
                 ? `问题：${article.context.question.original}　任务修订：${article.task_version}`
                 : `直接创作 · 主题：${article.context.question.original}`}
               　方向：{article.context.direction}　文章修订：{article.version}　已保存状态：
-              {article.status === 'ready' ? '可发布' : '待编辑'}
+              {article.status !== 'ready'
+                ? '待编辑'
+                : article.context.settings.locale === publishLocale
+                  ? '可发布'
+                  : `已保存 · 本站仅发布默认语言（${publishLocale}）的文章`}
               {dirty ? ' · 有未保存修改' : ''}
             </p>
             <div className="geo-workspace__field">
@@ -391,7 +395,6 @@ export function GeoArticles({
             {!!article.review_note && (
               <p className="geo-workspace__hint">当前修订核查说明：{article.review_note}</p>
             )}
-            <KnowledgeEvidence context={article.context} companySlug={company.slug} />
             {!article.context.writingMode && (
               <details>
                 <summary>来源依据</summary>
@@ -433,14 +436,16 @@ export function GeoArticles({
             </details>
           </fieldset>
           <footer>
-            {article.status === 'ready' && !dirty && (
-              <Link
-                className="geo-workspace__button"
-                href={`/workspace/${company.slug}/geo/publish?articleID=${article.id}`}
-              >
-                选择发布目标
-              </Link>
-            )}
+            {article.status === 'ready' &&
+              article.context.settings.locale === publishLocale &&
+              !dirty && (
+                <Link
+                  className="geo-workspace__button"
+                  href={`/workspace/${company.slug}/geo/publish?articleID=${article.id}`}
+                >
+                  选择发布目标
+                </Link>
+              )}
             <button type="submit" className="geo-workspace__button is-primary" disabled={busy}>
               {busy ? '保存中…' : '保存'}
             </button>
@@ -577,7 +582,7 @@ export function GeoArticles({
                           </button>
                           <Link href={`${base}/${item.id}`}>修改</Link>
                           {item.status === 'ready' &&
-                          item.locale === company.defaultLocale &&
+                          item.locale === publishLocale &&
                           item.publication_status === 'unused' ? (
                             <Link
                               href={`/workspace/${company.slug}/geo/publish?articleID=${item.id}`}
@@ -592,7 +597,7 @@ export function GeoArticles({
                               title={
                                 item.status !== 'ready'
                                   ? '请先修改文章并完成来源核查'
-                                  : item.locale !== company.defaultLocale
+                                  : item.locale !== publishLocale
                                     ? '本站当前只发布默认语言文章'
                                     : '这篇文章已发布或已有发布请求'
                               }
@@ -708,14 +713,16 @@ export function GeoArticles({
                     dir="auto"
                     dangerouslySetInnerHTML={{
                       __html: cleanGeoArticleHTML(
-                        previewArticle.html,
+                        previewArticle.html.replace(
+                          /<p>相关链接：<a [^>]+>官方网站<\/a>(?: · <a [^>]+>Blog<\/a>)?<\/p>$/u,
+                          '',
+                        ),
                         previewArticle.context.sources,
                         previewArticle.context.materialGroup.images,
                         previewArticle.context.publicationLinks,
                       ).html,
                     }}
                   />
-                  <KnowledgeEvidence context={previewArticle.context} companySlug={company.slug} />
                 </>
               )
             )}

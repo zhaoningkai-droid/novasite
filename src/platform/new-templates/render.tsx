@@ -1,3 +1,4 @@
+import { siteFallbackLocale } from '@/platform/site-locales'
 import { SupplyDirectory, SupplyQuote } from './SupplyTools'
 import { renderTrinaTenantPage } from '@/platform/trinasolar-demo/TenantHome'
 import { renderAllyTenantPage } from '@/platform/allynav-template'
@@ -12,12 +13,13 @@ import config from '@payload-config'
 import RichText from '@/components/RichText'
 import type { Tenant, User, Product, News, Case, Post } from '@/payload-types'
 import { jsonLD, type SiteLocale } from '@/platform/site'
-import { productCoverURL, productImageURLs } from '@/platform/productImages'
+import { productCoverURL, productImageURLs, productImagePreviews } from '@/platform/productImages'
 import { sanitizeRichHTML } from '@/platform/sanitizeRichHTML'
 import { templateCopy } from './copy'
 import { templateHref } from './links'
 import { Carousel, type Banner } from './Carousel'
 import { ProductShowcase } from './ProductShowcase'
+import { ProductWhatsApp } from '@/platform/inquiry/ProductWhatsApp'
 import { ProductGallery } from './ProductGallery'
 import { Inquiry } from './Inquiry'
 import type { NewTemplate } from './registry'
@@ -82,7 +84,7 @@ export async function renderTemplatePage(options: Options) {
   const path = options.path || []
   const payload = await getPayload({ config })
   const t = templateCopy(locale)
-  const access = { overrideAccess: !user, user, locale, depth: 1 }
+  const access = { overrideAccess: !user, user, locale, fallbackLocale: siteFallbackLocale(site.defaultLocale), depth: 1 }
   const tenant: Where = { tenant: { equals: site.id } }
   const published: Where = { _status: { equals: 'published' } }
   const href = (value: string) => templateHref(base, value) || base
@@ -516,7 +518,7 @@ export async function renderTemplatePage(options: Options) {
             </nav>
           ) : null}
           <section className="nt-wrap nt-section nt-product-detail">
-            <ProductGallery images={images} title={product.title} />
+            <ProductGallery images={images} title={product.title} locale={locale} previews={productImagePreviews(product)} />
             <div>
               <h2 id="product-description">{t.description}</h2>
               {product.model ? <p>{product.model}</p> : null}
@@ -544,6 +546,7 @@ export async function renderTemplatePage(options: Options) {
                   {t.quote}
                 </a>
               )}
+              <ProductWhatsApp phone={site.contact?.whatsapp} product={product.title} locale={locale} disabled={preview} className="nt-button nt-button--outline" />
               {datasheet ? (
                 <a
                   className="nt-button nt-button--outline"
@@ -559,7 +562,7 @@ export async function renderTemplatePage(options: Options) {
           {parameters.length ? (
             <section className="nt-wrap nt-section">
               <h2 id="product-specifications">{t.specs}</h2>
-              <table className="nt-specs">
+              <div className="nt-specs-scroll" tabIndex={0} aria-label={t.specs}><table className="nt-specs">
                 <tbody>
                   {parameters.map((spec, i) => (
                     <tr key={spec.id || i}>
@@ -568,7 +571,7 @@ export async function renderTemplatePage(options: Options) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </section>
           ) : null}
           <section className="nt-wrap nt-section" id="product-inquiry">

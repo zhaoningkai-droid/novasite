@@ -1,7 +1,21 @@
 import Link from 'next/link'
-import { ArrowUpRight, Check, Layers3, Search, Sparkles, X } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Award,
+  Check,
+  Globe,
+  Layers3,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+  X,
+} from 'lucide-react'
+import { OFFERS, type OfferId } from '@/platform/commercial/offers'
 import { publicCatalog } from '@/platform/commercial/catalog-public'
 import { CopyButton } from '@/platform/components/Commercial/CopyButton'
+import { ShowcaseTemplateGrid, type ShowcaseTemplateCard } from './ShowcaseTemplateGrid'
 
 type ExternalTemplateItem = {
   code: string
@@ -62,70 +76,140 @@ const EXTERNAL_TEMPLATES: ExternalTemplateItem[] = [
   { code: '721', display_name: '精选行业模板 721', category: '通用企业', url: 'http://zh.preview.k721.temp.o668.com/', cover: '/images/showcase-external/721.webp', summary: '商务感企业独立站模板，产品与公司实力模块齐全。' },
 ]
 
-const PACKAGES = [
+type PackageItem = {
+  key: string
+  badge: string
+  title: string
+  offerId: OfferId
+  featured?: boolean
+  summary: string
+  features: string[]
+}
+
+const FEATURED_CLIENT_CODES = ['003', '005', '011', '012', '710', '655', '575', '705']
+
+const ADVANTAGES = [
   {
-    key: 'basic',
-    badge: '启航双语版',
-    title: '中英双语展示站 + 源码交付',
-    price: '¥399',
-    renewal: '次年续费折半 ¥199/年',
-    summary: '精选行业现货模板任选，含初始资料代传上线与源码交付，低门槛快速破冰。',
+    icon: 'globe',
+    title: '中文后台 · 一键多语维护',
+    desc: '全部整站含中文独立管理账号，日常上新、改图不收代操作费；标准及以上支持多语维护与翻译协助。',
+  },
+  {
+    icon: 'shield',
+    title: '首年全包 · 无隐形收费',
+    desc: '包含首年云托管、HTTPS 安全证书、全球 CDN、移动端适配与询盘表单测试；标准及以上含 ¥80 域名补贴。',
+  },
+  {
+    icon: 'trending',
+    title: 'SEO 收录 + GEO 内容获客',
+    desc: '协助 Google / Bing 站长验证与提交，专业版起含首期 20–50 篇英文 GEO 行业文章代写代发。',
+  },
+  {
+    icon: 'award',
+    title: '资产归属透明 · 不绑架客户',
+    desc: '域名归客户自有账号持有，支持申请交付约定语言的静态前端文件；托管期内免费处理已交付功能故障。',
+  },
+] as const
+
+type ClientCaseItem = {
+  id: string
+  company: string
+  industry: string
+  locales: string
+  summary: string
+  cover: string
+  url: string
+}
+
+// 客户案例清单：后续拿到新客户案例直接按此结构追加即可自动展示
+const CLIENT_CASES: ClientCaseItem[] = [
+  {
+    id: 'dexin-gujian',
+    company: '河北德信古建（德信传统建筑材料）',
+    industry: '古建建材 · 工厂外贸',
+    locales: '7 国语言（含英文、阿拉伯语 RTL）',
+    summary:
+      '完整展示传统青瓦、官式琉璃瓦、砖雕与影壁墙系列，配备工程案例、选型 FAQ 与多语询盘表单，支持海外采购商按国家语言浏览。',
+    cover: '/sites/sinotile/hero-glazed-temple-roof.webp',
+    url: 'https://admin.o669.com/s/dexin-gujian/en',
+  },
+]
+
+const PACKAGES: PackageItem[] = [
+  { key:'single-page', offerId:'landing', badge:'产品展示单页', title:'单款产品展示',
+    summary:'适合推广单款产品，客户提供定稿图文。',
+    features:['1 种语言、1 个页面，最多 3 个产品位','首屏、卖点、企业简介与联系入口',
+      '1 轮修改，2GB，赠二级域名，可绑定自有域名','不含多页目录、独立后台或 GEO，约 1–2 工作日'] },
+
+  {
+    key: 'basic-card', offerId: 'basic',
+    badge: '企业名片 · 基础',
+    title: '单语独立后台官网',
+    summary: '适合需要一个能自己随时更新产品的单语企业官网，低门槛快速上线。',
     features: [
-      '精选行业现货模板任选 1 套',
-      '中英双语全站（独立 URL + 初始资料代传上线）',
-      '支持交付网站源码（不含独立管理后台，可补差价升级）',
-      '含首年云托管 + 免费 SSL 证书 + 全球 CDN',
-      '支持绑定客户自有正式域名（或赠二级域名）',
-      '站内防垃圾询盘表单 + 基础页面 TDK 设置',
+      '中文或英文 1 种语言，5 个一级栏目上限',
+      '首批代传 10 款产品 + 1 张首页 Banner',
+      '含中文独立管理后台，1 轮建设期集中修改',
+      '赠送二级域名，可免费绑定自有域名',
+      '首年云托管 + HTTPS + 全球 CDN + 5GB 空间',
+      '约 2–3 工作日首版上线（不含代发文章）',
     ],
   },
   {
-    key: 'standard',
-    badge: '智贸多语版',
-    title: '4 国语言 + IP 自动切语 + 独立后台',
-    price: '¥666',
-    renewal: '次年续费折半 ¥333/年',
+    key: 'bilingual-std', offerId: 'standard',
+    badge: '双语出海 · 标准',
+    title: '中英双语外贸询盘站',
+    summary: '外贸入门性价比之选：让海外买家看得懂产品参数、方便提交询盘。',
+    features: [
+      '中英 2 种语言 + 基础资料润色 + 10万字符/月翻译',
+      '首批代传 30 款产品 + 5 张白底图处理',
+      '7 个一级栏目 + 2 张 Banner + 1 个简易 Logo 方向',
+      '接入 GA4 访问统计 + 协助 Google / Bing 收录',
+      '首年及续费各含最高 ¥80 域名补贴，2 轮修改',
+      '约 3–5 工作日首版上线，10GB 目标存储空间',
+    ],
+  },
+  {
+    key: 'pro-inquiry', offerId: 'pro',
+    badge: '多语询盘 · 专业（推荐）',
+    title: '5 国语言 + 20 篇英文 GEO',
     featured: true,
-    summary: '外贸工厂与贸易商走量首选：赠送独立管理后台，中文编辑全站一键 AI 翻译。',
+    summary: '外贸工厂与贸易商主推款：5 语获客 + 产品整理 + 首批 20 篇英文 GEO 内容代发。',
     features: [
-      '11 门主流外贸语种任选 4 国（可指定）',
-      '访客按国家 IP 自动跳转对应语言站（未匹配自动兜底）',
-      '赠送独立管理后台（中文编辑 + 全站一键 AI 翻译）',
-      '支持交付网站源码 + 首年云托管 / SSL / 全球 CDN',
-      '绑定客户自有正式域名 + 协助提交 Google 收录 + GA4 统计',
-      '站内防垃圾询盘表单 + 询盘 CSV 一键导出',
+      '含英文共 5 种语言，支持调整首页模块顺序及布局',
+      '首批代传 60 款产品（分类 + 英文介绍整理）',
+      '含 3 张 Banner + 10 张白底图 + 3 张场景图 + 简易 Logo',
+      '含首次 20 篇英文 GEO 行业文章代写代发',
+      'GA4 + 询盘事件追踪，3 轮修改 + 4 次/年上线后小改',
+      '含 ¥80 域名补贴，20GB 空间，5–8 工作日首版',
     ],
   },
   {
-    key: 'export',
-    badge: '全域 GEO 旗舰版',
-    title: '8 国语言 + GEO 知识库 + 独立后台',
-    price: '¥899',
-    renewal: '次年续费折半 ¥449/年',
-    summary: '多语获客 + AI 搜索推荐主力款，开通企业知识库与 GEO 智能创作后台。',
+    key: 'flagship-global', offerId: 'export',
+    badge: '全球拓展 · 旗舰',
+    title: '多市场多语 + 50 篇 GEO',
+    summary: '按目标出口市场定制语种与深度首页，适合多区域重点开拓型企业。',
     features: [
-      '11 门外贸语种任选 8 国（含阿拉伯语 RTL 排版）',
-      '访客国家 IP 自动切语 + 赠送独立管理后台与一键 AI 翻译',
-      '开通「企业 AI 知识库 + GEO 智能创作后台」',
-      '持续生成行业长文，抢占 Google / ChatGPT AI 推荐',
-      'Google + Bing 双引擎收录提交 + GA4 流量统计',
-      '支持交付网站源码 + 首年云托管 / SSL / 全球 CDN',
+      '起价任选最多 11 种适配语种（含阿拉伯语 RTL）',
+      '首批代传 100 款产品 + 卖点梳理与 FAQ 编写',
+      '12 个栏目 + 5 张 Banner + 20 白底图 + 5 场景图',
+      '含首次 50 篇英文 GEO 代写代发 + 广告追踪协助',
+      '深度调整首页与产品页，5 轮修改 + 6 次/年小改',
+      '含 ¥80 域名补贴，50GB 空间，8–12 工作日首版',
     ],
   },
   {
-    key: 'growth',
-    badge: '全案尊享定制版',
-    title: '8 国 GEO + AI 云剪 / 参考站定制',
-    price: '¥1,680起',
-    renewal: '次年续费折半 ¥840/年',
-    summary: '包含全域 GEO 旗舰版全部能力，可二选一升级 AI 云剪工作台或参考站定制。',
+    key: 'brand-custom', offerId: 'custom',
+    badge: '品牌定制 · 定制',
+    title: '原创首页 + 2 类内页设计',
+    summary: '独立视觉设计及指定功能模块，先通过访谈确认需求清单后启动交付。',
     features: [
-      '包含 8 国语言 + 国家 IP 切语 + GEO 智能创作后台',
-      '赠送独立管理后台（全站一键 AI 翻译）+ 支持交付网站源码',
-      '二选一升级：① 开通企业「AI 云剪辑工作台」（一键出片）',
-      '二选一升级：② 按指定参考网站深度定制页面布局',
-      'Google + Bing 双引擎收录提交 + 1 对 1 专属交付群',
-      '加购额外语种仅需 ¥80 / 语种',
+      '原创首页 + 2 类内页独立设计，访谈与结构规划',
+      '5 种语言起步（可扩展），60 款产品代传起步',
+      '10 张白底图 + 3 张场景图 + 3 张首页 Banner',
+      '3 轮集中修改 + 4 次/年上线后小改，50GB 空间',
+      '可按需选购 GEO 长文包、额外语种或私有部署',
+      '含 ¥80 域名补贴，12–20 工作日首版上线',
     ],
   },
 ]
@@ -133,51 +217,35 @@ const PACKAGES = [
 const FAQS = [
   {
     q: '需要我自己另买服务器和 SSL 证书吗？',
-    a: '不需要。全系套餐均已包含首年独立云服务器托管、SSL 安全证书（HTTPS 加密）以及全球 CDN 加速，开站即可直接访问。',
+    a: '不需要。全系整站套餐均已包含首年云托管、HTTPS 安全证书、可用节点的全球 CDN、移动端适配与询盘表单测试，开通后即可直接访问。',
   },
   {
-    q: '网站源码和管理后台怎么交付？会有“被绑架”风险吗？',
-    a: '全系套餐均支持交付网站源码，不绑架客户。¥399 为纯展示双语站（不含独立后台，首期代传资料上线）；¥666 及以上档位赠送独立管理后台，支持用中文直接编辑产品与页面并一键 AI 翻译全站，随时可自行维护或补差价升级。',
+    q: '网站域名归属是谁？有哪些域名补贴？',
+    a: '域名 100% 归客户自有账号持有。基础版赠送二级域名并支持免费绑定自有域名；标准及以上档位在首年与正常续费年度各含 1 个普通域名最高 ¥80 补贴（可凭续费凭据抵扣，超出部分先确认）。',
   },
   {
-    q: '666 和 899 档的多国语言可以指定哪些国家？想加语言怎么算？',
-    a: '支持从 11 门主流外贸语言中任选：简体中文、英语、西班牙语、法语、德语、葡萄牙语、俄语、阿拉伯语（支持从右到左 RTL 排版）、日语、韩语、印尼语。任意套餐如需额外增加语言，统一按 ¥80 / 语种加购。',
+    q: '交付中文管理后台吗？会不会被平台“绑架”？',
+    a: '全系整站均交付中文独立管理后台，并提供操作教程与一次在线教学，客户日常自行改图、上新不收代操作费；同时支持申请交付约定语言的静态前端文件，托管期内免费处理已交付功能故障。',
   },
   {
-    q: '次年续费怎么收费？域名归属是谁？',
-    a: '次年续费统一按首年价格折半（¥199 / ¥333 / ¥449 / ¥840）。域名建议您用自己账号在阿里云或 Cloudflare 购买（几十元/年），100% 归您自己所有，我们免费协助解析绑定。',
+    q: '「首批 100 家」活动有哪些额外福利？',
+    a: '前 100 家首次参加活动的整站客户，除享受活动直降价外，还可三选一：加赠 5 款标准产品录入、加赠 1 张 Banner，或专业及以上档位改选 1 条 15–30 秒人工剪辑宣传片（需客户提供可用素材）。',
   },
   {
-    q: '什么是 GEO 优化与企业知识库？',
-    a: 'GEO（生成式引擎优化）通过搭建企业专属知识库并持续生成专业行业长文，提升您的产品和公司在 Google AI Overview、ChatGPT 等 AI 搜索问答中的被推荐概率，带来更精准的海外询盘。',
+    q: '支持哪些语种？后续想加语言或产品怎么算？',
+    a: '现已适配包括中文、英语、西班牙语、法语、德语、葡萄牙语、俄语、阿拉伯语（RTL）、日语、韩语、印尼语在内的多门主流外贸语种。后续加购已适配语种 ¥199/种起，标准产品代传 ¥100/10 款，也可按差价直接升级套餐。',
   },
   {
-    q: '交完资料多久能看到成品网站？',
-    a: '资料准备齐全后，标准现货模板站 1~2 个工作日内即可交付上线，多语种与 GEO 版本约 2~3 个工作日。',
+    q: '什么情况下选 199 元单页、什么情况下选整站？',
+    a: '如果只需推广单一爆款产品、1 个语言、1 个页面（最多 3 个产品位 + 企业简介 + 联系入口，含 2GB 与二级域名），可选 ¥199 单页；如需完整产品目录、多语切换、独立管理后台或 GEO 内容，建议选择标准或专业版整站。',
   },
   {
-    q: '网站在手机、平板和电脑上都能正常打开吗？',
-    a: '可以。全系模板均采用三端响应式自适应布局，电脑宽屏、平板与海外买家常用的手机端均可流畅浏览与提交询盘。',
+    q: '交完资料多久能看到首版？修改怎么算？',
+    a: '资料齐全及版式确认后：单页约 1–2 工作日、基础约 2–3 工作日、标准约 3–5 工作日、专业约 5–8 工作日。建设期按套餐含 1–5 轮集中修改；原约定漏做或错误免费修正，不占修改轮次。',
   },
   {
-    q: '我不懂外语也不懂代码，以后自己能发产品、改文案吗？',
-    a: '完全可以。¥666 及以上档位赠送中文独立管理后台，像发朋友圈一样用中文上传产品图文，点击「全站一键 AI 翻译」，即可自动同步到所有已开通的外语站点。',
-  },
-  {
-    q: '海外客户打开网站速度怎么样？需要国内备案吗？',
-    a: '海外节点部署 + 全球 CDN 加速，欧美、中东、东南亚客户打开速度很快；面向海外客户的独立站无需国内 ICP 备案，绑定域名即可直接上线访问。',
-  },
-  {
-    q: '海外客户在网站提交询盘后，我怎么第一时间收到？',
-    a: '买家提交询盘后会实时进入您的独立后台「询盘收件箱」，支持随时查看与一键导出 CSV 表格，方便业务员跟进。',
-  },
-  {
-    q: '现在先买 ¥399 档，以后想自己管理或加语种可以补差价升级吗？',
-    a: '可以。随时补 ¥267 差价即可升级独立管理后台 + 全站一键 AI 翻译（等同 666 档），也可按 ¥80 / 语种单独增加小语种，原有数据无缝保留。',
-  },
-  {
-    q: '支持按我同行或参考站风格定制，或者在现有模板上修改吗？',
-    a: '支持。限时活动期间，全系套餐均可按您提供的参考站定制，或基于现有模板站调整配色、板块顺序与展示细节。',
+    q: '次年续费包含什么？如果不续费资料怎么办？',
+    a: '次年续费包含云托管、系统维护、管理后台账号及约定年度权益（如标准及以上每年 ¥80 域名补贴、上线后小改次数），首次设计、代传与赠文不重复发放。到期后宽限 7 天，第 8 天停站，第 30 天为资料保留最后一天。',
   },
 ]
 
@@ -212,11 +280,6 @@ export async function ShowcaseGallery({
   const requested = resolved.category
   const query = (resolved.q || '').trim()
   const keyword = query.toLowerCase()
-  const plansConfig = (settings?.plans_config && typeof settings.plans_config === 'object' ? settings.plans_config : {}) as Record<string, number>
-  const formatPlanPrice = (key: string, fallback: string) => {
-    const fen = plansConfig[key]
-    return typeof fen === 'number' && Number.isFinite(fen) && fen > 0 ? `¥${Math.round(fen / 100).toLocaleString('zh-CN')}` : fallback
-  }
   const safeTaobaoUrl = typeof settings?.taobao_url === 'string' && /^https?:\/\//i.test(settings.taobao_url) ? settings.taobao_url : ''
   const category = requested && categories.includes(requested) ? requested : ''
   const visible = items.filter((item) => {
@@ -238,10 +301,42 @@ export async function ShowcaseGallery({
   const totalCount = items.length + EXTERNAL_TEMPLATES.length
   const visibleCount = visible.length + visibleExternal.length
 
+  const clientTemplates: ShowcaseTemplateCard[] = [
+    ...items.map((item) => ({
+      id: `builtin-${item.code}`,
+      code: item.code,
+      display_name: item.display_name,
+      category: item.category,
+      summary: item.summary || '完整企业网站布局，支持替换品牌、产品与公司信息。',
+      previewHref: `/showcase/${item.code}`,
+      isExternal: false,
+      cover: `/showcase/assets/${item.cover_id}`,
+      hasCover: Boolean(item.cover_id),
+    })),
+    ...EXTERNAL_TEMPLATES.map((ext) => ({
+      id: `ext-${ext.code}`,
+      code: ext.code,
+      display_name: ext.display_name,
+      category: ext.category,
+      summary: ext.summary,
+      previewHref: ext.url,
+      isExternal: true,
+      cover: ext.cover,
+      hasCover: Boolean(ext.cover),
+    })),
+  ]
+
+  const renderAdvIcon = (icon: (typeof ADVANTAGES)[number]['icon']) => {
+    if (icon === 'globe') return <Globe size={19} />
+    if (icon === 'shield') return <ShieldCheck size={19} />
+    if (icon === 'trending') return <TrendingUp size={19} />
+    return <Award size={19} />
+  }
+
   return (
     <main className="showcase">
       <a className="showcase-skip" href="#template-collection">
-        跳到模板列表
+        跳到样站展示
       </a>
       <div className="showcase-top">
         <Link className="showcase-brand" href={basePath}>
@@ -253,20 +348,188 @@ export async function ShowcaseGallery({
             </span>
           )}
           <strong>启航建站</strong>
-          <small>{mode === 'internal' ? '内部全量模板库' : '企业建站模板中心'}</small>
+          <small>{mode === 'internal' ? '内部全量模板库' : '外贸独立站与企业官网'}</small>
         </Link>
+
+        {mode === 'client' ? (
+          <nav aria-label="页面导航" className="showcase-top-nav">
+            <a href="#advantages">核心优势</a>
+            <a href="#cases">客户案例</a>
+            <a href="#template-collection">精选样站</a>
+            <a href="#packages">建站套餐</a>
+            <a href="#faq">常见问题</a>
+          </nav>
+        ) : null}
+
         <span className="showcase-top-note">
           <i />
           {mode === 'internal'
             ? `内部全量模板库（含全部 ${items.length} 套内置模板 + ${EXTERNAL_TEMPLATES.length} 套外部实景模板）`
             : settings?.contact_qr_asset_id
-              ? '真实样站 · 在线预览 · 微信扫码咨询选号'
-              : '真实样站 · 在线预览 · 一键选号建站'}
+              ? '真实样站 · 微信扫码咨询选型'
+              : '真实样站 · 在线预览 · 一键选型'}
         </span>
       </div>
 
-      <section id="template-collection" className="showcase-collection" style={{ marginTop: 18 }}>
-        {mode === 'internal' ? (
+      {mode === 'client' ? (
+        <>
+          <section className="showcase-hero-v2">
+            <div>
+              <span className="showcase-eyebrow">
+                <span />
+                专注工厂、外贸公司与实体企业官网建设
+              </span>
+              <h1>
+                给您一套能自己更新、能接海外询盘的高转化独立站
+              </h1>
+              <p className="showcase-hero-sub">
+                您只需提供企业和产品资料，我们完成首次搭建、多语翻译、搜索引擎收录协助与后台教学；交付中文独立后台，随时自主改图上新，不绑架客户。
+              </p>
+              <div className="showcase-hero-kpis">
+                <div className="showcase-hero-kpi">
+                  <strong>2–5 工作日</strong>
+                  <span>资料齐备后首版上线</span>
+                </div>
+                <div className="showcase-hero-kpi">
+                  <strong>至多 11 门</strong>
+                  <span>外贸主流语种适配</span>
+                </div>
+                <div className="showcase-hero-kpi">
+                  <strong>¥199/年起</strong>
+                  <span>透明次年云托管续费</span>
+                </div>
+              </div>
+              <div className="showcase-hero-actions">
+                <a className="showcase-btn-primary" href="#template-collection">
+                  查看精选样站 <ArrowDown size={16} />
+                </a>
+                <a className="showcase-btn-secondary" href="#packages">
+                  查看首批活动报价 <ArrowDown size={16} />
+                </a>
+              </div>
+            </div>
+
+            <aside className="showcase-hero-card">
+              <span className="showcase-hero-card-badge">
+                <Sparkles size={13} />
+                首批 100 家客户特惠进行中
+              </span>
+              <h2>不知道选哪一档或哪套风格？</h2>
+              <p>
+                发来您的产品画册或同行参考站，我们免费帮您推荐适合的版式与语言配置，现场演示官网前台 + 中文管理后台。
+              </p>
+              {settings?.contact_qr_asset_id || settings?.contact_text ? (
+                <div className="showcase-hero-card-qr">
+                  {settings?.contact_qr_asset_id ? (
+                    <img
+                      alt="启航建站顾问微信"
+                      height="84"
+                      src={'/showcase/assets/' + settings.contact_qr_asset_id}
+                      width="84"
+                    />
+                  ) : null}
+                  <div>
+                    <strong>微信 / 电话咨询</strong>
+                    <span>{settings?.contact_text || '扫码添加顾问，1 对 1 选型报价'}</span>
+                  </div>
+                </div>
+              ) : null}
+              {safeTaobaoUrl ? (
+                <a
+                  className="showcase-btn-primary"
+                  href={safeTaobaoUrl}
+                  rel="noopener noreferrer"
+                  style={{ justifyContent: 'center' }}
+                  target="_blank"
+                >
+                  前往官方店铺下单 <ArrowUpRight size={16} />
+                </a>
+              ) : null}
+            </aside>
+          </section>
+
+          <section className="showcase-section-block" id="advantages">
+            <div className="showcase-section-heading">
+              <div>
+                <h2>为什么工厂与外贸企业选择启航建站？</h2>
+                <p>从首次代传上线、中文后台自主管理到搜索引擎收录，一次交付到位。</p>
+              </div>
+            </div>
+            <div className="showcase-advantages-grid">
+              {ADVANTAGES.map((adv) => (
+                <div className="showcase-adv-card" key={adv.title}>
+                  <div className="showcase-adv-icon">{renderAdvIcon(adv.icon)}</div>
+                  <h3>{adv.title}</h3>
+                  <p>{adv.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="showcase-section-block" id="cases">
+            <div className="showcase-section-heading">
+              <div>
+                <h2>真实上线客户案例</h2>
+                <p>每一个案例均可直接点击访问真实线上站点，支持按您的行业与参考站定制风格。</p>
+              </div>
+            </div>
+            <div className="showcase-cases-grid">
+              {CLIENT_CASES.map((item) => (
+                <article className="showcase-case-card" key={item.id}>
+                  <a
+                    className="showcase-case-cover"
+                    href={item.url}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    <img alt={item.company} src={item.cover} />
+                  </a>
+                  <div className="showcase-case-body">
+                    <div className="showcase-case-tags">
+                      <span>{item.industry}</span>
+                      <span>{item.locales}</span>
+                    </div>
+                    <h3>{item.company}</h3>
+                    <p>{item.summary}</p>
+                    <div className="actions">
+                      <a href={item.url} rel="noopener noreferrer" target="_blank">
+                        在线查看实景站 <ArrowUpRight size={15} />
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              ))}
+              <div className="showcase-case-placeholder">
+                <strong>更多真实行业客户案例持续上线中</strong>
+                <p>
+                  除上方已上线展示站外，我们还支持根据您的行业画册或同行参考站（B2B 工厂站 / 多语目录站 / 品牌官网）进行版式定制。联系顾问即可查看对应行业实操演示。
+                </p>
+                <div>
+                  <a className="showcase-btn-secondary" href="#packages">
+                    查看建站报价与流程 <ArrowDown size={15} />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
+      ) : null}
+
+      <section id="template-collection" className="showcase-collection" style={{ marginTop: mode === 'client' ? 12 : 18 }}>
+        {mode === 'client' ? (
+          <>
+            <div className="showcase-section-heading" style={{ marginBottom: 8 }}>
+              <div>
+                <h2>精选企业网站样站</h2>
+                <p>先看部分高转化代表风格，也可一键展开全部 {clientTemplates.length} 套行业模板并按行业筛选。</p>
+              </div>
+            </div>
+            <ShowcaseTemplateGrid
+              featuredCodes={FEATURED_CLIENT_CODES}
+              templates={clientTemplates}
+            />
+          </>
+        ) : (
           <>
             <form action={basePath} className="showcase-search" method="get">
               {category ? <input name="category" type="hidden" value={category} /> : null}
@@ -311,133 +574,133 @@ export async function ShowcaseGallery({
                 )
               })}
             </nav>
-          </>
-        ) : null}
 
-        <div className="showcase-results">
-          <span>
-            {category || '全部模板'}
-            {query ? ` · 搜索“${query}”` : ''}
-          </span>
-          <span>共 {visibleCount} 套</span>
-        </div>
+            <div className="showcase-results">
+              <span>
+                {category || '全部模板'}
+                {query ? ` · 搜索“${query}”` : ''}
+              </span>
+              <span>共 {visibleCount} 套</span>
+            </div>
 
-        <div className="showcase-grid">
-          {visible.map((item) => (
-            <article key={item.code}>
-              <Link
-                aria-label={'预览 ' + item.display_name}
-                className="showcase-thumbnail"
-                href={'/showcase/' + item.code}
-              >
-                <div className="showcase-browser-bar">
-                  <span />
-                  <span />
-                  <span />
-                  <i>网站效果预览</i>
-                </div>
-                <img
-                  alt={item.display_name}
-                  height="1000"
-                  loading="lazy"
-                  src={'/showcase/assets/' + item.cover_id}
-                  width="1440"
-                />
-                <span className="showcase-thumbnail-action">
-                  查看完整样站 <ArrowUpRight size={17} />
-                </span>
-              </Link>
-              <div className="showcase-card-content">
-                <div className="showcase-card-meta">
-                  <span>#{item.code}</span>
-                  <small>{item.category}</small>
-                  {item.featured && (
-                    <em>
-                      <Sparkles size={11} />
-                      推荐
-                    </em>
-                  )}
-                </div>
-                <h3>{item.display_name}</h3>
-                <p>{item.summary || '完整企业网站布局，支持替换品牌、产品与公司信息。'}</p>
-                <div className="actions">
-                  <Link href={'/showcase/' + item.code}>
-                    在线预览 <ArrowUpRight size={15} />
+            <div className="showcase-grid">
+              {visible.map((item) => (
+                <article key={item.code}>
+                  <Link
+                    aria-label={'预览 ' + item.display_name}
+                    className="showcase-thumbnail"
+                    href={'/showcase/' + item.code}
+                  >
+                    <div className="showcase-browser-bar">
+                      <span />
+                      <span />
+                      <span />
+                      <i>网站效果预览</i>
+                    </div>
+                    <img
+                      alt={item.display_name}
+                      height="1000"
+                      loading="lazy"
+                      src={'/showcase/assets/' + item.cover_id}
+                      width="1440"
+                    />
+                    <span className="showcase-thumbnail-action">
+                      查看完整样站 <ArrowUpRight size={17} />
+                    </span>
                   </Link>
-                  <CopyButton value={item.code} />
-                  <CopyButton absolute value={'/showcase/' + item.code} />
-                </div>
-              </div>
-            </article>
-          ))}
-          {visibleExternal.map((ext) => (
-            <article key={`ext-${ext.code}`}>
-              <a
-                aria-label={'预览 ' + ext.display_name}
-                className="showcase-thumbnail"
-                href={ext.url}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                <div className="showcase-browser-bar">
-                  <span />
-                  <span />
-                  <span />
-                  <i>实景演示站</i>
-                </div>
-                <img
-                  alt={ext.display_name}
-                  height="800"
-                  loading="lazy"
-                  src={ext.cover}
-                  width="1280"
-                />
-                <span className="showcase-thumbnail-action">
-                  打开实景演示 <ArrowUpRight size={17} />
-                </span>
-              </a>
-              <div className="showcase-card-content">
-                <div className="showcase-card-meta">
-                  <span>#{ext.code}</span>
-                  <small>{ext.category}</small>
-                  <em>
-                    <Sparkles size={11} />
-                    实景演示
-                  </em>
-                </div>
-                <h3>{ext.display_name}</h3>
-                <p>{ext.summary}</p>
-                <div className="actions">
-                  <a href={ext.url} rel="noopener noreferrer" target="_blank">
-                    在线预览 <ArrowUpRight size={15} />
+                  <div className="showcase-card-content">
+                    <div className="showcase-card-meta">
+                      <span>#{item.code}</span>
+                      <small>{item.category}</small>
+                      {item.featured && (
+                        <em>
+                          <Sparkles size={11} />
+                          推荐
+                        </em>
+                      )}
+                    </div>
+                    <h3>{item.display_name}</h3>
+                    <p>{item.summary || '完整企业网站布局，支持替换品牌、产品与公司信息。'}</p>
+                    <div className="actions">
+                      <Link href={'/showcase/' + item.code}>
+                        在线预览 <ArrowUpRight size={15} />
+                      </Link>
+                      <CopyButton value={item.code} />
+                      <CopyButton absolute value={'/showcase/' + item.code} />
+                    </div>
+                  </div>
+                </article>
+              ))}
+              {visibleExternal.map((ext) => (
+                <article key={`ext-${ext.code}`}>
+                  <a
+                    aria-label={'预览 ' + ext.display_name}
+                    className="showcase-thumbnail"
+                    href={ext.url}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    <div className="showcase-browser-bar">
+                      <span />
+                      <span />
+                      <span />
+                      <i>实景演示站</i>
+                    </div>
+                    <img
+                      alt={ext.display_name}
+                      height="800"
+                      loading="lazy"
+                      src={ext.cover}
+                      width="1280"
+                    />
+                    <span className="showcase-thumbnail-action">
+                      打开实景演示 <ArrowUpRight size={17} />
+                    </span>
                   </a>
-                  <CopyButton value={ext.code} />
-                  <CopyButton absolute value={ext.url} />
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+                  <div className="showcase-card-content">
+                    <div className="showcase-card-meta">
+                      <span>#{ext.code}</span>
+                      <small>{ext.category}</small>
+                      <em>
+                        <Sparkles size={11} />
+                        实景演示
+                      </em>
+                    </div>
+                    <h3>{ext.display_name}</h3>
+                    <p>{ext.summary}</p>
+                    <div className="actions">
+                      <a href={ext.url} rel="noopener noreferrer" target="_blank">
+                        在线预览 <ArrowUpRight size={15} />
+                      </a>
+                      <CopyButton value={ext.code} />
+                      <CopyButton absolute value={ext.url} />
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
 
-        {!visibleCount && (
-          <div className="showcase-empty">
-            <Layers3 size={30} />
-            <h3>{totalCount ? '未找到匹配的模板' : '样站正在准备中'}</h3>
-            <p>
-              {totalCount
-                ? '可尝试更换关键词或清除筛选条件，也可直接联系我们按参考站定制。'
-                : '欢迎联系咨询您需要的网站类型。'}
-            </p>
-          </div>
+            {!visibleCount && (
+              <div className="showcase-empty">
+                <Layers3 size={30} />
+                <h3>{totalCount ? '未找到匹配的模板' : '样站正在准备中'}</h3>
+                <p>
+                  {totalCount
+                    ? '可尝试更换关键词或清除筛选条件，也可直接联系我们按参考站定制。'
+                    : '欢迎联系咨询您需要的网站类型。'}
+                </p>
+              </div>
+            )}
+          </>
         )}
       </section>
 
       <section className="showcase-packages-wrap" id="packages">
         <div className="showcase-package-header">
           <div>
-            <span>透明报价 · 无隐形收费</span>
+            <span>首批 100 家活动特惠 · 透明报价无隐形收费</span>
             <h2>选择适合您的建站套餐</h2>
-            <p>全系支持交付网站源码，免买服务器与 SSL 证书，次年续费统一折半。</p>
+            <p>全系整站含首年云托管、HTTPS 安全证书、中文独立管理后台与操作教学，次年仅收清晰托管费。</p>
           </div>
           {settings?.contact_text || settings?.contact_qr_asset_id || safeTaobaoUrl ? (
             <div className="showcase-contact-pill">
@@ -457,7 +720,7 @@ export async function ShowcaseGallery({
           ) : null}
         </div>
 
-        <div className="showcase-packages-grid">
+        <div className="showcase-packages-grid-v2">
           {PACKAGES.map((pkg) => (
             <div
               className={`showcase-package ${pkg.featured ? 'showcase-package-pro' : ''}`}
@@ -465,11 +728,13 @@ export async function ShowcaseGallery({
             >
               <span className="showcase-plan-label">{pkg.badge}</span>
               <h3>
-                {pkg.title}
+                <span>{pkg.title}</span>
                 {settings?.show_prices ? (
-                  <small>
-                    {formatPlanPrice(pkg.key, pkg.price)} <i>{pkg.renewal}</i>
-                  </small>
+                  <span className="showcase-price-row">
+                    <s>{catalog?.activityAvailable !== false && pkg.offerId !== 'landing' ? '常规 ' + '¥' + (OFFERS[pkg.offerId].regular/100).toLocaleString('en-US') : ''}</s>
+                    <strong>¥{((catalog?.activityAvailable === false ? OFFERS[pkg.offerId].regular : OFFERS[pkg.offerId].activity)/100).toLocaleString('en-US')}{pkg.offerId === 'export' || pkg.offerId === 'custom' ? '起' : ''}</strong>
+                    <i>次年托管 ¥{OFFERS[pkg.offerId].renewal/100}{pkg.offerId === 'export' || pkg.offerId === 'custom' ? '起' : ''}/年</i>
+                  </span>
                 ) : null}
               </h3>
               <p>{pkg.summary}</p>
@@ -485,15 +750,26 @@ export async function ShowcaseGallery({
           ))}
         </div>
 
+        <div className="showcase-singlepage-bar">
+          <div>
+            <strong>仅推广单款产品？可选 ¥199 单页方案</strong>（次年 ¥99/年）
+          </div>
+          <span>
+            1 个语言 · 1 个页面（首屏 + 卖点 + 最多 3 个产品展示位 + 企业简介 + 联系入口），含 2GB 与二级域名（可绑自有域名），1–2 工作日交付。
+          </span>
+        </div>
+
         <div className="showcase-addons-bar">
-          <strong className="showcase-promo-red">限时活动：全系套餐均可按参考站定制或基于模板站修改</strong>
+          <strong className="showcase-promo-red">
+            首批 100 家活动福利（三选一）：加赠 5 款标准产品录入 / 1 张定制 Banner / 专业及以上可选 1 条 15–30 秒人工剪辑宣传片
+          </strong>
           <em>
-            常用加项：加 1 语种 +¥80 · 域名解析代办 +¥50 · 老站搬家 ¥200 起 · 增购 AI 云剪 +¥399
+            常用增值：新增已适配语种 ¥199/种起 · 产品代传 ¥100/10款 · 老站迁移 ¥300起 · GEO 代写代发 ¥499/30篇
           </em>
         </div>
       </section>
 
-      <section className="showcase-faq">
+      <section className="showcase-faq" id="faq">
         <div className="showcase-section-heading">
           <div>
             <h2>常见问题（下单前必看）</h2>

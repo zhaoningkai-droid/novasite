@@ -250,3 +250,18 @@ describe('GEO creation controls follow task and reference state', () => {
     ).toBe(true)
   })
 })
+
+it('uses the public site language even when an editor manages Chinese content', async () => {
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    disconnect() {}
+  })
+  render(createElement(GeoCreation, {
+    company: { ...company, defaultLocale: 'zh', siteDefaultLocale: 'en' },
+    recordId: 'new',
+  }))
+  const english = await screen.findByRole('button', { name: '英语' })
+  expect(english.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: '简体中文' }))
+  expect(screen.getByText(/本站发布使用默认语言/).textContent).toContain('英语')
+})

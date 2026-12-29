@@ -52,6 +52,28 @@ services:
 
   app:
     <<: *runtime
+    volumes:
+      - type: bind
+        source: ${DATABASE_CA_FILE:?Set database CA path}
+        target: /run/novasite/database-ca.pem
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${MEDIA_HOST_DIRECTORY:?Set private media directory}
+        target: /srv/novasite-media
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${VIDEO_HOST_DIRECTORY:-/srv/novasite-video}
+        target: /srv/novasite-video
+        bind: { create_host_path: false }
+      - type: bind
+        source: /srv/novasite-video/.codex-runtime
+        target: /app/.codex-runtime
+        bind: { create_host_path: false }
+      - type: bind
+        source: /srv/novasite-video-engine
+        target: /srv/novasite-video-engine
+        bind: { create_host_path: false }
     image: ${APP_IMAGE:?Set fixed web image}
     environment:
       NODE_ENV: production
@@ -60,6 +82,8 @@ services:
       DATABASE_POOL_MAX: ${DATABASE_WEB_POOL_MAX:-5}
       DATABASE_APPLICATION_NAME: novasite-web
       NODE_OPTIONS: --max-old-space-size=1024
+      VIDEO_ENGINE_ROOT: /srv/novasite-video-engine
+      VIDEO_ENGINE_RPC_SOCKET: /app/.codex-runtime/video-engine-rpc.sock
     depends_on:
       postgres: { condition: service_healthy }
     expose: ["3000"]
@@ -84,7 +108,7 @@ services:
       DATABASE_CA_FILE: /run/novasite/database-ca.pem
       DATABASE_POOL_MAX: ${DATABASE_TRANSLATION_POOL_MAX:-2}
       DATABASE_APPLICATION_NAME: novasite-translation
-      TRANSLATION_WORKER_CONCURRENCY: "1"
+      TRANSLATION_WORKER_CONCURRENCY: "3"
       TRANSLATION_WORKER_HEARTBEAT_FILE: /tmp/novasite-translation-heartbeat
       NODE_OPTIONS: --max-old-space-size=512
     depends_on:
@@ -99,6 +123,69 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+
+  geo-article-worker:
+    <<: *runtime
+    image: ${TRANSLATION_WORKER_IMAGE:?Set fixed worker image}
+    command: ["node", "--import", "./scripts/verify-v1-node-style-hook.mjs", "--import", "tsx", "scripts/run-geo-articles.mts"]
+    volumes:
+      - ${DATABASE_CA_FILE:?Set database CA path}:/run/novasite/database-ca.pem:ro
+      - ../scripts/run-geo-articles.mts:/app/scripts/run-geo-articles.mts:ro
+      - ${MEDIA_HOST_DIRECTORY:?Set private media directory}:/srv/novasite-media
+    tmpfs:
+      - /app/.codex-runtime:uid=1001,gid=1001,mode=0700
+    environment:
+      NODE_ENV: production
+      NOVASITE_IMAGE_BUILD: "false"
+      DATABASE_CA_FILE: /run/novasite/database-ca.pem
+      DATABASE_POOL_MAX: "2"
+      DATABASE_APPLICATION_NAME: novasite-geo-article
+      GEO_ARTICLE_WORKER_ENABLED: "true"
+      NODE_OPTIONS: --max-old-space-size=512
+    depends_on:
+      app: { condition: service_healthy }
+    restart: unless-stopped
+    stop_grace_period: 5m
+    mem_limit: 768m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "node", "-e", "const ts=Number(require('fs').readFileSync('.codex-runtime/geo-article-worker.heartbeat','utf8'));process.exit(Date.now()-ts<60000?0:1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 240s
+
+  geo-publish-worker:
+    <<: *runtime
+    image: ${TRANSLATION_WORKER_IMAGE:?Set fixed worker image}
+    command: ["node", "--import", "./scripts/verify-v1-node-style-hook.mjs", "--import", "tsx", "scripts/run-geo-publishing.mts"]
+    volumes:
+      - ${DATABASE_CA_FILE:?Set database CA path}:/run/novasite/database-ca.pem:ro
+      - ../scripts/run-geo-publishing.mts:/app/scripts/run-geo-publishing.mts:ro
+      - ${MEDIA_HOST_DIRECTORY:?Set private media directory}:/srv/novasite-media
+    tmpfs:
+      - /app/.codex-runtime:uid=1001,gid=1001,mode=0700
+    environment:
+      NODE_ENV: production
+      NOVASITE_IMAGE_BUILD: "false"
+      DATABASE_CA_FILE: /run/novasite/database-ca.pem
+      # Dispatch holds one transaction while Payload resolves tenant permissions.
+      DATABASE_POOL_MAX: "4"
+      DATABASE_APPLICATION_NAME: novasite-geo-publish
+      GEO_PUBLISH_WORKER_ENABLED: "true"
+      NODE_OPTIONS: --max-old-space-size=512
+    depends_on:
+      app: { condition: service_healthy }
+    restart: unless-stopped
+    stop_grace_period: 5m
+    mem_limit: 768m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "node", "-e", "const ts=Number(require('fs').readFileSync('.codex-runtime/geo-publish-worker.heartbeat','utf8'));process.exit(Date.now()-ts<60000?0:1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 240s
 
   caddy:
     image: ${CADDY_IMAGE:?Set fixed Caddy image}

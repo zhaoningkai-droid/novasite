@@ -1,56 +1,41 @@
 'use client'
 
-import { Globe, RotateCcw } from 'lucide-react'
+import { Globe } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { localeOptions } from '@/platform/site-locales'
+import { localeOptions, type SiteLocale } from '@/platform/site-locales'
 
-const LOCALE_LABELS: Record<string, string> = Object.fromEntries(
-  localeOptions.map((item) => [item.code, item.label]),
-)
-
-export function WorkspaceLocaleSwitcher({
-  companySlug,
-  managingLocale,
-}: {
+export function WorkspaceLocaleSwitcher({ companySlug, managingLocale, enabledLocales }: {
   companySlug: string
-  managingLocale: string | null
+  managingLocale: SiteLocale | null
+  enabledLocales: SiteLocale[]
 }) {
   const router = useRouter()
-  const [resetting, setResetting] = useState(false)
-
-  if (!managingLocale) return null
-
-  const label = LOCALE_LABELS[managingLocale] || managingLocale
-
-  const handleBackToZh = async () => {
-    if (resetting) return
-    setResetting(true)
-    document.cookie =
-      'payload-workspace-locale=; Max-Age=0; Path=/; SameSite=Lax' +
-      (location.protocol === 'https:' ? '; Secure' : '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const change = async (locale: string) => {
+    if (busy) return
+    setBusy(true)
+    setError('')
     try {
-      await fetch(`/api/workspace/${encodeURIComponent(companySlug)}/active-locale`, {
-        method: 'DELETE',
+      const response = await fetch(`/api/workspace/${encodeURIComponent(companySlug)}/active-locale`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ locale }),
       })
+      if (!response.ok) throw new Error('switch failed')
       router.refresh()
+    } catch {
+      setError('切换失败，请重试。')
     } finally {
-      setResetting(false)
+      setBusy(false)
     }
   }
-
-  return (
-    <div className="workspace-managing-site" role="status">
-      <Globe size={14} aria-hidden="true" />
-      <span>当前正在管理：{label}站</span>
-      <button
-        disabled={resetting}
-        onClick={() => void handleBackToZh()}
-        type="button"
-      >
-        <RotateCcw size={12} aria-hidden="true" />
-        {resetting ? '正在返回…' : '返回中文后台'}
-      </button>
-    </div>
-  )
+  return <div className="workspace-managing-site">
+    <Globe size={15} aria-hidden="true" />
+    <label>内容语言 <select aria-label="内容语言" disabled={busy} value={managingLocale || ''}
+      onChange={(event) => void change(event.target.value)}>
+      {localeOptions.filter(({ code }) => enabledLocales.includes(code)).map(({ code, label }) =>
+        <option key={code} value={code}>{label}</option>)}
+    </select></label>
+    {error && <span role="alert">{error}</span>}
+  </div>
 }

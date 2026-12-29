@@ -13,7 +13,7 @@ try {
   const templates=await testCatalog(base)
   const email='browser-'+randomUUID()+'@example.test'
   const slug='browser-'+randomUUID().slice(0,12)
-  const created=await admin.request.post(base+'/api/platform/commercial',{data:{action:'provision',requestId:randomUUID(),name:'Browser Test Company',slug,email,templateId:templates[0],plan:'basic',dealFen:19900,locales:['zh']}})
+  const created=await admin.request.post(base+'/api/platform/commercial',{data:{action:'provision',requestId:randomUUID(),name:'Browser Test Company',slug,email,templateId:templates[0],plan:'basic',tier:'activity',dealFen:49900,locales:['zh']}})
   assert.equal(created.status(),200,await created.text())
   const invitation=(await created.json()).invitation
   const token=new URL(invitation.path,base).searchParams.get('token')
@@ -70,7 +70,7 @@ try {
   // A second customer must never reuse the first customer's uploaded media.
   const otherSlug='browser-'+randomUUID().slice(0,12)
   const otherEmail='browser-'+randomUUID()+'@example.test'
-  const other=await admin.request.post(base+'/api/platform/commercial',{data:{action:'provision',requestId:randomUUID(),name:'Other Test Company',slug:otherSlug,email:otherEmail,templateId:templates[0],plan:'basic',dealFen:19900,locales:['zh']}})
+  const other=await admin.request.post(base+'/api/platform/commercial',{data:{action:'provision',requestId:randomUUID(),name:'Other Test Company',slug:otherSlug,email:otherEmail,templateId:templates[0],plan:'basic',tier:'activity',dealFen:49900,locales:['zh']}})
   assert.equal(other.status(),200,await other.text())
   const otherContext=await browser.newContext()
   try {

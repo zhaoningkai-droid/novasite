@@ -1,12 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { News } from '@/payload-types'
 import { GeoError } from './keywords'
-import {
-  cleanGeoArticleHTML,
-  escapeGeoHTML,
-  geoPublicationLinks,
-  type GeoArticle,
-} from './articles'
+import { cleanGeoArticleHTML, geoPublicationLinks, type GeoArticle } from './articles'
 import { decodeSourceText, sourceAttributes } from './source-policy'
 type Tree = { tag: string; attrs: Record<string, string>; children: (Tree | string)[] }
 type Node = Record<string, unknown>
@@ -16,12 +11,8 @@ export function geoArticleToLexical(article: GeoArticle): News['content'] {
     article.context.optimization,
     article.context.question.term,
   )
-  const attachments = publicationLinks
-    .filter((link) => !article.html.includes(`href="${escapeGeoHTML(link.url)}"`))
-    .map((link) => `<p><a href="${escapeGeoHTML(link.url)}">${escapeGeoHTML(link.title)}</a></p>`)
-    .join('')
   const clean = cleanGeoArticleHTML(
-    article.html + attachments,
+    article.html,
     article.context.sources,
     article.context.materialGroup.images,
     publicationLinks,

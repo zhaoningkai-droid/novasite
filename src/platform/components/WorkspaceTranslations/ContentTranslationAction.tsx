@@ -22,7 +22,12 @@ type Props = {
   onStatusChange?: (status: TranslationStatusLabel) => void
 }
 
-export function ContentTranslationAction({
+export function ContentTranslationAction(props: Props) {
+  const { customerMode } = useWorkspacePermissions()
+  return customerMode ? null : <InternalContentTranslationAction {...props} />
+}
+
+function InternalContentTranslationAction({
   companySlug,
   resource,
   id,
@@ -31,7 +36,6 @@ export function ContentTranslationAction({
   onLockedChange,
   onStatusChange,
 }: Props) {
-  const { customerMode } = useWorkspacePermissions()
   const translation = useContentTranslation(companySlug, resource, id ? [id] : [], refreshKey)
   const view = id ? translation.views[id] : undefined
   const locked = Boolean(view?.locked)
@@ -39,7 +43,6 @@ export function ContentTranslationAction({
   const failed = view?.languages.filter((language) => language.status === 'failed' && language.message) || []
   useEffect(() => { onLockedChange?.(locked) }, [locked, onLockedChange])
   useEffect(() => { onStatusChange?.(status) }, [status, onStatusChange])
-  if (customerMode) return null
   return <div className="content-translation-action">
     {id && <span aria-live="polite" aria-atomic="true">{status}{view?.total ? ` · ${view.completed}/${view.total}` : ''}</span>}
     <button type="button" disabled={disabled || !id || !translation.ready || !view?.canTranslate || locked || translation.submitting} title={disabled ? '请先保存当前修改，再翻译已保存的内容' : undefined} onClick={() => id && void translation.translate([id])}>

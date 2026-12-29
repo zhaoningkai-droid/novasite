@@ -1,7 +1,7 @@
 /** Resolve the customer's configured required fields consistently on client and server. */
 export function inquiryRequiredFields(configured: Record<string, boolean> = {}) {
   return {
-    phone: true,
+    phone: false,
     company: false,
     ...configured,
     name: true,

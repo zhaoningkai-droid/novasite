@@ -85,21 +85,6 @@ export function geoPublicationLinks(
     .filter((entry) => /^https?:\/\//iu.test(entry[1] || ''))
     .map(([kind, url]) => ({ kind, url, title: kind === 'site' ? '官方网站' : 'Blog' }))
 }
-export function appendGeoPublicationLinks(
-  html: string,
-  publicationLinks: ArticlePublicationLink[] = [],
-) {
-  if (!publicationLinks.length) return html
-  const existing = new Set(
-    [...html.matchAll(/\bhref\s*=\s*(["'])(.*?)\1/giu)].map((match) => decodeSourceText(match[2])),
-  )
-  const missing = publicationLinks.filter((link) => !existing.has(link.url))
-  if (!missing.length) return html
-  const links = missing
-    .map((link) => `<a href="${escapeGeoHTML(link.url)}">${escapeGeoHTML(link.title)}</a>`)
-    .join(' · ')
-  return `${html}<p>相关链接：${links}</p>`
-}
 export function geoWritingDirection(settings: ArticleContext['settings'], question: GeoQuestion) {
   void question
   return settings.direction
@@ -262,7 +247,7 @@ export function cleanGeoArticleHTML(
         continue
       }
       usedImages.add(image.id)
-      html += `<img src="${escapeGeoHTML(image.url)}" alt="${escapeGeoHTML(image.alt || image.filename)}">`
+      html += `<img src="${escapeGeoHTML(image.url)}" alt="${escapeGeoHTML(attrs.alt ?? (image.alt || image.filename))}">`
     } else if (name === 'font') {
       html += `<span${safeArticleStyle(name, attrs)}>`
     } else {
@@ -358,11 +343,6 @@ export function validateGeoArticle(content: ArticleContent, context: ArticleCont
   }
   if (!context.writingMode && !clean.usedLinks.length)
     issues.push('正文至少保留一个对应来源的独立页面引用。')
-  if (
-    context.writingMode &&
-    (context.publicationLinks || []).some((link) => !clean.usedLinks.includes(link.url))
-  )
-    issues.push('文章需保留当前关键词配置的官网与Blog独立链接。')
   if (
     context.settings.imagesPerArticle > 0 &&
     clean.usedImages.length !== context.settings.imagesPerArticle

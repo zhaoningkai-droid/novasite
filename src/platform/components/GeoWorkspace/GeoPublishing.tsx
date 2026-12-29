@@ -977,7 +977,7 @@ export function GeoPublishing({
         className={mode === 'manual' ? 'is-active' : ''}
         onClick={() => setMode('manual')}
       >
-        <strong>手动发布/manual release</strong>
+        <strong>手动发布</strong>
         <span>自定义编写文章内容即时直接发布</span>
         <span>适合有明确发布内容时使用</span>
         <span className="geo-publish__mode-art geo-publish__mode-art--manual" aria-hidden="true" />
@@ -992,7 +992,7 @@ export function GeoPublishing({
           setAutoMounted(true)
         }}
       >
-        <strong>自动发布/auto publish</strong>
+        <strong>自动发布</strong>
         <span>AI自动生成文章内容按任务策略发布</span>
         <span>适合有预设排期内容时使用</span>
         <span className="geo-publish__mode-art geo-publish__mode-art--auto" aria-hidden="true" />

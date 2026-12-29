@@ -18,6 +18,7 @@ import './workspace-analytics.scss'
 
 type Props = {
   company: WorkspaceCompany
+  canConfigureAnalytics?: boolean
   counts: AnalyticsCounts
   range: AnalyticsRange
   leads: LeadAnalytics
@@ -32,7 +33,7 @@ const statusLabel = (status: WorkspaceCompany['status']) => {
   return '网站搭建中'
 }
 
-export function WorkspaceAnalytics({ company, counts, range, leads, refreshedAt, realtime, traffic = ga4Unavailable('not_configured', '尚未接入 GA4 访问统计。') }: Props) {
+export function WorkspaceAnalytics({ company, canConfigureAnalytics = false, counts, range, leads, refreshedAt, realtime, traffic = ga4Unavailable('not_configured', '尚未接入 GA4 访问统计。') }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [exportNotice, setExportNotice] = useState('')
@@ -45,7 +46,7 @@ export function WorkspaceAnalytics({ company, counts, range, leads, refreshedAt,
   }, [])
   const sitePreviewUrl = company.primaryDomain
     ? `https://${company.primaryDomain}`
-    : `/s/${company.slug}/${company.defaultLocale || 'zh'}`
+    : `/s/${company.slug}/${company.siteDefaultLocale || company.defaultLocale || 'zh'}`
   const copySiteUrl = async () => {
     const full = sitePreviewUrl.startsWith('http')
       ? sitePreviewUrl
@@ -190,7 +191,7 @@ export function WorkspaceAnalytics({ company, counts, range, leads, refreshedAt,
     <div className="workspace-analytics__charts">
       <section className="workspace-analytics__panel" aria-labelledby="workspace-traffic-title">
         <div className="workspace-analytics__section-heading"><div><h2 id="workspace-traffic-title">访问趋势</h2><p>浏览量 PV · GA4 用户数 UV</p></div><span className="workspace-analytics__unconnected">{traffic.status === 'ready' ? 'GA4' : '尚未连接'}</span></div>
-        {traffic.status !== 'ready' ? <div className="workspace-analytics__empty"><BarChart3 size={30} aria-hidden="true" /><h3>暂无可用的访问统计</h3><p>{traffic.message}</p><Link href={`/workspace/${company.slug}/website/sites`}>配置 GA4</Link></div>
+        {traffic.status !== 'ready' ? <div className="workspace-analytics__empty"><BarChart3 size={30} aria-hidden="true" /><h3>暂无可用的访问统计</h3><p>{traffic.message}</p>{canConfigureAnalytics ? <Link href={`/workspace/${company.slug}/website/sites`}>配置 GA4</Link> : <small>如需开通，请联系网站服务人员。</small>}</div>
           : traffic.views === 0 ? <div className="workspace-analytics__empty"><BarChart3 size={30} aria-hidden="true" /><h3>{realtime?.views ? '实时已收到访问，趋势待 Google 处理' : '所选范围暂无已处理的访问记录'}</h3><p>标准报表存在处理延迟；有新数据后自动显示，无需反复点击刷新。</p></div>
           : <div className="workspace-analytics__trend"><p className="workspace-analytics__ga4-legend"><i />PV <i />用户数</p><div className="workspace-analytics__bars" aria-label={`近 ${range} 天访问趋势`}>
             {traffic.daily.map((day) => <div className="workspace-analytics__bar-slot workspace-analytics__ga4-pair" key={day.date} title={`${day.date}：${day.views} PV，${day.users} 用户`}><span style={{ height: `${day.views / maxTraffic * 100}%` }} /><span style={{ height: `${day.users / maxTraffic * 100}%` }} /></div>)}

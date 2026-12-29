@@ -33,7 +33,13 @@ try {
         if (process.argv.includes('--once')) break
         await setTimeout(2000)
       }
-    } catch { process.stderr.write('GEO queue unavailable; no automatic publication retry.\n'); if (!process.argv.includes('--once')) await setTimeout(5000) }
+    } catch (error) {
+      const code = (error as {code?: string})?.code
+      const frame = error instanceof Error ? error.stack?.split('\n').find(line => line.trim().startsWith('at ')) : ''
+      const reason = error instanceof Error && error.message.includes('timeout') ? 'timeout' : error instanceof Error ? error.name : 'unknown'
+      console.error('GEO queue unavailable; no automatic publication retry.', reason, code, frame)
+      if (!process.argv.includes('--once')) await setTimeout(5000)
+    }
   } while (!stopping && !process.argv.includes('--once'))
 } finally { clearInterval(timer); await unlink(file).catch(() => {});
   const pidFile = path.join(process.cwd(), '.codex-runtime/geo-publish-worker.pid')

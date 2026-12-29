@@ -4,7 +4,8 @@ import { DemoAnchor } from '../DemoLink'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from '../DemoLink'
 /* eslint-disable @next/next/no-img-element */
-import Swiper, { type SwiperOptions } from 'swiper'
+import Swiper from 'swiper/bundle'
+import type { SwiperOptions } from 'swiper/types'
 import sampleData from './home-data.json'
 import { useK712Page, useK712Site, homeSections } from './TemplateData'
 import assets from './all-assets.json'
@@ -557,7 +558,7 @@ export function HomePage() {
                 <b>产品中心</b>
               </div>
               <div className="sl">
-                <div className="swiper-container gallery-thumbs fl">
+                <div className="swiper swiper-container gallery-thumbs fl">
                   <div className="swiper-wrapper">
                     {data.categories.map((item, i) => (
                       <div
@@ -579,11 +580,11 @@ export function HomePage() {
                     ))}
                   </div>
                 </div>
-                <div className="swiper-container gallery-top fr">
+                <div className="swiper swiper-container gallery-top fr">
                   <div className="swiper-wrapper">
                     {data.categories.map((group, i) => (
                       <div className="swiper-slide" key={group.href}>
-                        <div className="swiper-container sl_list" data-filter-idx={i}>
+                        <div className="swiper swiper-container sl_list" data-filter-idx={i}>
                           <div className="swiper-wrapper k712-product-track">
                             {(m
                               ? (group.items || []).map((c) => ({
@@ -630,7 +631,7 @@ export function HomePage() {
                 <b>企业实力</b>
               </div>
               <div className="certificate-section">
-                <div className="swiper-container certificate-list">
+                <div className="swiper swiper-container certificate-list">
                   <div className="swiper-wrapper k712-certificate-track">
                     {data.certificates.map((item, i) => (
                       <div className="swiper-slide" key={item.title + i}>
@@ -701,7 +702,7 @@ export function HomePage() {
                 <b>新闻资讯</b>
               </div>
               <div className="news">
-                <div className="swiper-container news-list">
+                <div className="swiper swiper-container news-list">
                   <div className="swiper-wrapper k712-news-track">
                     {data.news.map((item) => (
                       <div className="swiper-slide" key={item.href}>

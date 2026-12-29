@@ -1,3 +1,4 @@
+import * as migration_commercial_offers from './20261228_010000_commercial_offers'
 import * as migration_customer_role from './20261220_020000_customer_role'
 import * as migration_commercial_recipient from './20261221_010000_commercial_notification_recipient'
 import * as migration_commercial_v1_5_plans from './20261225_010000_commercial_v1_5_plans'
@@ -324,4 +325,5 @@ export const migrations = [
   { up: migration_customer_role.up, down: migration_customer_role.down, name: '20261220_020000_customer_role' },
   { up: migration_commercial_recipient.up, down: migration_commercial_recipient.down, name: '20261221_010000_commercial_notification_recipient' },
   { up: migration_commercial_v1_5_plans.up, down: migration_commercial_v1_5_plans.down, name: '20261225_010000_commercial_v1_5_plans' },
+  { up: migration_commercial_offers.up, down: migration_commercial_offers.down, name: '20261228_010000_commercial_offers' },
 ]

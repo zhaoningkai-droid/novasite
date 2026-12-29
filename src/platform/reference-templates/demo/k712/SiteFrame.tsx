@@ -325,19 +325,19 @@ export function Suspension({ home = false }: { home?: boolean }) {
   return (
     <div id="suspension">
       <ul>
-        <li className="tel">
+        {(!site || site.contact.phone) && <li className="tel">
           <DemoAnchor href={`tel:${site ? site.contact.phone || '' : '123456789'}`}>
             <span className="fa fa-phone" />
             <span className="txt">{site ? site.contact.phone : '123456789'}</span>
           </DemoAnchor>
-        </li>
-        <li className="email">
+        </li>}
+        {(!site || site.contact.email) && <li className="email">
           <DemoAnchor href={`mailto:${site ? site.contact.email || '' : '123456789@gmail.com'}`}>
             <span className="fa fa-envelope" />
             <span className="txt">{site ? site.contact.email : '123456789@gmail.com'}</span>
           </DemoAnchor>
-        </li>
-        <li className="ewm" tabIndex={0}>
+        </li>}
+        {(!site || (site.contact.whatsapp || '').replace(/\D/g, '').length >= 7) && <li className="ewm" tabIndex={0}>
           <span className="fa fa-whatsapp" />
           <div className="ewm-box">
             <DemoAnchor
@@ -350,7 +350,7 @@ export function Suspension({ home = false }: { home?: boolean }) {
               {site ? site.contact.whatsapp : '45454545'}
             </DemoAnchor>
           </div>
-        </li>
+        </li>}
         <li className="backtop" id="scroll">
           <button
             aria-label="返回顶部"

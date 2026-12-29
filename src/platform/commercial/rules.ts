@@ -1,31 +1,22 @@
-export const COMMERCIAL_PLANS = ['basic', 'standard', 'export', 'growth', 'custom', 'pro'] as const
+export const COMMERCIAL_PLANS = ['basic', 'standard', 'export', 'growth', 'custom', 'pro', 'landing'] as const
 export type CommercialPlan = (typeof COMMERCIAL_PLANS)[number]
 export const isCommercialPlan = (value: unknown): value is CommercialPlan =>
   typeof value === 'string' && COMMERCIAL_PLANS.includes(value as CommercialPlan)
 
 const PLAN_LABELS: Record<CommercialPlan, string> = {
-  basic: '启航双语版',
-  standard: '智贸多语版',
-  export: '全域 GEO 旗舰版',
-  growth: '全案尊享定制版',
-  custom: '参考站定制版',
-  pro: '全域 GEO 旗舰版',
+  basic:'启航双语版', standard:'智贸多语版', export:'全域 GEO 旗舰版', growth:'全案尊享定制版',
+  custom:'参考站定制版', pro:'全域 GEO 旗舰版', landing:'产品展示单页',
 }
-
-const PLAN_WARRANTY_DAYS: Record<CommercialPlan, number> = {
-  basic: 15,
-  standard: 30,
-  export: 60,
-  growth: 90,
-  custom: 60,
-  pro: 30,
+export const planLabel = (plan: string | null | undefined, snapshot?: {offerId?: string} | null) => {
+  if (snapshot) {
+    const labels: Record<string,string> = {landing:'产品展示单页',basic:'基础版',standard:'标准版',pro:'专业版',export:'旗舰版',custom:'品牌定制版'}
+    if (snapshot.offerId && labels[snapshot.offerId]) return labels[snapshot.offerId]
+  }
+  return PLAN_LABELS[plan as CommercialPlan] || '历史套餐'
 }
-
-export const planLabel = (plan: string | null | undefined) =>
-  (plan && PLAN_LABELS[plan as CommercialPlan]) || '标准版'
-
-export const planWarrantyDays = (plan: string | null | undefined) =>
-  (plan && PLAN_WARRANTY_DAYS[plan as CommercialPlan]) || 30
+// Warranty is a legacy operational field. Commercial delivery rights are stored separately.
+const legacyWarranty: Record<string,number> = {basic:15,standard:30,export:60,growth:90,custom:60,pro:30}
+export const planWarrantyDays = (plan: string | null | undefined) => legacyWarranty[plan || ''] || 30
 
 export const COMMERCIAL_RECEIPT_KINDS = ['build', 'renewal', 'addon', 'reversal'] as const
 export type CommercialReceiptKind = (typeof COMMERCIAL_RECEIPT_KINDS)[number]

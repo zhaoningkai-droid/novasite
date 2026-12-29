@@ -19,6 +19,7 @@ export default async function Page() {
   const company = companies[0]
   let clientInfo: {
     plan?: string
+    offer_snapshot?: {offerId?:string} | null
     start_on?: string | null
     end_on?: string | null
     delivered_on?: string | null
@@ -32,7 +33,7 @@ export default async function Page() {
       }).pool
       const res = pool
         ? await pool.query(
-            'SELECT plan, start_on::text, end_on::text, delivered_on::text FROM platform_commercial.clients WHERE tenant_id = $1',
+            'SELECT plan, offer_snapshot, start_on::text, end_on::text, delivered_on::text FROM platform_commercial.clients WHERE tenant_id = $1',
             [company.id],
           )
         : null
@@ -80,7 +81,7 @@ export default async function Page() {
           <h2 style={{ margin: '0 0 14px', fontSize: 17 }}>我的网站与服务档案</h2>
           <dl style={{ display: 'grid', gridTemplateColumns: '96px 1fr', gap: '10px 12px', margin: 0, fontSize: 14 }}>
             <dt style={{ color: '#6b7280' }}>当前套餐</dt>
-            <dd style={{ margin: 0, fontWeight: 600 }}>{clientInfo?.plan ? planLabel(clientInfo.plan) : '标准商业版'}</dd>
+            <dd style={{ margin: 0, fontWeight: 600 }}>{clientInfo?.plan ? planLabel(clientInfo.plan,clientInfo.offer_snapshot) : '标准商业版'}</dd>
             <dt style={{ color: '#6b7280' }}>网站状态</dt>
             <dd style={{ margin: 0 }}>
               {company?.status === 'published' ? '已发布上线' : company?.status === 'suspended' ? '已暂停（请联系续费）' : '搭建中'}

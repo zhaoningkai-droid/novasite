@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import type { SiteLocale } from '@/platform/site-locales'
 import { trackGa4Inquiry } from '../analytics/ga4-browser'
 
 type Pending = { fingerprint: string; key: string }
@@ -17,7 +18,7 @@ const requestID = () => {
 export function useInquirySubmission() {
   const inFlight = useRef(false)
   const pending = useRef<Pending | undefined>(undefined)
-  return async (form: HTMLFormElement, site: string) => {
+  return async (form: HTMLFormElement, site: string, locale?: SiteLocale) => {
     if (inFlight.current) return false
     inFlight.current = true
     try {
@@ -26,6 +27,7 @@ export function useInquirySubmission() {
       const sourceURL = new URL(sourcePage)
       // Existing attribution fields follow the same submission/retry identity.
       const data = { ...formData,
+        ...(locale ? { visitorLocale: locale } : {}),
         utmSource: formData.utmSource || sourceURL.searchParams.get('utm_source') || '',
         utmCampaign: formData.utmCampaign || sourceURL.searchParams.get('utm_campaign') || '' }
       const serialized = JSON.stringify({ site, sourcePage, data: Object.entries(data).sort(([a], [b]) => a.localeCompare(b)) })

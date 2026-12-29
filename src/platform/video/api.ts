@@ -12,6 +12,7 @@ import type { PostgresAdapter } from '@payloadcms/db-postgres'
 import config from '@payload-config'
 import { settingsEditorRoles, workspaceSettingsScope } from '../workspace-settings-api'
 import { BUILTIN_BGM_TRACKS } from './presets'
+import { callVideoEngineRpc, getVideoEngineRpcSocket } from './engine-rpc'
 import { voiceConfigPatch } from './tts-config'
 import { readTtsKey } from './tts-secrets'
 import { createVideoTenantStore, createVideoWorkerQueue, VideoDomainError } from './store'
@@ -1313,50 +1314,69 @@ export async function handleVideoSettingsAndUpload(request: Request, companySlug
         const engineRoot = path.resolve(getEngineWorkspaceRoot())
         const pyBin = path.join(engineRoot, '.venv', 'bin', 'python')
         const uploadDir = path.join(getPrivateVideoStorageRoot(), `tenant_${scope.company.id}`, 'footage')
-        let pyScript = ''
-        if (body.action === 'sync_catalog_now') {
-          pyScript = [
-            'import os, json, sys',
-            'from pathlib import Path',
-            'sys.path.insert(0, os.path.join(os.environ["ENGINE_ROOT"], "scripts"))',
-            'from catalog_manager import sync_catalog_incremental',
-            'tid = int(os.environ["TENANT_ID"])',
-            'src = os.environ.get("SOURCE_DIR") or None',
-            'up_dir = Path(os.environ["UPLOAD_DIR"])',
-            'extras = [p for p in up_dir.iterdir() if p.is_file() and not p.name.startswith(".")] if up_dir.exists() else []',
-            'summary = sync_catalog_incremental(Path(src) if src else None, dry_run=False, tenant_id=tid, extra_files=extras)',
-            'print(json.dumps(summary, ensure_ascii=False))',
-          ].join('\n')
+        let stdout = ''
+        if (getVideoEngineRpcSocket()) {
+          const rpcRes = await callVideoEngineRpc(
+            body.action === 'sync_catalog_now' ? 'catalog_sync' : 'catalog_classify',
+            {
+              tenantId: scope.company.id,
+              sourceDir: curSettings.sourceDir || '',
+              uploadDir,
+            },
+            120_000,
+            getWorkerSecret(),
+          )
+          if (rpcRes.exitCode !== 0) {
+            throw new VideoDomainError('ENGINE_RPC_ERROR', rpcRes.stderr || '素材库操作失败。', 502)
+          }
+          stdout = rpcRes.stdout
         } else {
-          pyScript = [
-            'import os, json, sys',
-            'from pathlib import Path',
-            'sys.path.insert(0, os.path.join(os.environ["ENGINE_ROOT"], "scripts"))',
-            'from engine_config import get_tenant_catalog_path',
-            'from classify_catalog_products import classify_assets_in_place',
-            'tid = int(os.environ["TENANT_ID"])',
-            'cat_path = get_tenant_catalog_path(tid)',
-            'if not cat_path.exists(): print(json.dumps({"classified": 0})); sys.exit(0)',
-            'doc = json.loads(cat_path.read_text(encoding="utf-8"))',
-            'assets = doc.get("assets") or []',
-            'res = classify_assets_in_place(assets=assets, tenant_id=tid, only_uncategorized=True)',
-            'tmp = cat_path.with_suffix(".tmp")',
-            'tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")',
-            'tmp.replace(cat_path)',
-            'print(json.dumps(res if isinstance(res, dict) else {"classified": int(res or 0)}, ensure_ascii=False))',
-          ].join('\n')
+          let pyScript = ''
+          if (body.action === 'sync_catalog_now') {
+            pyScript = [
+              'import os, json, sys',
+              'from pathlib import Path',
+              'sys.path.insert(0, os.path.join(os.environ["ENGINE_ROOT"], "scripts"))',
+              'from catalog_manager import sync_catalog_incremental',
+              'tid = int(os.environ["TENANT_ID"])',
+              'src = os.environ.get("SOURCE_DIR") or None',
+              'up_dir = Path(os.environ["UPLOAD_DIR"])',
+              'extras = [p for p in up_dir.iterdir() if p.is_file() and not p.name.startswith(".")] if up_dir.exists() else []',
+              'summary = sync_catalog_incremental(Path(src) if src else None, dry_run=False, tenant_id=tid, extra_files=extras)',
+              'print(json.dumps(summary, ensure_ascii=False))',
+            ].join('\n')
+          } else {
+            pyScript = [
+              'import os, json, sys',
+              'from pathlib import Path',
+              'sys.path.insert(0, os.path.join(os.environ["ENGINE_ROOT"], "scripts"))',
+              'from engine_config import get_tenant_catalog_path',
+              'from classify_catalog_products import classify_assets_in_place',
+              'tid = int(os.environ["TENANT_ID"])',
+              'cat_path = get_tenant_catalog_path(tid)',
+              'if not cat_path.exists(): print(json.dumps({"classified": 0})); sys.exit(0)',
+              'doc = json.loads(cat_path.read_text(encoding="utf-8"))',
+              'assets = doc.get("assets") or []',
+              'res = classify_assets_in_place(assets=assets, tenant_id=tid, only_uncategorized=True)',
+              'tmp = cat_path.with_suffix(".tmp")',
+              'tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")',
+              'tmp.replace(cat_path)',
+              'print(json.dumps(res if isinstance(res, dict) else {"classified": int(res or 0)}, ensure_ascii=False))',
+            ].join('\n')
+          }
+          const execRes = await execFileAsync(pyBin, ['-c', pyScript], {
+            cwd: engineRoot,
+            timeout: 120_000,
+            env: {
+              ...process.env,
+              ENGINE_ROOT: engineRoot,
+              TENANT_ID: String(scope.company.id),
+              SOURCE_DIR: curSettings.sourceDir || '',
+              UPLOAD_DIR: uploadDir,
+            },
+          })
+          stdout = execRes.stdout
         }
-        const { stdout } = await execFileAsync(pyBin, ['-c', pyScript], {
-          cwd: engineRoot,
-          timeout: 120_000,
-          env: {
-            ...process.env,
-            ENGINE_ROOT: engineRoot,
-            TENANT_ID: String(scope.company.id),
-            SOURCE_DIR: curSettings.sourceDir || '',
-            UPLOAD_DIR: uploadDir,
-          },
-        })
         _catalogAssetsCache.delete(scope.company.id)
         const refreshed = await store.getSettings()
         const enrichedItems = await enrichCatalogItemsWithThumbnails(
@@ -1746,22 +1766,41 @@ export async function handleVideoAudioAPI(request: Request, companySlug: string)
         const cached = await stat(wavPath).catch(() => null)
         // Do not cache Gemini failures as successful Gemini previews.
         if (!cached?.isFile() || !outcome.providerUsed || outcome.fallbackReason) {
-          const pyBin = path.join(engineRoot, '.venv', 'bin', 'python')
-          const stdout = await new Promise<string>((resolve, reject) => {
-            const child = spawn(pyBin, ['scripts/speech_provider.py'], { cwd: engineRoot, stdio: ['pipe', 'pipe', 'pipe'] })
-            let output = ''
-            const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error('配音试听超时，请重试。')) }, 90_000)
-            child.stdout.on('data', (chunk: Buffer) => { output += chunk.toString('utf8') })
-            child.stderr.resume()
-            child.on('error', () => { clearTimeout(timer); reject(new Error('配音引擎暂不可用。')) })
-            child.on('close', (code) => {
-              clearTimeout(timer)
-              if (code !== 0) reject(new Error('配音试听失败，请检查配音引擎与网络。'))
-              else resolve(output)
+          let stdout = ''
+          if (getVideoEngineRpcSocket()) {
+            let rpcRes
+            try {
+              rpcRes = await callVideoEngineRpc(
+                'tts_preview',
+                { stdinJson: { ...requestPayload, outPath: wavPath } },
+                90_000,
+                getWorkerSecret(),
+              )
+            } catch {
+              throw new Error('配音引擎暂不可用。')
+            }
+            if (rpcRes.exitCode !== 0) {
+              throw new Error('配音试听失败，请检查配音引擎与网络。')
+            }
+            stdout = rpcRes.stdout
+          } else {
+            const pyBin = path.join(engineRoot, '.venv', 'bin', 'python')
+            stdout = await new Promise<string>((resolve, reject) => {
+              const child = spawn(pyBin, ['scripts/speech_provider.py'], { cwd: engineRoot, stdio: ['pipe', 'pipe', 'pipe'] })
+              let output = ''
+              const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error('配音试听超时，请重试。')) }, 90_000)
+              child.stdout.on('data', (chunk: Buffer) => { output += chunk.toString('utf8') })
+              child.stderr.resume()
+              child.on('error', () => { clearTimeout(timer); reject(new Error('配音引擎暂不可用。')) })
+              child.on('close', (code) => {
+                clearTimeout(timer)
+                if (code !== 0) reject(new Error('配音试听失败，请检查配音引擎与网络。'))
+                else resolve(output)
+              })
+              child.stdin.on('error', () => {})
+              child.stdin.end(JSON.stringify({ ...requestPayload, outPath: wavPath }))
             })
-            child.stdin.on('error', () => {})
-            child.stdin.end(JSON.stringify({ ...requestPayload, outPath: wavPath }))
-          })
+          }
           outcome = JSON.parse(stdout.trim())
           await writeFile(metaPath, JSON.stringify(outcome))
         }
@@ -1803,10 +1842,25 @@ export async function handleVideoImageAIAPI(request: Request, companySlug: strin
     const tenantGeminiModelName = `GEMINI_IMAGE_MODEL${tenantSuffix}`
     const tenantGeminiSizeName = `GEMINI_IMAGE_SIZE${tenantSuffix}`
 
+    const buildDirectorStatus = (secrets: Record<string, string>) => {
+      const tenantKey = secrets[tenantGeminiKeyName] || ''
+      const globalKey = secrets.GEMINI_DIRECTOR_API_KEY || ''
+      return {
+        connected: Boolean(tenantKey || globalKey),
+        source: tenantKey ? 'tenant' : globalKey ? 'global' : 'none',
+        tenantConnected: Boolean(tenantKey),
+        globalConnected: Boolean(globalKey),
+        tenantMaskedKey: maskSecret(tenantKey),
+        globalMaskedKey: maskSecret(globalKey),
+        model: 'gemini-4-hydrogen',
+      } as const
+    }
+
     const buildProvidersStatus = async (
       cfg: VideoImageAIConfig,
+      secretsOverride?: Record<string, string>,
     ): Promise<VideoImageProviderStatus[]> => {
-      const secrets = await readEngineEnvAndRuntimeSecrets()
+      const secrets = secretsOverride || (await readEngineEnvAndRuntimeSecrets())
       const hfToken = secrets.HF_TOKEN || ''
       // Nano Banana 3 密钥按公司严格隔离，仅当前企业手动配置过才可用
       const geminiKey = secrets[tenantGeminiKeyName] || ''
@@ -1841,11 +1895,13 @@ export async function handleVideoImageAIAPI(request: Request, companySlug: strin
     }
 
     if (request.method === 'GET') {
-      const [settings, projects] = await Promise.all([
+      const [settings, projects, secrets] = await Promise.all([
         store.getSettings(),
         store.listProjects('', ''),
+        readEngineEnvAndRuntimeSecrets(),
       ])
-      const providers = await buildProvidersStatus(settings.imageAIConfig)
+      const providers = await buildProvidersStatus(settings.imageAIConfig, secrets)
+      const directorStatus = buildDirectorStatus(secrets)
 
       // 汇总本企业近期视频分镜中的 AI 生图记录与状态
       const recentRecords: Array<Record<string, unknown>> = []
@@ -1883,6 +1939,7 @@ export async function handleVideoImageAIAPI(request: Request, companySlug: strin
       return NextResponse.json({
         imageAIConfig: settings.imageAIConfig,
         providers,
+        directorStatus,
         recentRecords,
       })
     }
@@ -1896,8 +1953,14 @@ export async function handleVideoImageAIAPI(request: Request, companySlug: strin
       if (typeof body.geminiApiKey === 'string') {
         keyPatch[tenantGeminiKeyName] = body.geminiApiKey.trim() ? body.geminiApiKey.trim() : null
       }
+      if (typeof body.globalDirectorApiKey === 'string') {
+        keyPatch.GEMINI_DIRECTOR_API_KEY = body.globalDirectorApiKey.trim()
+          ? body.globalDirectorApiKey.trim()
+          : null
+      }
       if (body.clearKey === 'HF_TOKEN') keyPatch.HF_TOKEN = null
       if (body.clearKey === 'GEMINI_API_KEY') keyPatch[tenantGeminiKeyName] = null
+      if (body.clearKey === 'GEMINI_DIRECTOR_API_KEY') keyPatch.GEMINI_DIRECTOR_API_KEY = null
 
       if (Object.keys(keyPatch).length > 0) {
         await saveEngineRuntimeSecrets(keyPatch)
@@ -1920,8 +1983,10 @@ export async function handleVideoImageAIAPI(request: Request, companySlug: strin
         allowPaidImageFallback:
           cfgPatch.allowPaidFallback !== undefined ? Boolean(cfgPatch.allowPaidFallback) : undefined,
       })
-      const providers = await buildProvidersStatus(settings.imageAIConfig)
-      return NextResponse.json({ imageAIConfig: settings.imageAIConfig, providers })
+      const secrets = await readEngineEnvAndRuntimeSecrets()
+      const providers = await buildProvidersStatus(settings.imageAIConfig, secrets)
+      const directorStatus = buildDirectorStatus(secrets)
+      return NextResponse.json({ imageAIConfig: settings.imageAIConfig, providers, directorStatus })
     }
 
     if (request.method === 'POST') {
@@ -1930,19 +1995,29 @@ export async function handleVideoImageAIAPI(request: Request, companySlug: strin
       const secrets = await readEngineEnvAndRuntimeSecrets()
 
       if (providerId === 'hf_flux_free') {
-        const pyBin = path.join(engineRoot, '.venv', 'bin', 'python')
-        const pyProbe = [
-          'import sys; sys.path.insert(0, "scripts")',
-          'from providers.image_providers import HuggingFaceFluxFreeAdapter',
-          'ad = HuggingFaceFluxFreeAdapter()',
-          'ad._get_client(force_reconnect=True)',
-          'print("OK|" + ("token" if ad.has_token else "anon"))',
-        ].join('; ')
         try {
-          const { stdout } = await execFileAsync(pyBin, ['-c', pyProbe], {
-            cwd: engineRoot,
-            timeout: 22_000,
-          })
+          let stdout = ''
+          if (getVideoEngineRpcSocket()) {
+            const rpcRes = await callVideoEngineRpc('hf_probe', {}, 22_000, getWorkerSecret())
+            if (rpcRes.exitCode !== 0) {
+              throw new Error(rpcRes.stderr || 'HuggingFace 探针执行失败')
+            }
+            stdout = rpcRes.stdout
+          } else {
+            const pyBin = path.join(engineRoot, '.venv', 'bin', 'python')
+            const pyProbe = [
+              'import sys; sys.path.insert(0, "scripts")',
+              'from providers.image_providers import HuggingFaceFluxFreeAdapter',
+              'ad = HuggingFaceFluxFreeAdapter()',
+              'ad._get_client(force_reconnect=True)',
+              'print("OK|" + ("token" if ad.has_token else "anon"))',
+            ].join('; ')
+            const execRes = await execFileAsync(pyBin, ['-c', pyProbe], {
+              cwd: engineRoot,
+              timeout: 22_000,
+            })
+            stdout = execRes.stdout
+          }
           const mode = stdout.includes('token') ? 'Token 认证模式' : '免密匿名模式'
           return NextResponse.json({
             ok: true,
@@ -1954,6 +2029,35 @@ export async function handleVideoImageAIAPI(request: Request, companySlug: strin
             message: `连接受阻：${e instanceof Error ? e.message.slice(0, 140) : '网络超时'}`,
           })
         }
+      }
+
+      if (providerId === 'gemini_director') {
+        const tenantKey = secrets[tenantGeminiKeyName] || ''
+        const globalKey = secrets.GEMINI_DIRECTOR_API_KEY || ''
+        const key = tenantKey || globalKey
+        if (!key) {
+          return NextResponse.json({
+            ok: false,
+            message: '尚未配置本公司或全公司共享的 Gemini 编导密钥，请先点击「配置 API Key」录入。',
+          })
+        }
+        const resp = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen',
+          {
+            headers: { 'x-goog-api-key': key },
+          },
+        ).catch(() => null)
+        if (resp?.ok) {
+          const sourceLabel = tenantKey ? '本公司专属密钥' : '全公司共享编导密钥'
+          return NextResponse.json({
+            ok: true,
+            message: `Gemini 4 Hydrogen 编导密钥验证通过（使用${sourceLabel}）。`,
+          })
+        }
+        return NextResponse.json({
+          ok: false,
+          message: `Gemini 编导密钥校验未通过 (HTTP ${resp?.status || '网络连接失败'})，请检查密钥与网络。`,
+        })
       }
 
       if (providerId === 'gemini_nano_banana') {
@@ -2355,11 +2459,22 @@ export async function handleVideoMaterialCollect(request: Request, companySlug: 
         throw new VideoDomainError('EMPTY_KEYWORD', '请输入要搜集的素材关键词。', 400)
       }
 
-      const { stdout } = await execFileAsync(
-        pyBin,
-        [scriptPath, 'search', '--platform', platform, '--keyword', keyword, '--limit', String(limit)],
-        { cwd: engineRoot, env: { ...process.env, PATH: process.env.PATH + ':/opt/homebrew/bin:/usr/local/bin' }, timeout: 55_000, maxBuffer: 4 * 1024 * 1024 },
-      )
+      const rpcArgs = ['search', '--platform', platform, '--keyword', keyword, '--limit', String(limit)]
+      let stdout = ''
+      if (getVideoEngineRpcSocket()) {
+        const rpcRes = await callVideoEngineRpc('net_media', { args: rpcArgs }, 55_000, getWorkerSecret())
+        if (rpcRes.exitCode !== 0) {
+          throw new Error(rpcRes.stderr || '素材搜索失败')
+        }
+        stdout = rpcRes.stdout
+      } else {
+        const execRes = await execFileAsync(
+          pyBin,
+          [scriptPath, ...rpcArgs],
+          { cwd: engineRoot, env: { ...process.env, PATH: process.env.PATH + ':/opt/homebrew/bin:/usr/local/bin' }, timeout: 55_000, maxBuffer: 4 * 1024 * 1024 },
+        )
+        stdout = execRes.stdout
+      }
       const parsed = JSON.parse((stdout || '').trim() || '{"ok":false,"items":[]}')
       return NextResponse.json(parsed)
     }
@@ -2395,28 +2510,38 @@ export async function handleVideoMaterialCollect(request: Request, companySlug: 
       )
       await mkdir(targetDir, { recursive: true })
 
-      const { stdout } = await execFileAsync(
-        pyBin,
-        [
-          scriptPath,
-          'import',
-          '--platform',
-          platform,
-          '--target-dir',
-          targetDir,
-          '--title',
-          title,
-          '--video-id',
-          videoId,
-          '--page-url',
-          pageUrl,
-          '--download-urls-json',
-          JSON.stringify(downloadUrls),
-          '--max-sec',
-          String(maxSec),
-        ],
-        { cwd: engineRoot, env: { ...process.env, PATH: process.env.PATH + ':/opt/homebrew/bin:/usr/local/bin' }, timeout: 120_000, maxBuffer: 4 * 1024 * 1024 },
-      )
+      const rpcArgs = [
+        'import',
+        '--platform',
+        platform,
+        '--target-dir',
+        targetDir,
+        '--title',
+        title,
+        '--video-id',
+        videoId,
+        '--page-url',
+        pageUrl,
+        '--download-urls-json',
+        JSON.stringify(downloadUrls),
+        '--max-sec',
+        String(maxSec),
+      ]
+      let stdout = ''
+      if (getVideoEngineRpcSocket()) {
+        const rpcRes = await callVideoEngineRpc('net_media', { args: rpcArgs }, 120_000, getWorkerSecret())
+        if (rpcRes.exitCode !== 0) {
+          throw new Error(rpcRes.stderr || '素材导入失败')
+        }
+        stdout = rpcRes.stdout
+      } else {
+        const execRes = await execFileAsync(
+          pyBin,
+          [scriptPath, ...rpcArgs],
+          { cwd: engineRoot, env: { ...process.env, PATH: process.env.PATH + ':/opt/homebrew/bin:/usr/local/bin' }, timeout: 120_000, maxBuffer: 4 * 1024 * 1024 },
+        )
+        stdout = execRes.stdout
+      }
       const result = JSON.parse((stdout || '').trim() || '{"ok":false}')
       if (!result.ok) return NextResponse.json(result)
       invalidateUploadedFootageCache(scope.company.id)
@@ -2477,7 +2602,7 @@ export async function handleVideoCopyDraftAPI(request: Request, companySlug: str
     const pyBin = path.join(engineRoot, '.venv', 'bin', 'python')
     const scriptPath = path.join(engineRoot, 'scripts', 'copywriter.py')
 
-    const stdinPayload = JSON.stringify({
+    const stdinObj = {
       topic,
       audience: String(body.targetAudience || '别墅业主、自建房业主、设计师与工程采购方').trim(),
       companyName: scope.company.name,
@@ -2491,51 +2616,79 @@ export async function handleVideoCopyDraftAPI(request: Request, companySlug: str
         ? body.excludeArchetypes.map(String)
         : [],
       showBrand: Boolean(body.showBrand),
-    })
+    }
 
-    const rawStdout = await new Promise<string>((resolve, reject) => {
-      const child = spawn(pyBin, [scriptPath, '--stdin-json'], {
-        cwd: engineRoot,
-        stdio: ['pipe', 'pipe', 'pipe'],
-      })
-      let out = ''
-      let err = ''
-      const timer = setTimeout(() => {
-        child.kill('SIGKILL')
-        reject(new VideoDomainError('COPY_TIMEOUT', 'Gemini 文案生成超时，请稍后重试。', 504))
-      }, 72000)
-
-      child.stdout.setEncoding('utf8')
-      child.stderr.setEncoding('utf8')
-      child.stdout.on('data', (chunk: string) => { out += chunk })
-      child.stderr.on('data', (chunk: string) => { err += chunk })
-      child.on('error', () => {
-        clearTimeout(timer)
-        reject(new VideoDomainError('COPY_START_FAILED', '文案服务暂时无法启动，请稍后重试。', 503))
-      })
-      child.on('close', (code) => {
-        clearTimeout(timer)
-        if (code !== 0) {
-          let message = '文案生成失败，请稍后重试或直接输入文案。'
-          try {
-            const detail = JSON.parse(err.trim().split('\n').pop() || '{}').error
-            if (typeof detail === 'string' && /^(Gemini |尚未配置 Gemini )/.test(detail)
-              && detail.length < 140 && !/[\r\n/\\]/.test(detail)) message = detail
-          } catch {
-            // Never expose subprocess output, paths or provider payloads to the browser.
-          }
-          reject(new VideoDomainError('COPY_GEN_FAILED', message, 502))
-          return
+    let rawStdout = ''
+    if (getVideoEngineRpcSocket()) {
+      let rpcRes
+      try {
+        rpcRes = await callVideoEngineRpc(
+          'copy_draft',
+          { stdinJson: stdinObj },
+          72_000,
+          getWorkerSecret(),
+        )
+      } catch {
+        throw new VideoDomainError('COPY_START_FAILED', '文案服务暂时无法启动，请稍后重试。', 503)
+      }
+      if (rpcRes.exitCode !== 0) {
+        let message = '文案生成失败，请稍后重试或直接输入文案。'
+        try {
+          const detail = JSON.parse(rpcRes.stderr.trim().split('\n').pop() || '{}').error
+          if (typeof detail === 'string' && /^(Gemini |尚未配置 Gemini )/.test(detail)
+            && detail.length < 140 && !/[\r\n/\\]/.test(detail)) message = detail
+        } catch {
+          // Never expose subprocess output, paths or provider payloads to the browser.
         }
-        resolve(out)
+        throw new VideoDomainError('COPY_GEN_FAILED', message, 502)
+      }
+      rawStdout = rpcRes.stdout
+    } else {
+      const stdinPayload = JSON.stringify(stdinObj)
+      rawStdout = await new Promise<string>((resolve, reject) => {
+        const child = spawn(pyBin, [scriptPath, '--stdin-json'], {
+          cwd: engineRoot,
+          stdio: ['pipe', 'pipe', 'pipe'],
+        })
+        let out = ''
+        let err = ''
+        const timer = setTimeout(() => {
+          child.kill('SIGKILL')
+          reject(new VideoDomainError('COPY_TIMEOUT', 'Gemini 文案生成超时，请稍后重试。', 504))
+        }, 72000)
+
+        child.stdout.setEncoding('utf8')
+        child.stderr.setEncoding('utf8')
+        child.stdout.on('data', (chunk: string) => { out += chunk })
+        child.stderr.on('data', (chunk: string) => { err += chunk })
+        child.on('error', () => {
+          clearTimeout(timer)
+          reject(new VideoDomainError('COPY_START_FAILED', '文案服务暂时无法启动，请稍后重试。', 503))
+        })
+        child.on('close', (code) => {
+          clearTimeout(timer)
+          if (code !== 0) {
+            let message = '文案生成失败，请稍后重试或直接输入文案。'
+            try {
+              const detail = JSON.parse(err.trim().split('\n').pop() || '{}').error
+              if (typeof detail === 'string' && /^(Gemini |尚未配置 Gemini )/.test(detail)
+                && detail.length < 140 && !/[\r\n/\\]/.test(detail)) message = detail
+            } catch {
+              // Never expose subprocess output, paths or provider payloads to the browser.
+            }
+            reject(new VideoDomainError('COPY_GEN_FAILED', message, 502))
+            return
+          }
+          resolve(out)
+        })
+        child.stdin.on('error', () => {
+          clearTimeout(timer)
+          child.kill()
+          reject(new VideoDomainError('COPY_INPUT_FAILED', '文案服务连接中断，请重试。', 502))
+        })
+        child.stdin.end(stdinPayload)
       })
-      child.stdin.on('error', () => {
-        clearTimeout(timer)
-        child.kill()
-        reject(new VideoDomainError('COPY_INPUT_FAILED', '文案服务连接中断，请重试。', 502))
-      })
-      child.stdin.end(stdinPayload)
-    })
+    }
 
     const parsed = JSON.parse(rawStdout.trim())
     return NextResponse.json(parsed)

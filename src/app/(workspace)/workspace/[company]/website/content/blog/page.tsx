@@ -1,3 +1,4 @@
+import { contentLanguageName, workspaceContentLanguages } from '@/platform/workspace-content-languages'
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -91,6 +92,8 @@ export default async function BlogManagementPage({
       where: { tenant: { equals: company.id } },
     }),
   ])
+  const languages = await workspaceContentLanguages(payload, user, 'posts', company.id,
+    records.docs.map((item) => item.id), company.defaultLocale, company.enabledLocales)
   const totalPages = Math.max(records.totalPages, 1)
   if (page > totalPages) redirect(makeHref(totalPages))
 
@@ -142,8 +145,8 @@ export default async function BlogManagementPage({
         </div>
       </form>
       <WorkspaceTable
-        asyncTranslation
-        bulkTranslateURL={canEdit ? `/api/workspace/${slug}/translations/posts` : undefined}
+        asyncTranslation={!userHasRole(user, ['customer'])}
+        bulkTranslateURL={canEdit && !userHasRole(user, ['customer']) ? `/api/workspace/${slug}/translations/posts` : undefined}
         bulkDeleteURL={canDelete ? `/api/workspace/${slug}/blog/bulk` : undefined}
         ariaLabel="博客列表"
 
@@ -171,7 +174,15 @@ export default async function BlogManagementPage({
         pageSize={contentListPageSize}
         previousHref={records.hasPrevPage ? makeHref(page - 1) : undefined}
         rows={records.docs.map((item) => {
-          const title = item.title?.trim() || '未命名博客'
+          const other = languages.get(item.id)
+          const currentTitle = item.title?.trim()
+          const title = currentTitle || (item._status === 'published' ? other?.title : undefined) || '未命名博客'
+          const languageLabel = currentTitle
+            ? contentLanguageName(company.defaultLocale)
+            : other && item._status === 'published'
+              ? contentLanguageName(other.locale) + ' · 当前语言未填写'
+              : contentLanguageName(company.defaultLocale) + ' · 未填写'
+          const translationLabel = company.enabledLocales.length === 1 ? '单语内容' : currentTitle && other ? '已翻译' : '未翻译'
           const imageURL = contentMediaURL(item.heroImage)
           const categoryName =
             item.categories
@@ -182,7 +193,7 @@ export default async function BlogManagementPage({
               )
               .join('、') || '未分类'
           return {
-            canTranslate: canEdit,
+            canTranslate: canEdit && !userHasRole(user, ['customer']),
             id: item.id,
             label: title,
             cells: [
@@ -191,10 +202,11 @@ export default async function BlogManagementPage({
                 description={item.meta?.description}
                 imageURL={imageURL}
                 title={title}
+                languageLabel={languageLabel}
               />,
               categoryName,
 
-              '未翻译',
+              translationLabel,
               <ContentUpdatedAt key="updated" value={item.updatedAt} />,
             ],
             details: [
@@ -203,6 +215,7 @@ export default async function BlogManagementPage({
 
               { label: '博客摘要', value: item.meta?.description || '—' },
 
+              { label: '内容语言', value: languageLabel },
               { label: '发布状态', value: item._status === 'published' ? '已发布' : '草稿' },
               { label: '更新时间', value: contentUpdatedAt(item.updatedAt) },
             ],

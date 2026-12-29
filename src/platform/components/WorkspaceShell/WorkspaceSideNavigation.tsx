@@ -275,6 +275,7 @@ export function WorkspaceSideNavigation({
             icon: Package,
             active: path.startsWith('/content'),
           },
+          { href: `${base}/media`, label: '企业图片', icon: ImagePlus, active: path === '/media' },
           { href: `${base}/profile`, label: 'SEO 文案', icon: Settings, active: path === '/profile' },
           { href: `${base}/about`, label: '关于我们', icon: UsersRound, active: path === '/about' },
           { href: `${base}/faqs`, label: '常见问题', icon: CircleHelp, active: path === '/faqs' },

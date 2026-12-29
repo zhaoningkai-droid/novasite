@@ -477,3 +477,38 @@
   .executive-rfq .site-rfq{grid-template-columns:1fr;padding:22px}
 }
 .legacy-preview-notice { background: #eaf3ff; color: #234b7b; font-size: 14px; padding: 12px 24px; text-align: center; }
+
+[data-site-faqs] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+[data-site-faqs] .site-card {
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+}
+
+[data-site-faqs] .site-card__body {
+  padding: 24px 26px;
+}
+
+[data-site-faqs] h2,
+[data-site-faqs] h3 {
+  font-size: 18px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 10px;
+  letter-spacing: -0.01em;
+}
+
+[data-site-faqs] p {
+  font-size: 14px;
+  line-height: 1.8;
+  color: #475569;
+  margin: 0;
+}

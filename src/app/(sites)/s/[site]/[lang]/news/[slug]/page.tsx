@@ -1,3 +1,4 @@
+import { geoDisplayContent } from '@/platform/geo/display-content'
 import { detailAlternates } from '@/platform/commercial/detail-seo'
 import { renderSelectedTemplate } from '@/platform/new-templates/selected'
 import configPromise from '@payload-config'
@@ -7,7 +8,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import RichText from '@/components/RichText'
-import { copy, getBaseURL, getSite, isSiteLocale, jsonLD, locales, siteHref } from '@/platform/site'
+import { copy, getBaseURL, getSite, isSiteLocale, jsonLD, siteHref } from '@/platform/site'
 import { ExecutiveTenantStoryDetail } from '@/platform/legacy-templates/ExecutiveTenantPages'
 
 type Props = { params: Promise<{ lang: string; site: string; slug: string }> }
@@ -63,6 +64,7 @@ export default async function NewsDetailPage({ params }: Props) {
 
   const item = await getNews(site.id, slug, lang)
   if (!item) notFound()
+  const data = geoDisplayContent(item.content, lang, slug, item.title)
   const selectedTemplateKey =
     site.selectedTemplate && typeof site.selectedTemplate === 'object'
       ? site.selectedTemplate.key
@@ -102,7 +104,7 @@ export default async function NewsDetailPage({ params }: Props) {
       date: entry.publishedAt ? new Date(entry.publishedAt).toLocaleDateString(lang) : '',
       image: typeof entry.cover === 'object' && entry.cover?.url ? entry.cover.url : null,
     }))
-    const body = <RichText data={item.content} enableGutter={false} />
+    const body = <RichText data={data} enableGutter={false} />
     return (
       <ExecutiveTenantStoryDetail
         body={body}
@@ -150,7 +152,7 @@ export default async function NewsDetailPage({ params }: Props) {
       </section>
       <article className="site-section site-section--white">
         <div className="site-wrap site-article">
-          <RichText data={item.content} enableGutter={false} />
+          <RichText data={data} enableGutter={false} />
         </div>
       </article>
       <script dangerouslySetInnerHTML={{ __html: jsonLD(schema) }} type="application/ld+json" />

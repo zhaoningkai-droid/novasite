@@ -1,3 +1,4 @@
+import { geoDisplayContent } from '@/platform/geo/display-content'
 import { detailAlternates } from '@/platform/commercial/detail-seo'
 import { renderSelectedTemplate } from '@/platform/new-templates/selected'
 import configPromise from '@payload-config'
@@ -7,7 +8,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import RichText from '@/components/RichText'
-import { copy, getBaseURL, getSite, isSiteLocale, jsonLD, locales, siteHref } from '@/platform/site'
+import { copy, getBaseURL, getSite, isSiteLocale, jsonLD, siteHref } from '@/platform/site'
 
 type Props = { params: Promise<{ lang: string; site: string; slug: string }> }
 
@@ -45,7 +46,8 @@ export default async function ArticlePage({ params }: Props) {
   const post = await getPost(site.id, slug, lang)
   if (!post) notFound()
   const url = `${getBaseURL(site, siteSlug)}/${lang}/blog/${post.slug}`
+  const data = geoDisplayContent(post.content, lang, slug, post.title)
   const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: post.title, description: post.meta?.description, datePublished: post.publishedAt, dateModified: post.updatedAt, mainEntityOfPage: url, publisher: { '@type': 'Organization', name: site.branding.companyName } }
 
-  return <main><section className="site-page-hero"><div className="site-wrap site-article__heading"><Link className="site-eyebrow" href={siteHref(siteSlug, lang, '/blog')}>← {copy[lang].blog}</Link><h1>{post.title}</h1><p>{post.publishedAt ? new Date(post.publishedAt).toLocaleDateString(lang, { dateStyle: 'long' }) : ''}</p></div></section><article className="site-section site-section--white"><div className="site-wrap site-article"><RichText data={post.content} enableGutter={false} /></div></article><script dangerouslySetInnerHTML={{ __html: jsonLD(schema) }} type="application/ld+json" /></main>
+  return <main><section className="site-page-hero"><div className="site-wrap site-article__heading"><Link className="site-eyebrow" href={siteHref(siteSlug, lang, '/blog')}>← {copy[lang].blog}</Link><h1>{post.title}</h1><p>{post.publishedAt ? new Date(post.publishedAt).toLocaleDateString(lang, { dateStyle: 'long' }) : ''}</p></div></section><article className="site-section site-section--white"><div className="site-wrap site-article"><RichText data={data} enableGutter={false} /></div></article><script dangerouslySetInnerHTML={{ __html: jsonLD(schema) }} type="application/ld+json" /></main>
 }

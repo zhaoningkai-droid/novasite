@@ -1,3 +1,4 @@
+import { isSiteLocale } from '@/platform/site-locales'
 import { APIError, type Endpoint } from 'payload'
 import { commercialEnabled } from '@/platform/commercial/rules'
 import { inquiryPool } from '@/platform/inquiry/persist'
@@ -96,10 +97,12 @@ export const submitInquiryEndpoint: Endpoint = {
       return Response.json({ error: 'Please complete the required fields.' }, { status: 400 })
     }
 
-    const productModel = input.product
+    const visitorLocale = typeof body.visitorLocale === 'string' && isSiteLocale(body.visitorLocale) ? body.visitorLocale : undefined
+    let productModel = input.product
     if (productID) {
       const products = await req.payload.find({
         collection: 'products',
+        ...(visitorLocale ? { locale: visitorLocale, fallbackLocale: site.defaultLocale && isSiteLocale(site.defaultLocale) ? site.defaultLocale : 'en' } : {}),
         depth: 0,
         limit: 1,
         overrideAccess: true,
@@ -113,6 +116,8 @@ export const submitInquiryEndpoint: Endpoint = {
         },
       })
       if (!products.docs[0]) return Response.json({ error: 'Invalid product.' }, { status: 400 })
+      const product = products.docs[0]
+      productModel = [product.title, product.model].filter(Boolean).join(' · ')
     }
     const data: InquiryData = {
       tenant: site.id,
@@ -126,7 +131,7 @@ export const submitInquiryEndpoint: Endpoint = {
       country: input.country,
       ...(productID ? { product: productID } : {}),
       capacity: input.capacity,
-      message: productModel ? `Interested product: ${productModel}\n\n${message}` : message,
+      message: [productModel ? `Interested product: ${productModel}` : '', visitorLocale ? `Visitor language: ${visitorLocale}` : '', message].filter(Boolean).join('\n\n'),
       sourcePage: input.sourcePage,
       utmSource: input.utmSource,
       utmCampaign: input.utmCampaign,

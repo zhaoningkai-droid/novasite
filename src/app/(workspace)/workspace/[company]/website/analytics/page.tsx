@@ -63,12 +63,12 @@ export default async function CompanyWorkspacePage({ params, searchParams }: Pro
     } }
   }
   const [products, news, cases, blog, leads, { traffic, realtime }] = await Promise.all([
-    payload.find({ collection: 'products', draft: true, limit: 1, locale: 'zh', overrideAccess: false, user, where: { tenant: { equals: company.id } } }),
-    payload.find({ collection: 'news', draft: true, limit: 1, locale: 'zh', overrideAccess: false, user, where: { tenant: { equals: company.id } } }),
-    payload.find({ collection: 'cases', draft: true, limit: 1, locale: 'zh', overrideAccess: false, user, where: { tenant: { equals: company.id } } }),
-    payload.find({ collection: 'posts', draft: true, limit: 1, locale: 'zh', overrideAccess: false, user, where: { tenant: { equals: company.id } } }),
+    payload.find({ collection: 'products', draft: true, limit: 1, locale: company.defaultLocale, overrideAccess: false, user, where: { tenant: { equals: company.id } } }),
+    payload.find({ collection: 'news', draft: true, limit: 1, locale: company.defaultLocale, overrideAccess: false, user, where: { tenant: { equals: company.id } } }),
+    payload.find({ collection: 'cases', draft: true, limit: 1, locale: company.defaultLocale, overrideAccess: false, user, where: { tenant: { equals: company.id } } }),
+    payload.find({ collection: 'posts', draft: true, limit: 1, locale: company.defaultLocale, overrideAccess: false, user, where: { tenant: { equals: company.id } } }),
     readLeadStats(),
     readTraffic(),
   ])
-  return <WorkspaceAnalytics company={company} counts={{ blog: blog.totalDocs, cases: cases.totalDocs, news: news.totalDocs, products: products.totalDocs }} range={range} leads={leads} traffic={traffic} realtime={realtime} refreshedAt={now.toISOString()} />
+  return <WorkspaceAnalytics canConfigureAnalytics={userHasRole(user, ['super-admin', 'site-admin'])} company={company} counts={{ blog: blog.totalDocs, cases: cases.totalDocs, news: news.totalDocs, products: products.totalDocs }} range={range} leads={leads} traffic={traffic} realtime={realtime} refreshedAt={now.toISOString()} />
 }

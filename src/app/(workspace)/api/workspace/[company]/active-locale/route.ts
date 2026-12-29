@@ -30,11 +30,6 @@ export async function POST(
     }
     const body = (await request.json().catch(() => ({}))) as { locale?: unknown }
     const locale = typeof body.locale === 'string' ? body.locale.trim() : ''
-    if (!locale || locale === 'zh') {
-      const response = NextResponse.json({ ok: true, locale: 'zh', managingLocale: null })
-      clearLocaleCookie(response)
-      return response
-    }
     if (!isSiteLocale(locale) || !company.enabledLocales.includes(locale)) {
       return NextResponse.json({ message: '该语言未在当前站点启用。' }, { status: 400 })
     }

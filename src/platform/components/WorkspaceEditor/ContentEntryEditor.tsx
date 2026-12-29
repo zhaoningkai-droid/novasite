@@ -1,6 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { contentLanguageName } from '@/platform/workspace-content-languages-label'
+import type { SiteLocale } from '@/platform/site-locales'
 import {
   ArrowLeft,
   Check,
@@ -13,7 +16,7 @@ import {
 import { useRef, useState } from 'react'
 
 import { ContentCover, ContentCoverUploader } from '../ContentCoverUploader/ContentCoverUploader'
-import { useWorkspaceUnsaved } from './useWorkspaceUnsaved'
+import { allowWorkspaceNavigation, useWorkspaceUnsaved } from './useWorkspaceUnsaved'
 import {
   createWorkspaceDraftKey,
   readWorkspaceResponse,
@@ -40,13 +43,15 @@ export type ContentEntryInitial = {
 type Props = {
   categories: { id: number; name: string }[]
   companySlug: string
+  sourceLocale?: SiteLocale
   initial?: ContentEntryInitial
   kind: Kind
 }
 const names: Record<Kind, string> = { blog: '博客', cases: '案例', news: '新闻' }
 const signature = (values: object) => JSON.stringify(values)
 
-export function ContentEntryEditor({ categories, companySlug, initial = {}, kind }: Props) {
+export function ContentEntryEditor({ categories, companySlug, sourceLocale = 'zh', initial = {}, kind }: Props) {
+  const router = useRouter()
   const name = names[kind]
   const [category, setCategory] = useState(String(initial.category || ''))
   const [title, setTitle] = useState(initial.title || '')
@@ -120,6 +125,7 @@ export function ContentEntryEditor({ categories, companySlug, initial = {}, kind
     const id = savedIDRef.current
     const bodyChanged = !id || content !== savedContentRef.current
     const body = {
+      sourceLocale,
       category: Number(category),
       ...(bodyChanged ? { bodyText: content } : {}),
       cover: cover?.id ?? null,
@@ -156,12 +162,10 @@ export function ContentEntryEditor({ categories, companySlug, initial = {}, kind
       setSavedSignature(signature(values))
       setErrorMessage(false)
       setMessage(result.message || '当前内容已保存。')
-      if (!id && result.id)
-        window.history.replaceState(
-          {},
-          '',
-          `/workspace/${companySlug}/website/content/${kind}/${result.id}/edit`,
-        )
+      if (!id && result.id) {
+        allowWorkspaceNavigation()
+        router.replace(`/workspace/${companySlug}/website/content/${kind}/${result.id}/edit`)
+      }
     } catch (error) {
       setErrorMessage(true)
       setMessage(workspaceErrorMessage(error))
@@ -195,7 +199,7 @@ export function ContentEntryEditor({ categories, companySlug, initial = {}, kind
           </Link>
           <h1>{savedID ? `编辑${name}` : `新增${name}`}</h1>
           <p>
-            保存草稿不会更新客户网站；发布后立即生效。带 <em>*</em> 的内容为必填。
+            当前编辑语言：{contentLanguageName(sourceLocale)}。保存草稿不会更新客户网站；发布后立即生效。带 <em>*</em> 的内容为必填。
           </p>
         </div>
         <div className="ws-entry-editor__actions">

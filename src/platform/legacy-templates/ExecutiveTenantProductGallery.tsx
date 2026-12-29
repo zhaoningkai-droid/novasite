@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import styles from './product-gallery-caption.module.css'
+import { ImageZoom } from '@/platform/new-templates/ImageZoom'
 
 import type { SiteLocale } from '@/platform/site-locales'
 
@@ -102,6 +103,7 @@ export function ExecutiveTenantProductGallery({
             </button>
           ) : null}
           <div className="ed-product-detail__main-image">
+            <ImageZoom src={current.url} alt={current.alt || title} locale={locale}>
             <Image
               alt={current.alt || title}
               fill
@@ -110,6 +112,7 @@ export function ExecutiveTenantProductGallery({
               src={current.url}
               unoptimized
             />
+            </ImageZoom>
           </div>
           {current.caption ? <div className={styles.caption}>{current.caption}</div> : null}
           {images.length > 1 ? (

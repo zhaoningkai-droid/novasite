@@ -1,14 +1,16 @@
 'use client'
 import { useK712Page, useK712Site } from './TemplateData'
+import { ProductWhatsApp } from '@/platform/inquiry/ProductWhatsApp'
 import { useInquirySubmission } from '@/platform/inquiry/useInquirySubmission'
-import { inquiryRequiredFields, inquiryTextLimits } from '@/platform/inquiry/required-fields'
+import { inquiryFormCopy } from '@/platform/inquiry/form-copy'
+import { tenantInquiryRequiredFields, inquiryTextLimits } from '@/platform/inquiry/required-fields'
 import type { ReactNode } from 'react'
 import type { IndustryPageModel } from '@/platform/industry-templates/model'
 import { DemoAnchor, demoHTML } from '../DemoLink'
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from '../DemoLink'
-import Swiper from 'swiper'
+import Swiper from 'swiper/bundle'
 import rawPages from './inner-data.json'
 import assetMap from './all-assets.json'
 type ImageData = {
@@ -426,7 +428,7 @@ function Certificates({
             </div>
           )}
           <div className="certificate-section">
-            <div className="swiper-container certificate-list" ref={container}>
+            <div className="swiper swiper-container certificate-list" ref={container}>
               <div className="swiper-wrapper">
                 {items.map((item, index) => (
                   <div className="swiper-slide" key={index}>
@@ -514,7 +516,8 @@ function Gallery({ images }: { images: ImageData[] }) {
 export function MessageForm({ contact = false }: { contact?: boolean }) {
   const m = useK712Page()
   const submitInquiry = useInquirySubmission()
-  const required: Record<string, boolean> = inquiryRequiredFields(m?.requiredFields)
+  const required: Record<string, boolean> = tenantInquiryRequiredFields(m?.site || '', m?.requiredFields)
+  const copy = inquiryFormCopy(m?.locale || 'zh')
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState('')
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -525,9 +528,9 @@ export function MessageForm({ contact = false }: { contact?: boolean }) {
       if (sending || m.preview) return
       setSending(true)
       try {
-        if (await submitInquiry(form, m.site)) setMessage('询盘已提交。')
+        if (await submitInquiry(form, m.site, m.locale)) setMessage(copy.success)
       } catch {
-        setMessage('提交失败，请稍后重试。')
+        setMessage(copy.failure)
       } finally {
         setSending(false)
       }
@@ -553,7 +556,7 @@ export function MessageForm({ contact = false }: { contact?: boolean }) {
       <input
         type={type}
         name={key}
-        placeholder={placeholder}
+        placeholder={placeholder + ((m ? Boolean(required[key]) : isRequired) ? ' *' : '')}
         aria-label={placeholder}
         required={m ? Boolean(required[key]) : isRequired}
         maxLength={inquiryTextLimits[key as keyof typeof inquiryTextLimits] || 180}
@@ -572,10 +575,10 @@ export function MessageForm({ contact = false }: { contact?: boolean }) {
             k,
             (
               {
-                country: '国家 *',
-                address: '地址 *',
-                capacity: '采购数量 *',
-                product: '意向产品 *',
+                country: copy.country,
+                address: copy.address,
+                capacity: copy.capacity,
+                product: copy.product,
               } as Record<string, string>
             )[k],
             true,
@@ -588,12 +591,12 @@ export function MessageForm({ contact = false }: { contact?: boolean }) {
       <div className="k712-contact-form pro_bodyb w1200" id="inquiry" style={{ marginTop: 40 }}>
         <div className="innerright">
           <h3 style={{ fontSize: 24, color: '#333', marginBottom: 20 }}>在线留言</h3>
-          <form id="messageForm" className="k712-message-form" onSubmit={submit}>
+          <form method="post" id="messageForm" className="k712-message-form" onSubmit={submit}>
             {extra}
-            <div style={{ marginBottom: 20 }}>{field('name', '您的姓名 *', true)}</div>
-            <div style={{ marginBottom: 20 }}>{field('company', '公司名称')}</div>
-            <div style={{ marginBottom: 20 }}>{field('contact', '电话 *', true, 'tel')}</div>
-            <div style={{ marginBottom: 20 }}>{field('email', '邮箱 *', true, 'email')}</div>
+            <div style={{ marginBottom: 20 }}>{field('name', copy.name, true)}</div>
+            <div style={{ marginBottom: 20 }}>{field('company', copy.company)}</div>
+            <div style={{ marginBottom: 20 }}>{field('contact', copy.phone, true, 'tel')}</div>
+            <div style={{ marginBottom: 20 }}>{field('email', copy.email, true, 'email')}</div>
             <div style={{ marginBottom: 20 }}>
               <textarea
                 required={Boolean(m)}
@@ -601,8 +604,8 @@ export function MessageForm({ contact = false }: { contact?: boolean }) {
                 maxLength={m ? 4000 : 5000}
                 name="message"
                 rows={5}
-                placeholder="需求描述"
-                aria-label="需求描述"
+                placeholder={copy.message}
+                aria-label={copy.message}
               />
             </div>
             {!m && (
@@ -620,7 +623,7 @@ export function MessageForm({ contact = false }: { contact?: boolean }) {
                 type="submit"
                 className="k712-contact-submit"
               >
-                Submit
+                {copy.submit}
               </button>
             </div>
             {message && (
@@ -638,14 +641,14 @@ export function MessageForm({ contact = false }: { contact?: boolean }) {
         <div className={contact ? undefined : 'container-fluid'}>
           <h2>{m?.inquiryTitle || (contact ? '在线留言' : '联系我们')}</h2>
           {m?.inquiryDescription && <p>{m.inquiryDescription}</p>}
-          <form className={contact ? 'k712-message-form' : 'form-horizontal'} onSubmit={submit}>
+          <form method="post" className={contact ? 'k712-message-form' : 'form-horizontal'} onSubmit={submit}>
             {extra}
             <ul className="cl">
-              <li>{field('name', contact ? '您的姓名 *' : '您的姓名*', true)}</li>
-              {contact && <li>{field('company', '公司名称')}</li>}
-              <li>{field('contact', contact ? '电话 *' : 'Phone/WhatsApp*', true, 'tel')}</li>
-              <li>{field('email', contact ? '邮箱 *' : '您的邮箱地址', contact, 'email')}</li>
-              {!contact && <li>{field('company', '公司名称')}</li>}
+              <li>{field('name', copy.name, true)}</li>
+              {contact && <li>{field('company', copy.company)}</li>}
+              <li>{field('contact', copy.phone, true, 'tel')}</li>
+              <li>{field('email', copy.email, contact, 'email')}</li>
+              {!contact && <li>{field('company', copy.company)}</li>}
               <li className="message-li">
                 <textarea
                   required={Boolean(m)}
@@ -653,8 +656,8 @@ export function MessageForm({ contact = false }: { contact?: boolean }) {
                   maxLength={m ? 4000 : 5000}
                   name="message"
                   rows={contact ? 5 : 4}
-                  placeholder="需求描述"
-                  aria-label="需求描述"
+                  placeholder={copy.message}
+                  aria-label={copy.message}
                 />
               </li>
               <li className="submit-li">
@@ -662,7 +665,7 @@ export function MessageForm({ contact = false }: { contact?: boolean }) {
                   <input
                     disabled={sending || Boolean(m?.preview)}
                     type="submit"
-                    value={contact ? 'Submit' : '提交'}
+                    value={copy.submit}
                   />
                 </div>
               </li>
@@ -704,6 +707,7 @@ function ProductDetail({ page }: { page: PageData }) {
             </ul>
           </div>
           <div className="btn_box">
+            {m && <ProductWhatsApp phone={m.contact?.whatsapp} product={m.title} locale={m.locale} disabled={m.demo || m.preview} className="btn_item" />}
             <DemoAnchor
               href={`tel:${site ? site.contact.phone || '' : '123456789'}`}
               className="btn_item lxwm"

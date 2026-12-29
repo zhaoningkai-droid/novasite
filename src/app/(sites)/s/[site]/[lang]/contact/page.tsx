@@ -12,7 +12,7 @@ import { copy, getBaseURL, getSite, isSiteLocale } from '@/platform/site'
 import { RFQForm } from '../RFQForm'
 import { ExecutiveTenantContact } from '@/platform/legacy-templates/ExecutiveTenantPages'
 
-type Props = { params: Promise<{ lang: string; site: string }> }
+type Props = { params: Promise<{ lang: string; site: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }
 
 export async function generateMetadata({ params }: Props) {
   const { site: slug, lang } = await params
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props) {
   return { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical } }
 }
 
-export default async function ContactPage({ params }: Props) {
+export default async function ContactPage({ params, searchParams }: Props) {
   const { lang, site: slug } = await params
   const chineseSite = await zhSite(await params)
   const tr=translator(!!chineseSite)
@@ -39,6 +39,11 @@ export default async function ContactPage({ params }: Props) {
   if (newPage) return newPage
 
   const contact = site.fixedPages?.contactPage
+  const query = searchParams ? await searchParams : {}
+  const rawProductId = Array.isArray(query.productId) ? query.productId[0] : query.productId
+  const productId = rawProductId && /^\d{1,12}$/.test(rawProductId) ? Number(rawProductId) : undefined
+  const rawProductLabel = Array.isArray(query.product) ? query.product[0] : query.product
+  const productLabel = typeof rawProductLabel === 'string' ? rawProductLabel.slice(0, 160) : undefined
   const homepage = site.fixedPages?.homepage as
     { inquiryRequiredFields?: Record<string, boolean> } | undefined
   const t = copy[lang]
@@ -122,6 +127,8 @@ export default async function ContactPage({ params }: Props) {
                 labels={{ send: t.send, sending: t.sending, sent: t.sent, error: t.error }}
                 requiredFields={homepage?.inquiryRequiredFields || {}}
                 site={slug}
+                productId={productId}
+                productLabel={productLabel}
               />
             </div>
           ) : null}

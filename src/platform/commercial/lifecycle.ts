@@ -66,6 +66,8 @@ export async function serviceAction(pool: Pool, b: any, actor: number) {
           return {ok:true,replayed:true}
         }
       }
+      if (row.offer_snapshot && amount !== Number(row.offer_snapshot.renewalFen))
+        throw new CommercialError('续费金额与成交时约定不一致')
       if (!end || !paid || !amount || !uuid(b.requestId) || end < businessDate() || (row.end_text && end<=row.end_text)) throw new CommercialError('新到期日须不早于今天且晚于原到期日，收款日期和金额必须填写')
       await conn.query(`INSERT INTO platform_commercial.receipts(id,tenant_id,kind,amount_fen,paid_at,actor_id,request_id)
         VALUES($1,$2,'renewal',$3,$4,$5,$6)`,[randomUUID(),tenant,amount,paid,actor,b.requestId])

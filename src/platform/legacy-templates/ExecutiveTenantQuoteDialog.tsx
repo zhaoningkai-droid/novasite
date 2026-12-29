@@ -82,7 +82,7 @@ export function ExecutiveTenantQuoteDialog({
     const form = event.currentTarget
     setStatus('sending')
     try {
-      if (await submitInquiry(form, site)) setStatus('sent')
+      if (await submitInquiry(form, site, locale)) setStatus('sent')
     } catch {
       setStatus('error')
     }
@@ -127,7 +127,7 @@ export function ExecutiveTenantQuoteDialog({
             </button>
           </div>
         ) : (
-          <form className="ed-quote-form" onSubmit={submit}>
+          <form method="post" className="ed-quote-form" onSubmit={submit}>
             {request.product ? (
               <p className="ed-quote-form__product">
                 {labels.product}：<strong>{request.product}</strong>

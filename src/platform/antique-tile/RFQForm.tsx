@@ -55,7 +55,7 @@ export function RFQForm({
           </a>
         </div>
       )}
-      <form
+      <form method="post"
         onSubmit={submit}
         onInput={() => {
           if (status === 'sent' || status === 'error') setStatus('idle')

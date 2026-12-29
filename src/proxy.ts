@@ -151,7 +151,7 @@ function hostedRequest(request: NextRequest, dynamicBinding: DynamicBinding = nu
       return NextResponse.redirect(new URL(path + request.nextUrl.search, 'https://demo.' + platformDomainSettings().root))
     }
     // Legacy shared /search, /posts and arbitrary /[slug] are not part of V1.
-    const allowed = ['/activate', '/showcase', '/test', '/showcase-admin', '/login', '/logout', '/workspace', '/api', '/health', '/_next', '/s', '/template-demo', '/template-preview', '/template-demos', '/sites', '/images', '/fonts', '/assets']
+    const allowed = ['/activate', '/showcase', '/test', '/showcase-admin', '/login', '/logout', '/workspace', '/api', '/health', '/_next', '/s', '/template-demo', '/template-preview', '/template-demos', '/sites', '/images', '/fonts', '/assets', '/geo-ui']
     if (!allowed.some((prefix) => atPath(path, prefix)) && !['/favicon.ico', '/favicon.svg', '/logo.svg', '/logo.png', '/robots.txt'].includes(path)) return unavailable()
     const response = next()
     response.headers.set('X-Robots-Tag', 'noindex, nofollow')

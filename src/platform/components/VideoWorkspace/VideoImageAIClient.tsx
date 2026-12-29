@@ -34,9 +34,20 @@ type ImageAIRecord = {
   previewUrl: string | null
 }
 
+type DirectorStatus = {
+  connected: boolean
+  source: 'tenant' | 'global' | 'none'
+  tenantConnected: boolean
+  globalConnected: boolean
+  tenantMaskedKey: string
+  globalMaskedKey: string
+  model: string
+}
+
 type ImageAIResponse = {
   imageAIConfig: VideoImageAIConfig
   providers: VideoImageProviderStatus[]
+  directorStatus?: DirectorStatus
   recentRecords: ImageAIRecord[]
 }
 
@@ -59,16 +70,19 @@ export function VideoImageAIClient({ company }: { company: WorkspaceCompany }) {
     geminiImageSize: '1K',
   })
   const [providers, setProviders] = useState<VideoImageProviderStatus[]>([])
+  const [directorStatus, setDirectorStatus] = useState<DirectorStatus | null>(null)
   const [records, setRecords] = useState<ImageAIRecord[]>([])
 
   // 密钥输入框（仅在用户输入新值时提交覆盖，绝不明文回显旧密钥）
   const [hfTokenInput, setHfTokenInput] = useState('')
   const [geminiKeyInput, setGeminiKeyInput] = useState('')
+  const [globalDirectorKeyInput, setGlobalDirectorKeyInput] = useState('')
 
   const loadData = useCallback(async () => {
     const res = await fetchVideoJSON<ImageAIResponse>(api)
     setConfig(res.imageAIConfig)
     setProviders(res.providers)
+    setDirectorStatus(res.directorStatus || null)
     setRecords(res.recentRecords || [])
     setLoading(false)
   }, [api])
@@ -87,10 +101,14 @@ export function VideoImageAIClient({ company }: { company: WorkspaceCompany }) {
       const payload: Record<string, unknown> = { imageAIConfig: config }
       if (hfTokenInput.trim()) payload.hfToken = hfTokenInput.trim()
       if (geminiKeyInput.trim()) payload.geminiApiKey = geminiKeyInput.trim()
+      if (globalDirectorKeyInput.trim()) {
+        payload.globalDirectorApiKey = globalDirectorKeyInput.trim()
+      }
 
       const res = await fetchVideoJSON<{
         imageAIConfig: VideoImageAIConfig
         providers: VideoImageProviderStatus[]
+        directorStatus?: DirectorStatus
       }>(api, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -98,9 +116,11 @@ export function VideoImageAIClient({ company }: { company: WorkspaceCompany }) {
       })
       setConfig(res.imageAIConfig)
       setProviders(res.providers)
+      if (res.directorStatus) setDirectorStatus(res.directorStatus)
       setHfTokenInput('')
       setGeminiKeyInput('')
-      showSuccess('AI 生图策略与供应商配置已保存并即时对后台 Worker 生效')
+      setGlobalDirectorKeyInput('')
+      showSuccess('AI 生图与编导密钥配置已保存并即时对后台 Worker 生效')
     } catch (err) {
       showWorkspaceError(err instanceof Error ? err.message : '保存生图设置失败')
     } finally {
@@ -114,12 +134,14 @@ export function VideoImageAIClient({ company }: { company: WorkspaceCompany }) {
       const res = await fetchVideoJSON<{
         imageAIConfig: VideoImageAIConfig
         providers: VideoImageProviderStatus[]
+        directorStatus?: DirectorStatus
       }>(api, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ clearKey: envKey, imageAIConfig: config }),
       })
       setProviders(res.providers)
+      if (res.directorStatus) setDirectorStatus(res.directorStatus)
       showSuccess(`已清除 ${envKey}`)
     } catch (err) {
       showWorkspaceError(err instanceof Error ? err.message : '清除密钥失败')
@@ -227,15 +249,225 @@ export function VideoImageAIClient({ company }: { company: WorkspaceCompany }) {
         </div>
       </div>
 
+      {/* 顶置 API Key 与生图参数配置表单（点击右上角「配置 API Key」后第一屏立即可见） */}
+      {showKeyConfig && (
+        <form className="vw-card" onSubmit={(e) => void handleSave(e)}>
+          <div className="vw-card__header">
+            <h2>API Key 与生图参数配置</h2>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="vw-btn vw-btn--sm"
+                onClick={() => setShowKeyConfig(false)}
+              >
+                收起
+              </button>
+              <button type="submit" className="vw-btn vw-btn--primary vw-btn--sm" disabled={saving}>
+                <Save size={14} />
+                {saving ? '保存中…' : '保存配置'}
+              </button>
+            </div>
+          </div>
+
+          <div className="vw-field-grid">
+            <div className="vw-field">
+              <label>
+                本公司专属 GEMINI_API_KEY（仅「{company.name}」使用：优先用于编导 + Nano Banana 3 生图）
+              </label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="password"
+                  style={{ flex: 1 }}
+                  value={geminiKeyInput}
+                  onChange={(e) => setGeminiKeyInput(e.target.value)}
+                  placeholder={
+                    directorStatus?.tenantConnected
+                      ? `已配置 ${directorStatus.tenantMaskedKey}（留空保持不变）`
+                      : '输入 AIza... 为当前公司单独配置（留空则共享全局编导 Key）'
+                  }
+                />
+                {providers.find((p) => p.id === 'gemini_nano_banana')?.maskedKey && (
+                  <button
+                    type="button"
+                    className="vw-btn vw-btn--sm vw-btn--danger"
+                    onClick={() => void handleClearKey('GEMINI_API_KEY')}
+                  >
+                    清除
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="vw-field">
+              <label>
+                全公司通用 Gemini 编导 Key（GEMINI_DIRECTOR_API_KEY · 所有未单独配置的公司共享文案与编导，不用于生图）
+              </label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="password"
+                  style={{ flex: 1 }}
+                  value={globalDirectorKeyInput}
+                  onChange={(e) => setGlobalDirectorKeyInput(e.target.value)}
+                  placeholder={
+                    directorStatus?.globalConnected
+                      ? `已配置 ${directorStatus.globalMaskedKey}（留空保持不变）`
+                      : '输入 AIza... 设为全公司通用编导 Key'
+                  }
+                />
+                {directorStatus?.globalConnected && (
+                  <button
+                    type="button"
+                    className="vw-btn vw-btn--sm vw-btn--danger"
+                    onClick={() => void handleClearKey('GEMINI_DIRECTOR_API_KEY')}
+                  >
+                    清除
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="vw-field-grid">
+            <div className="vw-field">
+              <label>
+                全公司通用 HF_TOKEN（免费 HuggingFace 访问令牌，升级至每日 5 分钟独立 ZeroGPU 免费额度）
+              </label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="password"
+                  style={{ flex: 1 }}
+                  value={hfTokenInput}
+                  onChange={(e) => setHfTokenInput(e.target.value)}
+                  placeholder={
+                    providers.find((p) => p.id === 'hf_flux_free')?.maskedKey
+                      ? `已配置 ${providers.find((p) => p.id === 'hf_flux_free')?.maskedKey}（留空保持不变）`
+                      : '输入 hf_xxx 覆盖保存（留空保持不变）'
+                  }
+                />
+                {providers.find((p) => p.id === 'hf_flux_free')?.maskedKey && (
+                  <button
+                    type="button"
+                    className="vw-btn vw-btn--sm vw-btn--danger"
+                    onClick={() => void handleClearKey('HF_TOKEN')}
+                  >
+                    清除
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="vw-field">
+              <label>默认首选生图通道（可自由选择任一已接通通道）</label>
+              <select
+                value={config.defaultProvider}
+                onChange={(e) => {
+                  const nextProv = e.target.value as VideoImageAIConfig['defaultProvider']
+                  setConfig((prev) => ({
+                    ...prev,
+                    defaultProvider: nextProv,
+                    freeFirstStrategy: nextProv === 'hf_flux_free',
+                  }))
+                }}
+              >
+                <option value="hf_flux_free">HuggingFace FLUX.1-schnell（免费开源）</option>
+                <option value="gemini_nano_banana">
+                  Google Nano Banana 3（原生中文 / 2K 高清 / 参考图融合）
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div className="vw-field-grid">
+            <div className="vw-field">
+              <label>Nano Banana 3 输出分辨率（仅选用 Nano Banana 3 时生效）</label>
+              <select
+                value={config.geminiImageSize || '1K'}
+                onChange={(e) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    geminiModel: 'gemini-nano-banana-3',
+                    geminiImageSize: e.target.value as '1K' | '2K',
+                  }))
+                }
+              >
+                <option value="1K">1K 标清写实（约 $0.0336/张 · 9:16 竖屏最省额度）</option>
+                <option value="2K">2K 超清细节（约 $0.0504/张 · 建筑纹理更锐利）</option>
+              </select>
+            </div>
+
+            <div className="vw-field" style={{ display: 'flex', alignItems: 'flex-end' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={config.allowPaidFallback}
+                  onChange={(e) =>
+                    setConfig((prev) => ({ ...prev, allowPaidFallback: e.target.checked }))
+                  }
+                />
+                <span>
+                  当免费 FLUX 额度耗尽时自动回退到 Nano Banana 3（当前公司：{videoBudgetLabel(videoCompanyBudgetCny(company.slug))}）
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <p style={{ fontSize: 12, color: '#687385', marginTop: 4 }}>
+            注：如需为「{company.name}」单独配置按量计费的 Gemini 配音密钥，请在下方「配音供应商与默认模型」区域填写。
+          </p>
+        </form>
+      )}
+
       <section className="vw-card" aria-label="文案与分镜编导配置">
-        <div className="vw-card__header"><h2>文案与分镜编导 · Gemini 4 Hydrogen</h2></div>
+        <div className="vw-card__header">
+          <h2>文案与分镜编导 · Gemini 4 Hydrogen</h2>
+          {!loading && (
+            directorStatus?.connected ? (
+              <span className="vw-badge vw-badge--success">
+                <CheckCircle2 size={12} />
+                {directorStatus.source === 'tenant'
+                  ? `已接通 · 本公司专属密钥 (${directorStatus.tenantMaskedKey})`
+                  : `已接通 · 全公司共享编导密钥 (${directorStatus.globalMaskedKey})`}
+              </span>
+            ) : (
+              <span className="vw-badge vw-badge--waiting">
+                <ShieldAlert size={12} /> 未配置密钥
+              </span>
+            )
+          )}
+        </div>
         <article className="vw-model-provider-card is-default">
           <h3>Gemini 4 Hydrogen（gemini-4-hydrogen）</h3>
           <p>负责看素材关键帧、拆分镜头、选片与安排 AI 场景。初步口播文案与分镜编导均由 Gemini 4 Hydrogen 完成，文案可在制作前编辑确认。</p>
-          <p>{loading ? '正在读取本公司密钥状态…' : providers.find((p) => p.id === 'gemini_nano_banana')?.connected
-            ? '已配置本公司 Gemini API Key，与本公司生图共用；配音密钥独立。'
-            : '未配置本公司 Gemini API Key，请点击右上角「配置 API Key」填写。'}</p>
-          <p>按画面需要补图，纯实拍模式不生图。</p>
+          <p>
+            {loading
+              ? '正在读取密钥状态…'
+              : directorStatus?.source === 'tenant'
+                ? `当前使用「${company.name}」专属 Gemini API Key（${directorStatus.tenantMaskedKey}），与本公司 Nano Banana 3 生图共用；配音密钥独立。`
+                : directorStatus?.source === 'global'
+                  ? `当前使用全公司共享的 Gemini 编导密钥（${directorStatus.globalMaskedKey}），可直接生成文案与分镜；如需本公司专属生图/高配额通道，可点击右上角「配置 API Key」单独配置。`
+                  : '尚未配置本公司或全公司共享的 Gemini 编导密钥，请点击右上角「配置 API Key」填写。'}
+          </p>
+          <div style={{ display: 'flex', gap: 8, paddingTop: 6, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="vw-btn vw-btn--sm"
+              disabled={testingId === 'gemini_director'}
+              onClick={() => void handleTestProvider('gemini_director')}
+            >
+              <Zap size={13} />
+              {testingId === 'gemini_director' ? '检测中…' : '实测编导连通性'}
+            </button>
+            {!showKeyConfig && (
+              <button
+                type="button"
+                className="vw-btn vw-btn--sm"
+                onClick={() => setShowKeyConfig(true)}
+              >
+                <KeyRound size={13} />
+                配置密钥
+              </button>
+            )}
+          </div>
         </article>
       </section>
 
@@ -323,133 +555,6 @@ export function VideoImageAIClient({ company }: { company: WorkspaceCompany }) {
           </div>
         )}
       </div>
-
-      {/* 二、API Key 与详细策略配置表单（默认折叠隐藏，点击右上角「配置 API Key」展开） */}
-      {showKeyConfig && (
-        <form className="vw-card" onSubmit={(e) => void handleSave(e)}>
-          <div className="vw-card__header">
-            <h2>API Key 与生图参数配置</h2>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                type="button"
-                className="vw-btn vw-btn--sm"
-                onClick={() => setShowKeyConfig(false)}
-              >
-                收起
-              </button>
-              <button type="submit" className="vw-btn vw-btn--primary vw-btn--sm" disabled={saving}>
-                <Save size={14} />
-                {saving ? '保存中…' : '保存配置'}
-              </button>
-            </div>
-          </div>
-
-          <div className="vw-field-grid">
-            <div className="vw-field">
-              <label>默认首选生图通道（可自由选择任一已接通通道）</label>
-              <select
-                value={config.defaultProvider}
-                onChange={(e) => {
-                  const nextProv = e.target.value as VideoImageAIConfig['defaultProvider']
-                  setConfig((prev) => ({
-                    ...prev,
-                    defaultProvider: nextProv,
-                    freeFirstStrategy: nextProv === 'hf_flux_free',
-                  }))
-                }}
-              >
-                <option value="hf_flux_free">HuggingFace FLUX.1-schnell（免费开源）</option>
-                <option value="gemini_nano_banana">
-                  Google Nano Banana 3（原生中文 / 2K 高清 / 参考图融合）
-                </option>
-              </select>
-            </div>
-
-            <div className="vw-field">
-              <label>Nano Banana 3 输出分辨率（仅选用 Nano Banana 3 时生效）</label>
-              <select
-                value={config.geminiImageSize || '1K'}
-                onChange={(e) =>
-                  setConfig((prev) => ({
-                    ...prev,
-                    geminiModel: 'gemini-nano-banana-3',
-                    geminiImageSize: e.target.value as '1K' | '2K',
-                  }))
-                }
-              >
-                <option value="1K">1K 标清写实（约 $0.0336/张 · 9:16 竖屏最省额度）</option>
-                <option value="2K">2K 超清细节（约 $0.0504/张 · 建筑纹理更锐利）</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="vw-field-grid">
-            <div className="vw-field">
-              <label>
-                配置 HF_TOKEN（免费 HuggingFace 访问令牌，升级至每日 5 分钟独立 ZeroGPU 免费额度）
-              </label>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <input
-                  type="password"
-                  style={{ flex: 1 }}
-                  value={hfTokenInput}
-                  onChange={(e) => setHfTokenInput(e.target.value)}
-                  placeholder="输入 hf_xxx 覆盖保存（留空保持不变）"
-                />
-                {providers.find((p) => p.id === 'hf_flux_free')?.maskedKey && (
-                  <button
-                    type="button"
-                    className="vw-btn vw-btn--sm vw-btn--danger"
-                    onClick={() => void handleClearKey('HF_TOKEN')}
-                  >
-                    清除
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="vw-field">
-              <label>
-                配置本公司 GEMINI_API_KEY（Gemini 4 Hydrogen 文案、编导与 Nano Banana 3 生图共用）
-              </label>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <input
-                  type="password"
-                  style={{ flex: 1 }}
-                  value={geminiKeyInput}
-                  onChange={(e) => setGeminiKeyInput(e.target.value)}
-                  placeholder="输入 AIza... 覆盖保存（留空保持不变）"
-                />
-                {providers.find((p) => p.id === 'gemini_nano_banana')?.maskedKey && (
-                  <button
-                    type="button"
-                    className="vw-btn vw-btn--sm vw-btn--danger"
-                    onClick={() => void handleClearKey('GEMINI_API_KEY')}
-                  >
-                    清除
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="vw-switch-grid">
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-              <input
-                type="checkbox"
-                checked={config.allowPaidFallback}
-                onChange={(e) =>
-                  setConfig((prev) => ({ ...prev, allowPaidFallback: e.target.checked }))
-                }
-              />
-              <span>
-                当默认免费 FLUX 额度耗尽时，允许自动回退到已配置的 Nano Banana 3。
-                当前公司整条任务：{videoBudgetLabel(videoCompanyBudgetCny(company.slug))}。
-              </span>
-            </label>
-          </div>
-        </form>
-      )}
 
       {/* 三、近期任务生图记录与状态查看 */}
       <div className="vw-card">
