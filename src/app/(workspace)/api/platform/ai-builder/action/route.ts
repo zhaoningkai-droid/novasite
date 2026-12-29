@@ -2,6 +2,15 @@ import { getAiBuildSession, updateAiBuildSession } from '@/platform/ai-builder/s
 import { commercialPool } from '@/platform/commercial/catalog-public'
 import { commercialAdmin, commercialResponse, CommercialError } from '@/platform/commercial/server'
 import { requireSameOrigin } from '@/platform/commercial/validation'
+import { isSiteLocale } from '@/platform/site-locales'
+
+async function tenantWriteLocale(payload: Awaited<ReturnType<typeof commercialAdmin>>['payload'], tenantId: number) {
+  const tenant = await payload.findByID({ collection: 'tenants', id: tenantId, depth: 0, overrideAccess: true })
+  const preferred = tenant.defaultLocale
+  return isSiteLocale(preferred) && Array.isArray(tenant.enabledLocales) && tenant.enabledLocales.includes(preferred)
+    ? preferred
+    : 'zh'
+}
 
 export async function POST(request: Request) {
   try {
@@ -29,11 +38,12 @@ export async function POST(request: Request) {
       })
       const tpl = tplRes.docs[0]
       if (!tpl) throw new CommercialError('未找到指定模板或该模板未发布', 404)
+      const locale = await tenantWriteLocale(payload, session.tenantId)
 
       await payload.update({
         collection: 'tenants',
         id: session.tenantId,
-        locale: 'zh',
+        locale,
         overrideAccess: true,
         context: { templateChangeService: true },
         data: {
@@ -49,31 +59,29 @@ export async function POST(request: Request) {
     }
 
     if (body.action === 'publish') {
+      if (session.status !== 'confirmed')
+        throw new CommercialError('请先完成预览检查并记录客户确认，再执行正式发布。', 409)
       if (!session.tenantId) throw new CommercialError('请先生成预览站点后再发布上线')
+      const locale = await tenantWriteLocale(payload, session.tenantId)
       await payload.update({
         collection: 'tenants',
         id: session.tenantId,
-        locale: 'zh',
+        locale,
         overrideAccess: true,
         data: { status: 'published' },
       })
-      try {
-        const pool = await commercialPool()
-        if (pool) {
-          await pool.query(
-            `UPDATE platform_commercial.clients SET project_stage = 'live' WHERE tenant_id = $1`,
-            [session.tenantId],
-          )
-        }
-      } catch {
-        // 商业档案表更新失败不阻断站点发布
-      }
+      // Publishing proves that the website is live. It does not prove that
+      // the package's manual delivery items (for example GEO articles) are done.
+      // Keep the commercial project stage controlled by the delivery checklist.
       const updated = await updateAiBuildSession(session.id, { status: 'delivered' })
       return Response.json({ session: updated })
     }
 
     if (body.action === 'set-status') {
       if (!body.status) throw new CommercialError('缺少目标状态')
+      if (body.status === 'delivered') throw new CommercialError('交付状态只能通过正式发布操作设置。')
+      if (!session.tenantId && body.status === 'confirmed')
+        throw new CommercialError('尚未生成网站预览，不能确认交付。')
       const updated = await updateAiBuildSession(session.id, { status: body.status })
       return Response.json({ session: updated })
     }

@@ -22,7 +22,7 @@ try {
  const admin=await login('admin@example.test','local-test-password-123')
  const [template]=await testCatalog(base)
  const slug='delivery-'+randomUUID().slice(0,12),email=slug+'@example.test',password='local-client-password-123'
- const created=await call('/api/platform/commercial',admin,{action:'provision',requestId:randomUUID(),name:'Delivery test',slug,email,templateId:template,plan:'basic',dealFen:19900,locales:['zh'],startOn:'2026-12-01',endOn:'2027-12-01'})
+ const created=await call('/api/platform/commercial',admin,{action:'provision',requestId:randomUUID(),name:'Delivery test',slug,email,templateId:template,plan:'basic',tier:'activity',dealFen:49900,locales:['zh'],startOn:'2026-12-01',endOn:'2027-12-01'})
  assert.equal(created.status,200,JSON.stringify(created.data))
  const tenant=created.data.tenantId
  const token=new URL(created.data.invitation.path,base).searchParams.get('token')

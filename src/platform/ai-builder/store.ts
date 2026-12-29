@@ -40,6 +40,15 @@ async function ensureTable() {
           created_at timestamptz NOT NULL DEFAULT now(),
           updated_at timestamptz NOT NULL DEFAULT now()
         );
+        CREATE TABLE IF NOT EXISTS platform_commercial.ai_build_assets (
+          asset_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          session_id uuid NOT NULL REFERENCES platform_commercial.ai_build_sessions(id) ON DELETE CASCADE,
+          filename text NOT NULL,
+          mime_type varchar(120) NOT NULL,
+          bytes bytea NOT NULL,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS ai_build_assets_session ON platform_commercial.ai_build_assets(session_id, asset_id);
       `)
     })().catch((err) => {
       ensurePromise = null
@@ -47,6 +56,39 @@ async function ensureTable() {
     })
   }
   await ensurePromise
+}
+
+export async function createAiBuildAsset(input: {
+  sessionId: string
+  filename: string
+  mimeType: string
+  bytes: Buffer
+}): Promise<number> {
+  await ensureTable()
+  const pool = await requirePool()
+  const result = await pool.query(
+    `INSERT INTO platform_commercial.ai_build_assets(session_id,filename,mime_type,bytes)
+     VALUES($1,$2,$3,$4) RETURNING asset_id`,
+    [input.sessionId, input.filename, input.mimeType, input.bytes],
+  )
+  return -Number(result.rows[0].asset_id)
+}
+
+export async function getAiBuildAsset(sessionId: string, temporaryID: number): Promise<{
+  filename: string
+  mimeType: string
+  bytes: Buffer
+} | null> {
+  if (!Number.isInteger(temporaryID) || temporaryID >= 0) return null
+  await ensureTable()
+  const pool = await requirePool()
+  const result = await pool.query(
+    `SELECT filename,mime_type,bytes FROM platform_commercial.ai_build_assets
+     WHERE session_id=$1 AND asset_id=$2`,
+    [sessionId, Math.abs(temporaryID)],
+  )
+  const row = result.rows[0]
+  return row ? { filename: String(row.filename), mimeType: String(row.mime_type), bytes: row.bytes as Buffer } : null
 }
 
 function mapRow(row: Record<string, unknown>): AiBuilderSession {
@@ -170,6 +212,20 @@ export async function updateAiBuildSession(
         ? JSON.stringify(patch.buildSummary)
         : JSON.stringify(current.buildSummary),
     ],
+  )
+  return res.rows[0] ? mapRow(res.rows[0]) : null
+}
+
+
+export async function claimAiBuildSession(id: string): Promise<AiBuilderSession | null> {
+  await ensureTable()
+  const pool = await requirePool()
+  const res = await pool.query(
+    `UPDATE platform_commercial.ai_build_sessions
+     SET status = 'building', updated_at = now()
+     WHERE id = $1 AND status NOT IN ('building', 'delivered')
+     RETURNING *`,
+    [id],
   )
   return res.rows[0] ? mapRow(res.rows[0]) : null
 }

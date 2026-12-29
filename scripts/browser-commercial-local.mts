@@ -52,7 +52,7 @@ try {
   const conflict=await context.request.post(base+'/api/platform/commercial',{data:{action:'catalog',templateId:internalID,code,name:'Conflict',category:'测试',locale:'zh',visible:false}})
   assert.equal(conflict.status(),409)
   const slug='catalog-test-'+Date.now()
-  const provision=await context.request.post(base+'/api/platform/commercial',{data:{action:'provision',requestId:crypto.randomUUID(),name:'Catalog test',slug,email:slug+'@example.test',templateId:ids[0],plan:'basic',dealFen:19900,locales:['zh']}})
+  const provision=await context.request.post(base+'/api/platform/commercial',{data:{action:'provision',requestId:crypto.randomUUID(),name:'Catalog test',slug,email:slug+'@example.test',templateId:ids[0],plan:'basic',tier:'activity',dealFen:49900,locales:['zh']}})
   assert.equal(provision.status(),200,await provision.text())
   const previewPath=base+'/template-preview/'+slug+'/power-705-v1/zh'
   assert.equal((await context.request.get(previewPath)).status(),200)
@@ -61,7 +61,7 @@ try {
   assert.equal((await context.request.get(base+'/showcase/'+code)).status(),404)
   assert.equal((await context.request.get(previewPath)).status(),200)
   assert.equal((await context.request.get(base+'/showcase/assets/'+asset.id)).status(),404)
-  const rejected=await context.request.post(base+'/api/platform/commercial',{data:{action:'provision',requestId:crypto.randomUUID(),name:'Hidden',slug:'hidden-test-'+Date.now(),email:'hidden@example.test',templateId:ids[0],plan:'basic',dealFen:19900,locales:['zh']}})
+  const rejected=await context.request.post(base+'/api/platform/commercial',{data:{action:'provision',requestId:crypto.randomUUID(),name:'Hidden',slug:'hidden-test-'+Date.now(),email:'hidden@example.test',templateId:ids[0],plan:'basic',tier:'activity',dealFen:49900,locales:['zh']}})
   assert.equal(rejected.status(),409)
   console.log('Local browser showcase, preview width, copy fallback, delisting and admin checks passed')
 } finally {await browser.close()}

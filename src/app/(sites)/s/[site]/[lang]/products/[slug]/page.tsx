@@ -1,3 +1,4 @@
+import { siteFallbackLocale } from '@/platform/site-locales'
 import { detailAlternates } from '@/platform/commercial/detail-seo'
 import { zhPage, zhMeta } from '@/platform/antique-tile/Zh'
 import {editedSEO,readEdits} from '@/platform/antique-tile/edits'
@@ -93,11 +94,12 @@ const productKeywords = (product: { keywords?: unknown }) =>
         .filter(Boolean)
     : []
 
-const getProduct = async (siteID: number, slug: string, lang: SiteLocale) => {
+const getProduct = async (siteID: number, slug: string, lang: SiteLocale, sourceLocale?: string | null) => {
   const payload = await getPayload({ config: configPromise })
   const result = await payload.find({
     collection: 'products',
     locale: lang,
+    fallbackLocale: siteFallbackLocale(sourceLocale),
     depth: 2,
     limit: 1,
     overrideAccess: true,
@@ -137,7 +139,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isSiteLocale(lang)) return {}
   const site = await getSite(siteSlug, lang)
   if (!site) return {}
-  const product = await getProduct(site.id, slug, lang)
+  const product = await getProduct(site.id, slug, lang, site.defaultLocale)
   if (!product) return {}
   if (isSinoTile(site, lang)) {
     const page = getMatrixPage('products', slug)
@@ -165,7 +167,7 @@ export default async function ProductPage({ params }: Props) {
   const newPage = await renderSelectedTemplate(site, lang, ['products', slug])
   if (newPage) return newPage
 
-  const product = await getProduct(site.id, slug, lang)
+  const product = await getProduct(site.id, slug, lang, site.defaultLocale)
   if (!product) notFound()
   if (isSinoTile(site, lang)) {
     const page = getMatrixPage('products', slug)
@@ -264,6 +266,7 @@ export default async function ProductPage({ params }: Props) {
         locale={lang}
         phone={site.contact?.phone}
         email={site.contact?.email}
+        whatsapp={site.contact?.whatsapp}
         related={related}
         siteSlug={siteSlug}
         specs={specifications.map((item) => ({
@@ -326,12 +329,12 @@ export default async function ProductPage({ params }: Props) {
               <RichText data={product.description} enableGutter={false} />
             )}
             <div className="site-actions">
-              <a
+              <Link
                 className="site-button"
-                href={`mailto:${site.contact?.email || ''}?subject=${encodeURIComponent(`RFQ: ${product.title}`)}`}
+                href={`${siteHref(siteSlug, lang, '/contact')}?productId=${encodeURIComponent(String(product.id))}&product=${encodeURIComponent(product.title)}`}
               >
                 {t.request}
-              </a>
+              </Link>
             </div>
           </div>
         </div>

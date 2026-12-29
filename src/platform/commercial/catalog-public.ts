@@ -29,7 +29,13 @@ export async function publicCatalog() {
       WHERE c.visible AND c.reviewed_at IS NOT NULL AND t.status='published'
       ORDER BY c.featured DESC,c.sort_order,c.code`)
   ])
-  return { settings: settings.rows[0], items: items.rows.filter(i => demoLocales(i.template_key).includes(i.locale)) }
+  let activityAvailable = true
+  const column = await pool.query("SELECT 1 FROM information_schema.columns WHERE table_schema='platform_commercial' AND table_name='clients' AND column_name='offer_snapshot'")
+  if (column.rowCount) {
+    const { ACTIVITY_COUNT } = await import('./offer-store')
+    activityAvailable = (await pool.query(ACTIVITY_COUNT,[null])).rows[0].n < 100
+  }
+  return { activityAvailable, settings: settings.rows[0], items: items.rows.filter(i => demoLocales(i.template_key).includes(i.locale)) }
 }
 export async function allowedDemo(key: string, lang: string) {
   const catalog = await publicCatalog()

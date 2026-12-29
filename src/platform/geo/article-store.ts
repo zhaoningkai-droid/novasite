@@ -1,10 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { PostgresAdapter } from '@payloadcms/db-postgres'
 import { GeoError, normalizeGeoText } from './keywords'
-import { buildArticleContext, assertArticleMedia, assertGenerationSnapshot } from './article-context'
+import {
+  buildArticleContext,
+  assertArticleMedia,
+  assertGenerationSnapshot,
+} from './article-context'
 import { parseGeoTask } from './tasks'
 import {
-  appendGeoPublicationLinks,
   cleanGeoArticleHTML,
   geoPublicationLinks,
   validateGeoArticle,
@@ -15,7 +18,12 @@ import {
 import { isSourceInScope } from './source-policy'
 import { geoGenerationConfigErrors } from './generation-retry'
 type Pool = Pick<PostgresAdapter['pool'], 'query' | 'connect'>
-export type GeoGenerationBatch = { succeeded: number; pending: number; failed: number; unknown: number }
+export type GeoGenerationBatch = {
+  succeeded: number
+  pending: number
+  failed: number
+  unknown: number
+}
 export type GeoArticlePublicationStatus = 'unused' | 'occupied' | 'published'
 export type GeoArticleUseFilter = 'all' | GeoArticlePublicationStatus
 export type GeoArticleListItem = {
@@ -114,10 +122,15 @@ export async function enqueueGeoArticleJobs(
   if (eligible.length) {
     const { context } = eligible[0]
     await assertGenerationSnapshot(client, tenantID, context, true)
-    await assertArticleMedia(client, tenantID, {
-      settings,
-      materialGroup: (task.snapshot as Pick<ArticleContext, 'materialGroup'>).materialGroup,
-    }, true)
+    await assertArticleMedia(
+      client,
+      tenantID,
+      {
+        settings,
+        materialGroup: (task.snapshot as Pick<ArticleContext, 'materialGroup'>).materialGroup,
+      },
+      true,
+    )
   }
   const used = (
     await client.query(
@@ -184,10 +197,6 @@ export function createGeoArticleStore(pool: Pool, tenantID: number, actorID: num
       context: ArticleContext,
       reviewNote: string,
     ) {
-      content = {
-        ...content,
-        html: appendGeoPublicationLinks(content.html, context.publicationLinks),
-      }
       if (reviewNote.length > 2000) throw new GeoError('REVIEW_REQUIRED', '核查说明最多2000字符。')
       const cleanReviewNote = reviewNote.trim()
       const client = await pool.connect()
@@ -370,7 +379,9 @@ export function createGeoArticleStore(pool: Pool, tenantID: number, actorID: num
       ).rows
     },
     async batch(taskID: string, requestID: string): Promise<GeoGenerationBatch> {
-      const { rows: [row] } = await pool.query<GeoGenerationBatch>(
+      const {
+        rows: [row],
+      } = await pool.query<GeoGenerationBatch>(
         `SELECT count(*) FILTER (WHERE state='succeeded')::int AS succeeded,
           count(*) FILTER (WHERE state IN ('queued','running'))::int AS pending,
           count(*) FILTER (WHERE state='failed')::int AS failed,
@@ -406,7 +417,9 @@ export function createGeoArticleStore(pool: Pool, tenantID: number, actorID: num
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
-        const { rows: [row] } = await client.query<{ context: ArticleContext }>(
+        const {
+          rows: [row],
+        } = await client.query<{ context: ArticleContext }>(
           `SELECT j.context FROM platform_geo.generation_jobs j
         WHERE tenant_id=$1 AND id=$2::uuid AND (state='failed' OR (state='unknown' AND $3))
           AND NOT (coalesce(error_code,'')=ANY($4::text[]))
@@ -415,14 +428,19 @@ export function createGeoArticleStore(pool: Pool, tenantID: number, actorID: num
           [tenantID, id, acknowledgeUnknown, geoGenerationConfigErrors],
         )
         if (!row)
-          throw new GeoError('RETRY_NOT_ALLOWED', '此记录不能直接重试。配置或素材已变更时，请更新任务后重新生成。', 409)
+          throw new GeoError(
+            'RETRY_NOT_ALLOWED',
+            '此记录不能直接重试。配置或素材已变更时，请更新任务后重新生成。',
+            409,
+          )
         await assertGenerationSnapshot(client, tenantID, row.context, true)
         await assertArticleMedia(client, tenantID, row.context, true)
         await client.query(
           `UPDATE platform_geo.generation_jobs SET state='queued',lease_owner=NULL,lease_until=NULL,
           current_attempt=NULL,execution=NULL,error_code=NULL,message=NULL,next_run_at=NULL,authorization_retries=0,
           requires_review=true,actor_id=$3,updated_at=now()
-          WHERE tenant_id=$1 AND id=$2::uuid`, [tenantID, id, actorID],
+          WHERE tenant_id=$1 AND id=$2::uuid`,
+          [tenantID, id, actorID],
         )
         await client.query('COMMIT')
       } catch (error) {
@@ -440,10 +458,6 @@ export function createGeoArticleStore(pool: Pool, tenantID: number, actorID: num
       ready: boolean,
       reviewNote: string,
     ) {
-      content = {
-        ...content,
-        html: appendGeoPublicationLinks(content.html, context.publicationLinks),
-      }
       if (reviewNote.length > 2000)
         throw new GeoError('INVALID_REVIEW_NOTE', '文章备注不能超过2000字符。')
       const client = await pool.connect()

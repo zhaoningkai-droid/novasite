@@ -13,7 +13,7 @@ const object = (value: unknown): Record<string, unknown> =>
 const id = (value: unknown) => Number(typeof value === 'object' ? object(value).id : value)
 const activeUser = (value: unknown): value is User => {
   const user = value as User | null
-  if (!user || !userHasRole(user, ['super-admin', 'site-admin', 'editor', 'sales', 'viewer'])) return false
+  if (!user || !userHasRole(user, ['super-admin', 'site-admin', 'editor', 'sales', 'viewer', 'customer'])) return false
   return !user.expiresAt || Number.isFinite(Date.parse(user.expiresAt)) && Date.parse(user.expiresAt) > Date.now()
 }
 const companiesFor = (user: User) => (user.tenants || []).map((row) => id(row.tenant)).filter((value) => Number.isSafeInteger(value) && value > 0)

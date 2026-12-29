@@ -59,7 +59,8 @@ export async function runOneInquiryNotification(payload: Payload) {
   const job = claim.rows[0] as Notification | undefined
   if (!job) return false
   const finish = async (status: string, code: string | null, delay = 0) => {
-    await db.query(`UPDATE platform_jobs.inquiry_notifications SET status=$3,error_code=$4,next_attempt_at=now()+($5::int*interval '1 second'),accepted_at=CASE WHEN $3='accepted' THEN now() ELSE accepted_at END,lease_owner=NULL,lease_until=NULL,updated_at=now() WHERE id=$1 AND lease_owner=$2 AND status='sending'`, [job.id, owner, status, code, delay])
+    const updated = await db.query(`UPDATE platform_jobs.inquiry_notifications SET status=$3::varchar,error_code=$4,next_attempt_at=now()+($5::int*interval '1 second'),accepted_at=CASE WHEN $3::varchar='accepted' THEN now() ELSE accepted_at END,lease_owner=NULL,lease_until=NULL,updated_at=now() WHERE id=$1 AND lease_owner=$2 AND status='sending'`, [job.id, owner, status, code, delay])
+    if (!updated.rowCount) throw new Error('INQUIRY_NOTIFICATION_LEASE_LOST')
   }
   const transport = nodemailer.createTransport({
     host: settings.host, port: settings.port, secure: settings.port === 465,
@@ -120,6 +121,7 @@ export async function runOneInquiryNotification(payload: Payload) {
     if (acknowledged || leaseLost) {
       // Leave it in-flight for expiry/review if persisting an SMTP acknowledgement
       // failed. Never call SMTP again from this catch or requeue blindly.
+      console.error('Inquiry notification state could not be finalized after SMTP processing.', error instanceof Error ? error.message : 'Unknown error.')
       return true
     }
     const disposition = sendStarted ? failureDisposition(error) : { retry: true, ambiguous: false, code: 'NOTIFICATION_READ_FAILED' }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { companyTranslationTargets } from '../../src/platform/site-locales'
+import { companyTranslationSourceLocale, companyTranslationTargets } from '../../src/platform/site-locales'
 import {
   mergeHTML,
   sourceFrom,
@@ -46,6 +46,14 @@ describe('product background translation rules', () => {
       }),
     ).toEqual(['zh', 'ru', 'es'])
     expect(companyTranslationTargets({ defaultLocale: 'zh', enabledLocales: ['zh'] })).toEqual([])
+  })
+  it('uses the configured default/source language for English-first bilingual companies and preserves Chinese-first sites', () => {
+    const englishFirst = { defaultLocale: 'en', enabledLocales: ['zh', 'en'] }
+    const chineseFirst = { defaultLocale: 'zh', enabledLocales: ['zh', 'en'] }
+    expect(companyTranslationSourceLocale(englishFirst)).toBe('en')
+    expect(companyTranslationTargets(englishFirst)).toEqual(['zh'])
+    expect(companyTranslationSourceLocale(chineseFirst)).toBe('zh')
+    expect(companyTranslationTargets(chineseFirst)).toEqual(['en'])
   })
   it('preserves model, voltage, frequency, URL, entities and whitespace', () => {
     const original = '  GGD-380 380 V / 50 Hz &amp; https://example.com/manual.pdf\n'

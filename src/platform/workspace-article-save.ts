@@ -42,6 +42,8 @@ export async function saveWorkspaceArticle(
     const body = await request.json().catch(() => null) as Record<string, unknown> | null
     if (!body || typeof body !== 'object' || Array.isArray(body))
       return NextResponse.json({ message: '保存内容格式无效，请刷新后重试。' }, { status: 422 })
+    if (body.sourceLocale && body.sourceLocale !== company.defaultLocale)
+      return NextResponse.json({ message: '内容语言已切换，请刷新编辑页后再保存。' }, { status: 409 })
     const name = names[kind]
     const collection: Collection = kind === 'blog' ? 'posts' : kind
     const publish = body.publish === true

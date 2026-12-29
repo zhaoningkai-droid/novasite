@@ -1,0 +1,83 @@
+import { chromium } from 'playwright'
+import sharp from 'sharp'
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+const base='http://127.0.0.1:3204'
+if(process.env.STAGE04_ISOLATED!=='true') throw Error('Isolated local test only')
+const dir='artifacts/novasite-stage04/after'
+await mkdir(dir,{recursive:true})
+const browser=await chromium.launch()
+const ctx=await browser.newContext({viewport:{width:1440,height:900}})
+const page=await ctx.newPage()
+const shot=async name=>{await page.addStyleTag({content:'nextjs-portal{display:none!important}'}); await page.screenshot({path:dir+'/'+name+'.png'})}
+const go=async path=>{
+ await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:120000})
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll('button,input')).some(el=>Object.keys(el).some(k=>k.startsWith('__reactProps$') && (el[k]?.onClick || el[k]?.onChange))),{},{timeout:60000})
+}
+const image=await sharp({create:{width:800,height:800,channels:3,background:'#245f80'}}).png().toBuffer()
+const file={name:'stage04-ui.png',mimeType:'image/png',buffer:image}
+try {
+ const r=await ctx.request.post(base+'/api/login',{form:{email:'customer-a@example.test',password:'local-stage04-password',redirect:'/workspace/companies'},maxRedirects:0})
+ assert.equal(r.status(),303)
+ await go('/workspace/stage04-a/website/content/new')
+ await page.getByLabel('产品名称',{exact:true}).fill('Stage04 UI product')
+ await page.getByLabel('上传产品图片').setInputFiles([file,{...file,name:'stage04-ui-second.png'}])
+ await page.getByLabel('移除图片 2').waitFor({timeout:60000})
+ await shot('customer-product-upload')
+ await page.getByLabel('产品分类').selectOption({index:1})
+ await page.getByLabel('新增产品标签').fill('800 mm')
+ await page.getByLabel('新增产品标签').press('Enter')
+ await page.getByLabel('产品详情',{exact:true}).fill('Product dimensions 800 mm. Isolated test.')
+ const published=page.waitForResponse(r=>r.url().includes('/products/manage')&&r.request().method()==='POST')
+ await page.getByRole('button',{name:'发布到网站'}).click()
+ const result=await published; const data=await result.json(); console.log('Publish response',result.status(),data); assert.ok(result.ok()&&data.published)
+ await page.waitForURL('**/content/'+data.id+'/edit',{timeout:60000})
+ await page.getByRole('button',{name:'发布更新'}).first().waitFor({timeout:60000})
+ console.log('UI product published',page.url())
+ console.log('Editor buttons', (await page.locator('button').allTextContents()).filter(t=>t.includes('发布')))
+ await page.getByLabel('产品详情',{exact:true}).waitFor()
+ await page.getByLabel('产品详情',{exact:true}).fill('Product model ST-800. Size 800 × 800 mm.')
+ await page.getByLabel('移除图片 2').waitFor({timeout:60000})
+ await page.getByLabel('图片 2 向前移动').click()
+ await shot('customer-product-editor')
+ const update=page.waitForResponse(r=>r.url().includes('/products/manage/')&&r.request().method()==='PATCH')
+ await page.getByRole('button',{name:/发布更新|发布到网站/}).first().click()
+ const updated=await update; assert.ok(updated.ok(),await updated.text())
+ const publicProduct=await page.evaluate(async id=>{const r=await fetch('/api/products/'+id+'?locale=en');return {ok:r.ok,data:await r.json()}},data.id)
+ assert.ok(publicProduct.ok,'public product unavailable')
+ const product=publicProduct.data
+ await go('/s/stage04-a/en/products/'+product.slug)
+ await page.getByText(/ST-800/).first().waitFor({timeout:60000})
+ await shot('customer-product-public')
+ await go('/workspace/stage04-a/website/homepage')
+ await page.getByText('轮播图',{exact:true}).first().click()
+ await page.getByPlaceholder('请输入电脑端轮播图名称').first().fill('Stage04 Banner')
+ await page.locator('input[type=file]').first().setInputFiles(file)
+ await page.getByText('图片已上传成功，请点击保存使首页生效。').waitFor({timeout:20000}).catch(()=>{})
+ await shot('customer-banner-upload')
+ const bannerSave=page.waitForResponse(r=>r.url().includes('/homepage/banner')&&r.request().method()==='PATCH')
+ await page.getByRole('button',{name:'保存当前模块'}).click()
+ const bannerResponse=await bannerSave
+ console.log('Banner save',bannerResponse.status(),await bannerResponse.text()); assert.ok(bannerResponse.ok())
+ await go('/workspace/stage04-a/website/contact')
+ await page.locator('#contact-address').fill('Test address')
+ await page.locator('#contact-email').fill('stage04@example.test')
+ await page.locator('#contact-phone').fill('+1 202 555 0142')
+ const contactSave=page.waitForResponse(r=>r.url().includes('/contact')&&r.request().method()==='PATCH')
+ await page.getByRole('button',{name:'保存联系信息'}).click()
+ const contactResponse=await contactSave
+ console.log('Contact save',contactResponse.status(),await contactResponse.text()); assert.ok(contactResponse.ok())
+ console.log('Contact saved')
+ await go('/workspace/stage04-a/website/media')
+ await page.getByRole('heading',{name:'企业图片'}).waitFor()
+ await shot('customer-image-library')
+ await go('/workspace/stage04-a/website/analytics')
+ await page.getByRole('link',{name:/预览网站/}).first().waitFor()
+ const href=await page.getByRole('link',{name:/预览网站/}).first().getAttribute('href')
+ console.log('Preview',href)
+ await go(href)
+ await page.waitForTimeout(1500)
+ console.log('Frontend inputs',JSON.stringify(await page.locator('input,textarea,button').evaluateAll(es=>es.map(e=>({tag:e.tagName,name:e.getAttribute('name'),label:e.getAttribute('aria-label'),placeholder:e.getAttribute('placeholder'),text:e.tagName==='BUTTON'?e.textContent?.slice(0,70):undefined})).slice(-35))))
+ console.log('Frontend product visible',await page.getByText('Stage04 UI product',{exact:true}).count())
+ await shot('customer-site-preview')
+} finally {await ctx.close(); await browser.close()}

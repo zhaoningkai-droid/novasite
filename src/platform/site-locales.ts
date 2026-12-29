@@ -46,13 +46,11 @@ export const localeEnglishNames: Record<SiteLocale, string> = {
 export const isSiteLocale = (value: string): value is SiteLocale =>
   locales.includes(value as SiteLocale)
 
-/** Admin translation source language: prefers 'zh' when enabled, otherwise falls back to defaultLocale. */
+/** Translation starts from the site's configured source/default language. Existing Chinese-first sites keep zh here. */
 export function companyTranslationSourceLocale(company: {
   defaultLocale?: string | null
   enabledLocales?: readonly string[] | null
 }): SiteLocale {
-  const enabled = [...new Set(company.enabledLocales || [])].filter(isSiteLocale)
-  if (enabled.includes('zh')) return 'zh'
   return company.defaultLocale && isSiteLocale(company.defaultLocale)
     ? company.defaultLocale
     : 'en'
@@ -67,4 +65,9 @@ export function companyTranslationTargets(company: {
   return [...new Set(company.enabledLocales || [])].filter(
     (locale): locale is SiteLocale => isSiteLocale(locale) && locale !== sourceLocale,
   )
+}
+
+/** Missing translations use the company's source language for display. */
+export function siteFallbackLocale(value?: string | null): SiteLocale {
+  return value && isSiteLocale(value) ? value : 'en'
 }

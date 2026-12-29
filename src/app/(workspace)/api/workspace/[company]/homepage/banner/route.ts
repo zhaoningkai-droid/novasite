@@ -159,6 +159,7 @@ export async function PATCH(request: Request, { params }: Context) {
   if (!company || store.get('payload-tenant')?.value !== String(company.id)) return NextResponse.json({ message: '当前公司无权限或已切换，请刷新后重试。' }, { status: 403 })
 
   const validModes = ['banner', 'recommendations', 'video', 'intro', 'strength', 'inquiry', 'homepage-config', 'executive']
+  if (typeof body.sourceLocale === 'string' && body.sourceLocale !== company.defaultLocale) return NextResponse.json({ message: '内容语言已切换，请刷新页面后重新保存。' }, { status: 409 })
   if (typeof body.mode !== 'string' || !validModes.includes(body.mode)) return NextResponse.json({ message: '首页模块无效，请刷新页面后重试。' }, { status: 422 })
   const mode = body.mode
   const heroTitle = text(body.heroTitle)

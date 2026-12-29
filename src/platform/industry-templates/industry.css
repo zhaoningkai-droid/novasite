@@ -1247,3 +1247,18 @@
 .it-brand--customer.it-brand--with-text strong { max-width: 220px; overflow-wrap: anywhere; font-size: clamp(15px, 1.35vw, 20px); }
 .it-nav-text { display: inline-flex; padding: 12px 0; }
 @media(max-width:640px) { .it-brand--customer.it-brand--logo-only { width: 190px; min-width: 120px; max-width: 65vw; } .it-brand--customer.it-brand--logo-only img { height: 58px; max-height: 58px; } .it-brand--customer.it-brand--with-text img { width: 76px; max-width: 76px; flex-basis: 76px; } }
+
+.it-product-top > *, .it-product-content > * { min-width: 0; }
+.it-product-actions { flex-wrap: wrap; }
+.it-product-top h1, .it-product-content { overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .it-product-top { gap: 16px; }
+  .it-product-top .it-product-summary { display: contents; }
+  .it-product-top .it-product-heading { order: -1; }
+  .it-product-heading h1 { margin-block: 8px 0; line-height: 1.2; }
+  .it-product-top > p { margin: 0; }
+  .it-product-actions { gap: 10px; }
+  .it-product-actions :is(a, button) { min-height: 44px; }
+}
+.it-product-top.it-product-no-image { grid-template-columns: minmax(0, 1fr); }

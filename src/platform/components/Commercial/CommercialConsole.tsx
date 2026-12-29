@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { yuanToFen, buildReceiptsTotal } from '@/platform/commercial/currency'
+import { OFFERS, offerIds, type OfferId, type PriceTier, isOfferId } from '@/platform/commercial/offers'
 import { planLabel, receiptKindLabel } from '@/platform/commercial/rules'
 import { localeOptions } from '@/platform/site-locales'
 import Link from 'next/link'
@@ -28,6 +29,14 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
   const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState('')
   const [showCreateBox, setShowCreateBox] = useState(false)
+  const [createOffer, setCreateOffer] = useState<OfferId>('pro')
+  const [quotedPrice, setQuotedPrice] = useState('')
+  const [quotedRenewal, setQuotedRenewal] = useState('')
+  const [createTier, setCreateTier] = useState<PriceTier>('activity')
+  const [editOffer, setEditOffer] = useState<OfferId>('pro')
+  const [editPrice, setEditPrice] = useState('')
+  const [editRenewal, setEditRenewal] = useState('')
+  const [editTier, setEditTier] = useState<PriceTier>('activity')
   const [service, setService] = useState('')
   const [kind, setKind] = useState('build')
   const [reversal, setReversal] = useState('')
@@ -362,10 +371,14 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                             requestId: id,
                             name: f.get('name'),
                             slug: f.get('slug'),
+                            existingTenantId: f.get('existingTenantId') || undefined,
                             email: f.get('email'),
+                            customerAccount: createOffer !== 'landing' && f.get('accountPwd') ? (f.get('accountName') || f.get('email')) : undefined,
+                            customerPassword: createOffer !== 'landing' ? f.get('accountPwd') || undefined : undefined,
                             templateId: Number(f.get('template')),
-                            plan: f.get('plan') || 'basic',
-                            dealFen: yuanToFen(f.get('deal') || '0'),
+                            plan: createOffer, tier: createTier,
+                            renewalFen: quotedRenewal && (createOffer === 'export' || createOffer === 'custom') ? yuanToFen(quotedRenewal) : undefined,
+                            dealFen: quotedPrice && (createOffer === 'export' || createOffer === 'custom') ? yuanToFen(quotedPrice) : OFFERS[createOffer][createTier],
                             contactName: f.get('contactName'),
                             contactMethod: f.get('contact'),
                             locales: f.getAll('locale'),
@@ -374,38 +387,12 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                         const d = await r.json()
                         if (r.ok && d.tenantId) {
                           const tid = Number(d.tenantId)
-                          await fetch('/api/platform/commercial', {
-                            method: 'POST',
-                            headers: { 'content-type': 'application/json' },
-                            body: JSON.stringify({
-                              action: 'save-entitlements',
-                              tenantId: tid,
-                              enableGeo: f.has('enableGeo'),
-                              enableVideo: f.has('enableVideo'),
-                              enableSocial: f.has('enableSocial'),
-                              enabledLocales: f.getAll('locale'),
-                            }),
-                          })
-                          const accName = String(f.get('accountName') || '').trim()
-                          const accPwd = String(f.get('accountPwd') || '')
-                          if (accName && accPwd.length >= 6) {
-                            await fetch('/api/platform/commercial', {
-                              method: 'POST',
-                              headers: { 'content-type': 'application/json' },
-                              body: JSON.stringify({
-                                action: 'set-client-account',
-                                tenantId: tid,
-                                accountName: accName,
-                                email: f.get('email'),
-                                password: accPwd,
-                              }),
-                            })
-                          }
                           form.reset()
                           request.current = { key: '', id: '' }
                           setShowCreateBox(false)
                           setSelected(String(tid))
-                          setMessage('新客户网站、功能权限与账号已开通')
+                          if (d.invitation?.path) setOutput(new URL(d.invitation.path, location.origin).href)
+                          setMessage(createOffer === 'landing' ? '单页档案已建立' : '客户档案及网站已建立')
                           await load()
                         } else {
                           setMessage(d.message || '开通失败，可用同一请求重试')
@@ -417,6 +404,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                       }
                     }}
                   >
+                    <input name="existingTenantId" inputMode="numeric" pattern="[0-9]*" placeholder="已有 AI 预览企业 ID（留空则新建企业）" />
                     <input name="name" required placeholder="公司名称（如：河北德信古建）" />
                     <input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="站点标识（小写英文+连字符）" />
                     <select name="template" required>
@@ -430,23 +418,36 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                         ))}
                     </select>
                     <input name="email" required type="email" placeholder="客户联系/登录邮箱" />
-                    <input name="accountName" placeholder="客户登录账号名（选填，不填用邮箱）" />
-                    <input name="accountPwd" type="password" minLength={6} placeholder="直接设置初始密码（至少6位）" />
+                    {createOffer !== 'landing' && <>
+                      <input name="accountName" placeholder="客户登录账号名（选填，不填用邮箱）" />
+                      <input name="accountPwd" type="password" minLength={6} placeholder="直接设置初始密码（至少6位）" />
+                    </>}
                     <input name="contactName" placeholder="联系人姓名（选填）" />
                     <input name="contact" placeholder="微信 / 电话（选填）" />
-                    <input name="deal" type="number" min="0" step=".01" defaultValue="399" placeholder="成交金额（元）" />
-                    <input name="plan" type="hidden" value="basic" />
+                    <label>建站套餐
+                      <select value={createOffer} onChange={e => { if (isOfferId(e.target.value)) { setCreateOffer(e.target.value); setQuotedPrice(''); setQuotedRenewal('') } }}>
+                        {offerIds.map(id => <option key={id} value={id}>{OFFERS[id].label}</option>)}
+                      </select>
+                    </label>
+                    <label>价格档
+                      <select value={createTier} onChange={e => setCreateTier(e.target.value as PriceTier)}>
+                        <option value="activity">首批活动价</option><option value="regular">常规价</option>
+                      </select>
+                    </label>
+                    {(createOffer === 'export' || createOffer === 'custom') && <label>约定成交金额（元）
+                      <input type="number" min={OFFERS[createOffer][createTier]/100} step=".01" value={quotedPrice} onChange={e => setQuotedPrice(e.target.value)} placeholder={String(OFFERS[createOffer][createTier]/100)} />
+                      <span>约定续费（元/年）</span>
+                      <input type="number" min={OFFERS[createOffer].renewal/100} step=".01" value={quotedRenewal} onChange={e => setQuotedRenewal(e.target.value)} placeholder={String(OFFERS[createOffer].renewal/100)} />
+                    </label>}
+                    <p>{createOffer === 'export' || createOffer === 'custom' ? '起步价' : '成交价'} ¥{OFFERS[createOffer][createTier]/100}，续费 ¥{OFFERS[createOffer].renewal/100}/年。首次代传 {OFFERS[createOffer].products} 款，英文 GEO {OFFERS[createOffer].geo} 篇。赠文不开放 GEO 后台。</p>
                     <fieldset className="console-fieldset-full">
-                      <legend>开通后台模块（独立站默认开启）</legend>
-                      <label><input type="checkbox" name="enableGeo" /> GEO优化 + 企业知识库</label>
-                      <label><input type="checkbox" name="enableVideo" /> AI 云剪</label>
-                      <label><input type="checkbox" name="enableSocial" /> 社媒运营</label>
+                      <legend>{createOffer === 'landing' ? '单页不开放客户后台' : '客户默认开放独立站后台'}</legend>
                     </fieldset>
-                    <fieldset className="console-fieldset-full">
+                    <fieldset key={createOffer} className="console-fieldset-full">
                       <legend>开通网站语言</legend>
                       {localeOptions.map(({ code, label }) => (
                         <label key={code}>
-                          <input type="checkbox" name="locale" value={code} defaultChecked={code === 'zh' || code === 'en'} />
+                          <input type="checkbox" name="locale" value={code} defaultChecked={code === 'zh' || (code === 'en' && OFFERS[createOffer].languages > 1)} />
                           {label}
                         </label>
                       ))}
@@ -938,14 +939,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                     brandName: f.get('brand'),
                     contactText: f.get('contact'),
                     taobaoUrl: f.get('taobao'),
-                    basicPrice: yuanToFen(f.get('basic')),
-                    proPrice: yuanToFen(f.get('pro')),
-                    plansConfig: {
-                      basic: yuanToFen(f.get('basic')),
-                      standard: yuanToFen(f.get('standard')),
-                      export: yuanToFen(f.get('export')),
-                      growth: yuanToFen(f.get('growth')),
-                    },
+                    basicPrice: OFFERS.basic.activity, proPrice: OFFERS.pro.activity,
                     proDescription: f.get('description'),
                     showPrices: f.has('prices'),
                     logoId: logo || data.settings.logo_id,
@@ -964,11 +958,10 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                 <input name="brand" required defaultValue={data.settings.brand_name} placeholder="展示站品牌标题" />
                 <input name="contact" placeholder="公开联系方式（微信号/电话）" defaultValue={data.settings.contact_text} />
                 <input name="taobao" type="url" placeholder="淘宝/店铺链接（选填）" defaultValue={data.settings.taobao_url || ''} />
-                <input name="basic" type="number" min="0" step=".01" required aria-label="A 档价格" defaultValue={(data.settings.plans_config?.basic ?? data.settings.basic_price_fen ?? 39900) / 100} />
-                <input name="standard" type="number" min="0" step=".01" required aria-label="B 档价格" defaultValue={(data.settings.plans_config?.standard ?? 66600) / 100} />
-                <input name="export" type="number" min="0" step=".01" required aria-label="C 档价格" defaultValue={(data.settings.plans_config?.export ?? 89900) / 100} />
-                <input name="growth" type="number" min="0" step=".01" required aria-label="D 档价格" defaultValue={(data.settings.plans_config?.growth ?? 168000) / 100} />
-                <input name="pro" type="number" min="0" step=".01" required aria-label="E 档起步价" defaultValue={(data.settings.pro_price_fen ?? 98000) / 100} />
+                <div className="console-fieldset-full">
+                  <p>套餐价格由统一商业目录维护</p>
+                  {offerIds.map(id => <p key={id}>{OFFERS[id].label} · 活动 ¥{OFFERS[id].activity/100} · 常规 ¥{OFFERS[id].regular/100} · 续费 ¥{OFFERS[id].renewal/100}/年</p>)}
+                </div>
                 <input name="description" required defaultValue={data.settings.pro_description} />
                 <label>
                   <input type="checkbox" name="prices" defaultChecked={data.settings.show_prices} />
@@ -1024,8 +1017,10 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                         contactName: f.get('name'),
                         contactMethod: f.get('contact'),
                         source: f.get('source'),
-                        plan: f.get('plan'),
-                        dealFen: yuanToFen(f.get('deal')),
+                        plan: f.has('assignOffer') ? editOffer : (client?.plan || editOffer),
+                        tier: f.has('assignOffer') ? editTier : undefined,
+                        dealFen: f.has('assignOffer') ? (editPrice && (editOffer === 'export' || editOffer === 'custom') ? yuanToFen(editPrice) : OFFERS[editOffer][editTier]) : yuanToFen(f.get('deal')),
+                        renewalFen: f.has('assignOffer') && editRenewal && (editOffer === 'export' || editOffer === 'custom') ? yuanToFen(editRenewal) : undefined,
                         stage: f.get('stage'),
                         note: f.get('note'),
                         startOn: f.get('start'),
@@ -1052,14 +1047,24 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                     <input name="name" placeholder="联系人" defaultValue={client?.contact_name} />
                     <input name="contact" placeholder="联系方式" defaultValue={client?.contact_method} />
                     <input name="source" placeholder="获客来源" defaultValue={client?.source} />
-                    <select name="plan" defaultValue={client?.plan || 'basic'}>
-                      <option value="basic">启航双语版</option>
-                      <option value="standard">智贸多语版</option>
-                      <option value="export">全域 GEO 旗舰版</option>
-                      <option value="growth">全案尊享定制版</option>
-                      <option value="custom">参考站定制版</option>
-                    </select>
-                    <input name="deal" type="number" min="0" step=".01" required defaultValue={(client?.deal_fen || 0) / 100} />
+                    {client?.offer_snapshot ? (
+                      <p>已成交 {OFFERS[client.offer_snapshot.offerId as OfferId]?.label} · ¥{client.deal_fen/100} · 续费 ¥{client.offer_snapshot.renewalFen/100}/年</p>
+                    ) : <>
+                      <label><input type="checkbox" name="assignOffer" defaultChecked={!client} /> 为此档案确认新套餐报价</label>
+                      <select name="plan" value={editOffer} onChange={e => { if (isOfferId(e.target.value)) { setEditOffer(e.target.value); setEditPrice(''); setEditRenewal('') } }}>
+                        {offerIds.map(id => <option key={id} value={id}>{OFFERS[id].label}</option>)}
+                      </select>
+                      <select value={editTier} onChange={e => setEditTier(e.target.value as PriceTier)}>
+                        <option value="activity">活动价</option><option value="regular">常规价</option>
+                      </select>
+                      {(editOffer === 'export' || editOffer === 'custom') && <>
+                        <label>约定成交金额<input type="number" min={OFFERS[editOffer][editTier]/100} step=".01" value={editPrice} onChange={e => setEditPrice(e.target.value)} /></label>
+                        <label>约定续费金额<input type="number" min={OFFERS[editOffer].renewal/100} step=".01" value={editRenewal} onChange={e => setEditRenewal(e.target.value)} /></label>
+                      </>}
+                      <p>起步报价 ¥{OFFERS[editOffer][editTier]/100}，续费 ¥{OFFERS[editOffer].renewal/100}/年。未勾选时保留历史金额。</p>
+                    </>}
+                    <input name="plan" type="hidden" value={client?.offer_snapshot ? client.plan : editOffer} />
+                    <input name="deal" type="number" min="0" step=".01" readOnly required defaultValue={(client?.deal_fen || 0) / 100} />
                     <select name="stage" defaultValue={client?.project_stage || 'delivered'}>
                       {['preparing', 'building', 'review', 'delivered'].map((s, i) => (
                         <option key={s} value={s}>{['准备', '搭建', '看稿', '交付'][i]}</option>
@@ -1101,7 +1106,7 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                     <select name="tenant" required value={selected} onChange={(e) => setSelected(e.target.value)}>
                       <option value="">选择公司</option>
                       {clients.map((c: any) => (
-                        <option key={c.tenant_id} value={c.tenant_id}>{c.name} · {planLabel(c.plan)}</option>
+                        <option key={c.tenant_id} value={c.tenant_id}>{c.name} · {planLabel(c.plan,c.offer_snapshot)}</option>
                       ))}
                     </select>
                     <select name="kind" value={kind} onChange={(e) => { setKind(e.target.value); setReversal('') }}>
@@ -1132,6 +1137,19 @@ export function CommercialConsole({ templates }: { templates: Template[] }) {
                     />
                     <button disabled={busy}>登记收款</button>
                   </ConsoleForm>
+
+                  {client?.offer_snapshot && <ConsoleForm key={'renew-'+client.tenant_id+'-'+revision}
+                    onSubmit={e => {
+                      const f = fields(e)
+                      void saveFinancial({ action:'renew', tenantId:client.tenant_id,
+                        amountFen:client.offer_snapshot.renewalFen, paidAt:f.get('paid'), endOn:f.get('end') })
+                    }}>
+                    <h3>登记续费并延长服务</h3>
+                    <p>约定续费 ¥{client.offer_snapshot.renewalFen/100}/年</p>
+                    <label>收款日期<input type="date" name="paid" required /></label>
+                    <label>新到期日<input type="date" name="end" required /></label>
+                    <button disabled={busy}>确认续费</button>
+                  </ConsoleForm>}
 
                   {entries.length > 0 && (
                     <div style={{ marginTop: 12 }}>

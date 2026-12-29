@@ -349,7 +349,7 @@ export function LocalContactForm({
     <div className="corp-local-form">
       <h2>{heading}</h2>
       {m?.inquiryDescription && <p>{m.inquiryDescription}</p>}
-      <form onSubmit={saveMessage}>
+      <form method="post" onSubmit={saveMessage}>
         {m?.productId && <input type="hidden" name="productId" value={m.productId} />}
         {m && <input type="text" name="website" hidden tabIndex={-1} autoComplete="off" />}
         {product && <input type="hidden" name="product" value={product} />}

@@ -658,3 +658,13 @@
     transform: rotate(360deg);
   }
 }
+
+.ai-builder__image-missing { display: grid; place-items: center; min-height: 150px; padding: 16px; background: #f1f5f9; color: #64748b; text-align: center; font-size: 13px; }
+.ai-builder__image-match, .ai-builder__spec-review { margin: 12px 0; padding: 12px; border: 1px solid #dbe3ed; border-radius: 10px; }
+.ai-builder__image-match label { display: inline-flex; align-items: center; gap: 6px; margin: 5px 12px 5px 0; overflow-wrap: anywhere; }
+.ai-builder__spec-review > strong { display: block; margin-bottom: 8px; }
+
+.ai-builder__translation-opt-in { display: flex; align-items: flex-start; gap: 10px; margin: 18px 0 0; padding: 14px 16px; border: 1px solid #dbe3ed; border-radius: 10px; color: #334155; font-size: 14px; line-height: 1.55; }
+.ai-builder__translation-opt-in input { margin-top: 3px; flex: 0 0 auto; }
+.ai-builder__translation-hint { margin: 8px 0 0; color: #475569; font-size: 13px; line-height: 1.6; }
+.ai-builder__product-card > img { object-fit: contain; background: #f1f5f9; }

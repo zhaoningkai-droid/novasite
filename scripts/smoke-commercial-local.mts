@@ -19,14 +19,14 @@ async function call(path:string,cookie:string,body?:unknown,method='POST') {
 const admin=await login('admin@example.test','local-test-password-123')
 const unreviewed=await fetch(base+'/api/templates?depth=0&where[key][equals]=power-engineering-v1',{headers:{cookie:admin}})
 const unreviewedID=(await unreviewed.json()).docs[0].id
-const denied=await call('/api/platform/commercial',admin,{action:'provision',requestId:randomUUID(),name:'Unreviewed',slug:'unreviewed-'+randomUUID().slice(0,8),email:'unreviewed@example.test',templateId:unreviewedID,plan:'basic',dealFen:19900,locales:['zh']})
+const denied=await call('/api/platform/commercial',admin,{action:'provision',requestId:randomUUID(),name:'Unreviewed',slug:'unreviewed-'+randomUUID().slice(0,8),email:'unreviewed@example.test',templateId:unreviewedID,plan:'basic',tier:'activity',dealFen:49900,locales:['zh']})
 assert.equal(denied.status,409,JSON.stringify(denied.json))
 const templates=await testCatalog(base)
 const run=randomUUID().slice(0,8)
 const clients:any[]=[]
 for (let i=0;i<2;i++) {
   const result=await call('/api/platform/commercial',admin,{action:'provision',requestId:randomUUID(),name:'Test Client '+i,slug:'commercial-test-'+run+'-'+i,
-    email:'client'+run+i+'@example.test',templateId:templates[i],plan:'basic',dealFen:19900,locales:['zh']})
+    email:'client'+run+i+'@example.test',templateId:templates[i],plan:'basic',tier:'activity',dealFen:49900,locales:['zh']})
   assert.equal(result.status,200,JSON.stringify(result.json))
   clients.push(result.json)
   const token=new URL(result.json.invitation.path,base).searchParams.get('token')

@@ -130,7 +130,7 @@ function UploadPlaceholder({ hint, icon = 'image', onUpload }: { hint: string; i
 
 type AboutPreview = { description: string; imageURL?: string | null; title: string }
 
-export function HomepageBannerEditor({ aboutPreview = [], companyID, companySlug, initial, isExecutive = false, recommendedCases = [], recommendedProducts = [] }: { aboutPreview?: AboutPreview[]; companyID: number; companySlug: string; initial: Values; isExecutive?: boolean; recommendedCases?: Recommendation[]; recommendedProducts?: Recommendation[] }) {
+export function HomepageBannerEditor({ aboutPreview = [], companyID, companySlug, sourceLocale, initial, isExecutive = false, recommendedCases = [], recommendedProducts = [] }: { aboutPreview?: AboutPreview[]; companyID: number; companySlug: string; sourceLocale: string; initial: Values; isExecutive?: boolean; recommendedCases?: Recommendation[]; recommendedProducts?: Recommendation[] }) {
   const { canEditSiteContent: canManageSite, customerMode } = useWorkspacePermissions()
   const [activeModule, setActiveModule] = useState<ModuleName>('banner')
   const [bannerTab, setBannerTab] = useState<BannerTab>('desktop')
@@ -145,7 +145,7 @@ export function HomepageBannerEditor({ aboutPreview = [], companyID, companySlug
   const visibleModules = isExecutive ? modules : modules.filter((module) => module.id !== 'executive')
   const dirtyModules = visibleModules.filter((module) => moduleValue(values, module.id) !== moduleValue(saved, module.id))
   useWorkspaceUnsaved(dirtyModules.length > 0, saving)
-  const banners = values.banners?.length ? values.banners : [{ desktopImage: values.desktopImage, description: values.heroDescription, mobileImage: values.mobileImage, navigationImage: values.navigationImage, sortOrder: 1, title: values.heroTitle }]
+  const banners: BannerItem[] = values.banners?.length ? values.banners.map((banner) => ({ ...banner, linkType: banner.linkType || 'none' })) : [{ linkType: 'none', linkURL: '', desktopImage: values.desktopImage, description: values.heroDescription, mobileImage: values.mobileImage, navigationImage: values.navigationImage, sortOrder: 1, title: values.heroTitle }]
   const bannerHint = bannerTab === 'desktop' ? '推荐 1920 × 800，单张最大500KB' : bannerTab === 'mobile' ? '推荐 750 × 400，单张最大500KB' : '导航横幅用于内页顶部，单张最大500KB'
   const update = (patch: Partial<Values>) => setValues((current) => ({ ...current, ...patch }))
   useEffect(() => {
@@ -171,7 +171,7 @@ export function HomepageBannerEditor({ aboutPreview = [], companyID, companySlug
         : activeModule === 'intro'
           ? { mode: 'intro', showCompanyIntro: values.showCompanyIntro }
           : { ...values, banners, config: { featuredNewsCategoryID: values.featuredNewsCategoryID, inquiryRequiredFields: values.inquiryRequiredFields, socialLinks: values.socialLinks, footerIntro: values.footerIntro, footerLogoMediaID: values.footerLogoMediaID }, mode }
-      const response = await fetch(`/api/workspace/${companySlug}/homepage/banner`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      const response = await fetch(`/api/workspace/${companySlug}/homepage/banner`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, sourceLocale }) })
       const result = await response.json().catch(() => ({})) as { message?: string }
       if (!response.ok) throw new Error(result.message || '当前模块没有保存，请重试。')
       const savedKeys = mode === 'executive' ? moduleKeys.executive : mode === 'homepage-config'
@@ -302,7 +302,7 @@ export function HomepageBannerEditor({ aboutPreview = [], companyID, companySlug
       <aside aria-label="首页模块列表" className="homepage-banner-editor__module-list">
         <div className="homepage-banner-editor__module-heading"><strong>页面模块</strong><small>{visibleModules.length} 个模块</small></div>
         {visibleModules.map((module, index) => <button aria-pressed={activeModule === module.id} disabled={saving} className={activeModule === module.id ? 'active' : ''} key={module.id} onClick={() => { setActiveModule(module.id); setMessage('') }} type="button"><b>{String(index + 1).padStart(2, '0')}</b>{module.label}{dirtyModules.some((dirty) => dirty.id === module.id) && <i aria-label="有未保存修改" />}</button>)}
-        <a href={`/s/${companySlug}/zh`} rel="noopener noreferrer" target="_blank">预览网站<ExternalLink size={14} /></a>
+        <a href={`/s/${companySlug}/${sourceLocale}`} rel="noopener noreferrer" target="_blank">预览网站<ExternalLink size={14} /></a>
       </aside>
       <div className="homepage-banner-editor__panel">
         {message && <div className="homepage-banner-editor__notice" role="status"><span>{message}</span><button aria-label="关闭提示" onClick={() => setMessage('')} type="button"><X size={16} /></button></div>}

@@ -12,6 +12,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react'
+import { OFFERS, type OfferId } from '@/platform/commercial/offers'
 import { publicCatalog } from '@/platform/commercial/catalog-public'
 import { CopyButton } from '@/platform/components/Commercial/CopyButton'
 import { ShowcaseTemplateGrid, type ShowcaseTemplateCard } from './ShowcaseTemplateGrid'
@@ -79,9 +80,7 @@ type PackageItem = {
   key: string
   badge: string
   title: string
-  regularPrice: string
-  price: string
-  renewal: string
+  offerId: OfferId
   featured?: boolean
   summary: string
   features: string[]
@@ -137,13 +136,15 @@ const CLIENT_CASES: ClientCaseItem[] = [
 ]
 
 const PACKAGES: PackageItem[] = [
+  { key:'single-page', offerId:'landing', badge:'产品展示单页', title:'单款产品展示',
+    summary:'适合推广单款产品，客户提供定稿图文。',
+    features:['1 种语言、1 个页面，最多 3 个产品位','首屏、卖点、企业简介与联系入口',
+      '1 轮修改，2GB，赠二级域名，可绑定自有域名','不含多页目录、独立后台或 GEO，约 1–2 工作日'] },
+
   {
-    key: 'basic-card',
+    key: 'basic-card', offerId: 'basic',
     badge: '企业名片 · 基础',
     title: '单语独立后台官网',
-    regularPrice: '常规 ¥599',
-    price: '¥499',
-    renewal: '次年托管 ¥199/年',
     summary: '适合需要一个能自己随时更新产品的单语企业官网，低门槛快速上线。',
     features: [
       '中文或英文 1 种语言，5 个一级栏目上限',
@@ -155,12 +156,9 @@ const PACKAGES: PackageItem[] = [
     ],
   },
   {
-    key: 'bilingual-std',
+    key: 'bilingual-std', offerId: 'standard',
     badge: '双语出海 · 标准',
     title: '中英双语外贸询盘站',
-    regularPrice: '常规 ¥999',
-    price: '¥899',
-    renewal: '次年托管 ¥299/年',
     summary: '外贸入门性价比之选：让海外买家看得懂产品参数、方便提交询盘。',
     features: [
       '中英 2 种语言 + 基础资料润色 + 10万字符/月翻译',
@@ -172,12 +170,9 @@ const PACKAGES: PackageItem[] = [
     ],
   },
   {
-    key: 'pro-inquiry',
+    key: 'pro-inquiry', offerId: 'pro',
     badge: '多语询盘 · 专业（推荐）',
     title: '5 国语言 + 20 篇英文 GEO',
-    regularPrice: '常规 ¥1,699',
-    price: '¥1,499',
-    renewal: '次年托管 ¥399/年',
     featured: true,
     summary: '外贸工厂与贸易商主推款：5 语获客 + 产品整理 + 首批 20 篇英文 GEO 内容代发。',
     features: [
@@ -190,12 +185,9 @@ const PACKAGES: PackageItem[] = [
     ],
   },
   {
-    key: 'flagship-global',
+    key: 'flagship-global', offerId: 'export',
     badge: '全球拓展 · 旗舰',
     title: '多市场多语 + 50 篇 GEO',
-    regularPrice: '常规 ¥2,999起',
-    price: '¥2,699起',
-    renewal: '次年托管 ¥599起/年',
     summary: '按目标出口市场定制语种与深度首页，适合多区域重点开拓型企业。',
     features: [
       '起价任选最多 11 种适配语种（含阿拉伯语 RTL）',
@@ -207,12 +199,9 @@ const PACKAGES: PackageItem[] = [
     ],
   },
   {
-    key: 'brand-custom',
+    key: 'brand-custom', offerId: 'custom',
     badge: '品牌定制 · 定制',
     title: '原创首页 + 2 类内页设计',
-    regularPrice: '常规 ¥4,999起',
-    price: '¥4,599起',
-    renewal: '次年托管 ¥799起/年',
     summary: '独立视觉设计及指定功能模块，先通过访谈确认需求清单后启动交付。',
     features: [
       '原创首页 + 2 类内页独立设计，访谈与结构规划',
@@ -742,9 +731,9 @@ export async function ShowcaseGallery({
                 <span>{pkg.title}</span>
                 {settings?.show_prices ? (
                   <span className="showcase-price-row">
-                    <s>{pkg.regularPrice}</s>
-                    <strong>{pkg.price}</strong>
-                    <i>{pkg.renewal}</i>
+                    <s>{catalog?.activityAvailable !== false && pkg.offerId !== 'landing' ? '常规 ' + '¥' + (OFFERS[pkg.offerId].regular/100).toLocaleString('en-US') : ''}</s>
+                    <strong>¥{((catalog?.activityAvailable === false ? OFFERS[pkg.offerId].regular : OFFERS[pkg.offerId].activity)/100).toLocaleString('en-US')}{pkg.offerId === 'export' || pkg.offerId === 'custom' ? '起' : ''}</strong>
+                    <i>次年托管 ¥{OFFERS[pkg.offerId].renewal/100}{pkg.offerId === 'export' || pkg.offerId === 'custom' ? '起' : ''}/年</i>
                   </span>
                 ) : null}
               </h3>

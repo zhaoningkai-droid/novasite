@@ -1,3 +1,4 @@
+import { contentLanguageName, workspaceContentLanguages } from '@/platform/workspace-content-languages'
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -92,6 +93,8 @@ export default async function NewsManagementPage({
       where: { tenant: { equals: company.id } },
     }),
   ])
+  const languages = await workspaceContentLanguages(payload, user, 'news', company.id,
+    records.docs.map((item) => item.id), company.defaultLocale, company.enabledLocales)
   const totalPages = Math.max(records.totalPages, 1)
   if (page > totalPages) redirect(makeHref(totalPages))
 
@@ -146,8 +149,8 @@ export default async function NewsManagementPage({
         </div>
       </form>
       <WorkspaceTable
-        asyncTranslation
-        bulkTranslateURL={canEdit ? `/api/workspace/${slug}/translations/news` : undefined}
+        asyncTranslation={!userHasRole(user, ['customer'])}
+        bulkTranslateURL={canEdit && !userHasRole(user, ['customer']) ? `/api/workspace/${slug}/translations/news` : undefined}
         ariaLabel="新闻列表"
         bulkDeleteURL={canDelete ? '/api/workspace/' + slug + '/news/bulk' : undefined}
         columns={[
@@ -179,14 +182,22 @@ export default async function NewsManagementPage({
         pageSize={contentListPageSize}
         previousHref={records.hasPrevPage ? makeHref(page - 1) : undefined}
         rows={records.docs.map((item) => {
-          const title = item.title?.trim() || '未命名新闻'
+          const other = languages.get(item.id)
+          const currentTitle = item.title?.trim()
+          const title = currentTitle || (item._status === 'published' ? other?.title : undefined) || '未命名新闻'
+          const languageLabel = currentTitle
+            ? contentLanguageName(company.defaultLocale)
+            : other && item._status === 'published'
+              ? contentLanguageName(other.locale) + ' · 当前语言未填写'
+              : contentLanguageName(company.defaultLocale) + ' · 未填写'
+          const translationLabel = company.enabledLocales.length === 1 ? '单语内容' : currentTitle && other ? '已翻译' : '未翻译'
           const imageURL = contentMediaURL(item.cover)
           const categoryName =
             typeof item.category === 'object' && item.category
               ? item.category.name || '未分类'
               : '未分类'
           return {
-            canTranslate: canEdit,
+            canTranslate: canEdit && !userHasRole(user, ['customer']),
             id: item.id,
             label: title,
             cells: [
@@ -195,6 +206,7 @@ export default async function NewsManagementPage({
                 description={item.summary}
                 imageURL={imageURL}
                 title={title}
+                languageLabel={languageLabel}
               />,
               categoryName,
               canEdit ? (
@@ -208,7 +220,7 @@ export default async function NewsManagementPage({
                 <ContentFeaturedStatus featured={Boolean(item.featured)} />
               ),
               String(item.sortOrder ?? 0),
-              '未翻译',
+              translationLabel,
               <ContentUpdatedAt key="updated" value={item.updatedAt} />,
             ],
             details: [
@@ -218,6 +230,7 @@ export default async function NewsManagementPage({
               { label: '新闻摘要', value: item.summary || '—' },
               { label: '首页推荐', value: item.featured ? '已推荐' : '未推荐' },
               { label: '排序', value: String(item.sortOrder ?? 0) },
+              { label: '内容语言', value: languageLabel },
               { label: '发布状态', value: item._status === 'published' ? '已发布' : '草稿' },
               { label: '更新时间', value: contentUpdatedAt(item.updatedAt) },
             ],

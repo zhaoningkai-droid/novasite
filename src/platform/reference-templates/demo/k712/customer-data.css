@@ -173,3 +173,25 @@
   max-width: 100%;
   height: auto;
 }
+
+/* On narrow screens keep contact controls clear of the reading column. */
+@media (max-width: 760px) {
+  .clone-demo-k712 #suspension {
+    position: fixed;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: auto;
+  }
+  .clone-demo-k712 #suspension ul { display: flex; gap: 4px; }
+  .clone-demo-k712 #suspension li { width: 44px; height: 44px; margin: 0; }
+  .clone-demo-k712 #suspension li a,
+  .clone-demo-k712 #suspension li:hover a,
+  .clone-demo-k712 #suspension .backtop button {
+    width: 44px !important; height: 44px; padding: 0 !important; line-height: 44px;
+  }
+  .clone-demo-k712 #suspension li .fa { width: 44px; height: 44px; line-height: 44px; }
+  .clone-demo-k712 #suspension li .txt { display: none; }
+  .clone-demo-k712 #suspension li.ewm .ewm-box { bottom: 52px; right: 0; }
+  .clone-demo-k712 #suspension li.ewm .ewm-box:after { display: none; }
+  .clone-demo-k712 .foot_bot { padding-bottom: 60px; }
+}

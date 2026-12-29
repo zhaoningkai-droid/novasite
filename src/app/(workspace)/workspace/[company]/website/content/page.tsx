@@ -1,3 +1,4 @@
+import { contentLanguageName, workspaceContentLanguages } from '@/platform/workspace-content-languages'
 import { Plus, Search } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -80,7 +81,7 @@ export default async function ProductsManagementPage({
       collection: 'products',
       depth: 1,
       draft: true,
-      fallbackLocale: company.defaultLocale,
+      fallbackLocale: false,
       limit: contentListPageSize,
       locale: company.defaultLocale,
       overrideAccess: false,
@@ -92,7 +93,7 @@ export default async function ProductsManagementPage({
     payload.find({
       collection: 'product-categories',
       depth: 0,
-      fallbackLocale: company.defaultLocale,
+      fallbackLocale: false,
       limit: 0,
       locale: company.defaultLocale,
       overrideAccess: false,
@@ -103,6 +104,8 @@ export default async function ProductsManagementPage({
       where: { tenant: { equals: company.id } },
     }),
   ])
+  const languages = await workspaceContentLanguages(payload, user, 'products', company.id,
+    records.docs.map((item) => item.id), company.defaultLocale, company.enabledLocales)
   const totalPages = Math.max(records.totalPages, 1)
   if (page > totalPages) redirect(makeHref(totalPages))
   const productIDs = records.docs.map((item) => item.id)
@@ -240,7 +243,14 @@ export default async function ProductsManagementPage({
         pageSize={contentListPageSize}
         previousHref={records.hasPrevPage ? makeHref(page - 1) : undefined}
         rows={records.docs.map((item) => {
-          const title = item.title?.trim() || '未命名产品'
+          const other = languages.get(item.id)
+          const currentTitle = item.title?.trim()
+          const title = currentTitle || (item._status === 'published' ? other?.title : undefined) || '未命名产品'
+          const languageLabel = currentTitle
+            ? contentLanguageName(company.defaultLocale)
+            : other && item._status === 'published'
+              ? contentLanguageName(other.locale) + ' · 当前语言未填写'
+              : contentLanguageName(company.defaultLocale) + ' · 未填写'
           const imageURL =
             item.gallery
               ?.map((media) =>
@@ -290,7 +300,7 @@ export default async function ProductsManagementPage({
           const translation = translationViews.find((view) => view.productID === item.id)
           const translationLabel = translation
             ? translationViewLabel(translation)
-            : translationComplete ? '已完成' : '未翻译'
+            : translationComplete || (currentTitle && other) ? '已翻译' : company.enabledLocales.length === 1 ? '单语内容' : '未翻译'
           return {
             canTranslate: targetLocales.length > 0 && !translationComplete,
             translation,
@@ -302,6 +312,7 @@ export default async function ProductsManagementPage({
                 description={item.summary}
                 imageURL={imageURL}
                 title={title}
+                languageLabel={languageLabel}
               />,
               categoryName,
               canEdit ? (
@@ -319,6 +330,8 @@ export default async function ProductsManagementPage({
             ],
             details: [
               { label: '产品名称', value: title },
+              { label: '内容语言', value: languageLabel },
+              { label: '发布状态', value: item._status === 'published' ? '已发布' : '草稿' },
               { label: '关联分类', value: categoryName },
               { label: '产品型号', value: item.model || '—' },
               { label: '产品摘要', value: item.summary || '—' },

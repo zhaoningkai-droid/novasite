@@ -24,7 +24,7 @@ export default async function EditBlogPage({ params }: { params: Promise<{ compa
 
   return <BlogWorkspaceEditor
     categories={categories.docs.map((item) => ({ id: item.id, title: item.title || '未命名分类' }))}
-    companySlug={slug}
+    companySlug={slug} sourceLocale={company.defaultLocale}
     initial={{
       category: typeof firstCategory === 'number' ? firstCategory : typeof firstCategory === 'object' && firstCategory ? firstCategory.id : undefined,
       content: richTextToPlainText(post.content),

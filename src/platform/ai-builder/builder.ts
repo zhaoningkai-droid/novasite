@@ -1,12 +1,14 @@
 import type { Payload, PayloadRequest } from 'payload'
 import type { Tenant, User } from '@/payload-types'
 import { safeImportSlug, textToLexical } from '@/platform/commercial/excel-import'
-import { commercialPool } from '@/platform/commercial/catalog-public'
-import { isSiteLocale, type SiteLocale } from '@/platform/site-locales'
+import type { SiteLocale } from '@/platform/site-locales'
 import { queueProductTranslations } from '@/platform/product-translation/jobs'
 import { queueContentTranslations } from '@/platform/content-translation/jobs'
 import type { TranslationResource } from '@/platform/content-translation/resources'
-import { pickIndustryPlaceholder, type AiBuildSummary, type AiSiteDraft } from './schema'
+import { type AiBuildSummary, type AiSiteDraft } from './schema'
+import { resolvePublicLocales } from './rules'
+import { getAiBuildAsset } from './store'
+import type { UploadedImageAsset } from './schema'
 
 function isUniqueSafeSlug(slug: string, existingSlugs: Set<string>): string {
   const base = slug
@@ -31,17 +33,14 @@ export async function buildSiteFromDraft(input: {
   defaultLocale: string
   existingTenantId?: number | null
   autoTranslate?: boolean
+  onTenantReady?: (tenantId: number) => Promise<void>
+  sessionId?: string
+  uploadedImages?: UploadedImageAsset[]
 }): Promise<AiBuildSummary> {
   const { payload, user, draft } = input
   const warnings: string[] = []
-  const enabledLocales = [
-    ...new Set(['zh', ...input.targetLocales].filter(isSiteLocale)),
-  ] as SiteLocale[]
-  const defaultLocale: SiteLocale = isSiteLocale(input.defaultLocale)
-    ? input.defaultLocale
-    : enabledLocales.includes('en')
-      ? 'en'
-      : enabledLocales[0] || 'zh'
+  const enabledLocales = resolvePublicLocales(input.targetLocales, input.defaultLocale)
+  const defaultLocale = input.defaultLocale as SiteLocale
 
   const templatesRes = await payload.find({
     collection: 'templates',
@@ -50,10 +49,9 @@ export async function buildSiteFromDraft(input: {
     overrideAccess: true,
     where: { status: { equals: 'published' } },
   })
-  const matchedTemplate =
-    templatesRes.docs.find((t) => t.key === input.selectedTemplateKey) || templatesRes.docs[0]
+  const matchedTemplate = templatesRes.docs.find((t) => t.key === input.selectedTemplateKey)
   if (!matchedTemplate) {
-    throw new Error('系统中暂无已发布模板，请先发布至少一套模板')
+    throw new Error('所选模板不存在或已停止使用，请重新选择可用模板。')
   }
 
   let tenant: Tenant
@@ -64,6 +62,11 @@ export async function buildSiteFromDraft(input: {
       depth: 0,
       overrideAccess: true,
     })
+    if (!['building', 'draft'].includes(String(tenant.status)))
+      throw new Error('为避免影响已上线网站，AI 填站只允许继续处理“搭建中/草稿”企业。')
+    if (tenant.defaultLocale !== defaultLocale || !enabledLocales.every((locale) => tenant.enabledLocales?.includes(locale)) ||
+      (tenant.enabledLocales || []).some((locale) => !enabledLocales.includes(locale)))
+      throw new Error('现有企业的公开语言与当前任务不一致，请先核对语言配置后再继续。')
   } else {
     const allTenants = await payload.find({
       collection: 'tenants',
@@ -110,7 +113,7 @@ export async function buildSiteFromDraft(input: {
 
     tenant = await payload.create({
       collection: 'tenants',
-      locale: 'zh',
+      locale: defaultLocale,
       overrideAccess: true,
       data: {
         name: draft.companyName,
@@ -149,20 +152,8 @@ export async function buildSiteFromDraft(input: {
       },
     })
 
-    // 同步建档到 platform_commercial.clients，保证超管控制台可管理
-    try {
-      const pool = await commercialPool()
-      if (pool) {
-        await pool.query(
-          `INSERT INTO platform_commercial.clients (tenant_id, plan, project_stage, modules)
-           VALUES ($1, 'standard', 'building', '{"website":true,"geo":false,"video":false,"social":false}'::jsonb)
-           ON CONFLICT (tenant_id) DO NOTHING`,
-          [tenant.id],
-        )
-      }
-    } catch {
-      warnings.push('商业客户档案自动同步跳过（可在超级管理员手动补充）。')
-    }
+    // A preview draft is not a commercial order. Do not assign a default plan or create a paid-client record before quote confirmation.
+    warnings.push('预览草稿未绑定套餐和商业订单；报价确认后请在超级管理员商业管理中完成客户建档及开通。')
 
     // 创建默认主导航
     try {
@@ -171,27 +162,53 @@ export async function buildSiteFromDraft(input: {
         overrideAccess: true,
         data: {
           tenant: tenant.id,
-          title: '主导航',
-          localeCode: 'zh',
+          title: defaultLocale === 'zh' ? '主导航' : 'Main navigation',
+          localeCode: defaultLocale,
           footerIntro: draft.tagline,
           items: [
-            { label: '首页', href: '/' },
-            { label: '产品中心', href: '/products' },
-            ...(draft.cases.length ? [{ label: '工程案例', href: '/cases' }] : []),
-            { label: '关于我们', href: '/about' },
-            ...(draft.faqs.length ? [{ label: '常见问题', href: '/faqs' }] : []),
-            { label: '联系我们', href: '/contact' },
+            { label: defaultLocale === 'zh' ? '首页' : 'Home', href: '/' },
+            { label: defaultLocale === 'zh' ? '产品中心' : 'Products', href: '/products' },
+            ...(draft.cases.length ? [{ label: defaultLocale === 'zh' ? '工程案例' : 'Projects', href: '/cases' }] : []),
+            { label: defaultLocale === 'zh' ? '关于我们' : 'About us', href: '/about' },
+            ...(draft.faqs.length ? [{ label: defaultLocale === 'zh' ? '常见问题' : 'FAQs', href: '/faqs' }] : []),
+            { label: defaultLocale === 'zh' ? '联系我们' : 'Contact', href: '/contact' },
           ],
           quickLinks: [
-            { label: '产品中心', href: '/products' },
-            { label: '关于我们', href: '/about' },
-            { label: '联系我们', href: '/contact' },
+            { label: defaultLocale === 'zh' ? '产品中心' : 'Products', href: '/products' },
+            { label: defaultLocale === 'zh' ? '关于我们' : 'About us', href: '/about' },
+            { label: defaultLocale === 'zh' ? '联系我们' : 'Contact', href: '/contact' },
           ],
         },
       })
     } catch {
       warnings.push('默认导航创建跳过，请在后台导航栏手动保存一次。')
     }
+  }
+
+  await input.onTenantReady?.(tenant.id)
+
+  // Keep pre-build uploads private to their task, then materialize them inside
+  // the new tenant's library once that tenant exists.
+  const imageIDMap = new Map<number, number>()
+  for (const image of input.uploadedImages || []) {
+    if (image.id > 0) {
+      imageIDMap.set(image.id, image.id)
+      continue
+    }
+    const asset = input.sessionId ? await getAiBuildAsset(input.sessionId, image.id) : null
+    if (!asset) {
+      warnings.push(`图片“${image.filename}”暂存文件不存在，已跳过。`)
+      continue
+    }
+    const media = await payload.create({
+      collection: 'media',
+      locale: defaultLocale,
+      overrideAccess: true,
+      user,
+      data: { alt: image.filename.replace(/\.[^.]+$/, ''), tenant: tenant.id },
+      file: { data: asset.bytes, mimetype: asset.mimeType, name: asset.filename, size: asset.bytes.length },
+    })
+    imageIDMap.set(image.id, Number(media.id))
   }
 
   // 1. 创建产品分类
@@ -202,7 +219,7 @@ export async function buildSiteFromDraft(input: {
       collection: 'product-categories',
       depth: 0,
       limit: 1,
-      locale: 'zh',
+      locale: defaultLocale,
       overrideAccess: true,
       where: { and: [{ tenant: { equals: tenant.id } }, { name: { equals: cat.name } }] },
     })
@@ -212,7 +229,7 @@ export async function buildSiteFromDraft(input: {
     }
     const created = await payload.create({
       collection: 'product-categories',
-      locale: 'zh',
+      locale: defaultLocale,
       overrideAccess: true,
       data: {
         tenant: tenant.id,
@@ -229,6 +246,8 @@ export async function buildSiteFromDraft(input: {
   // 2. 创建产品与规格参数
   let createdProducts = 0
   const createdProductIDs: number[] = []
+  const productsMissingImages = draft.products.filter((product) => !product.imageMediaIds?.length && !product.imageMediaId).length
+  const productsMissingFacts = draft.products.filter((product) => !product.model && !product.specs.length).length
   for (const [idx, prod] of draft.products.entries()) {
     const catId = categoryMap.get(prod.category) || [...categoryMap.values()][0]
     if (!catId) continue
@@ -242,14 +261,12 @@ export async function buildSiteFromDraft(input: {
       where: { and: [{ tenant: { equals: tenant.id } }, { slug: { equals: prodSlug } }] },
     })
     if (dup.docs[0]?.id) {
-      createdProductIDs.push(dup.docs[0].id)
       continue
     }
 
-    const imageUrl = prod.imageUrl || pickIndustryPlaceholder(draft.industry, idx)
     const created = await payload.create({
       collection: 'products',
-      locale: 'zh',
+      locale: defaultLocale,
       overrideAccess: true,
       data: {
         tenant: tenant.id,
@@ -264,9 +281,12 @@ export async function buildSiteFromDraft(input: {
         featured: prod.featured,
         sortOrder: idx + 1,
         _status: 'published',
-        ...(prod.imageMediaId
-          ? { gallery: [prod.imageMediaId] }
-          : { externalImages: [{ url: imageUrl, alt: prod.title }] }),
+        ...(prod.model ? { model: prod.model } : {}),
+        ...(() => {
+          const requested = prod.imageMediaIds?.length ? prod.imageMediaIds : prod.imageMediaId ? [prod.imageMediaId] : []
+          const gallery = requested.map((id) => imageIDMap.get(id)).filter((id): id is number => typeof id === 'number').slice(0, 5)
+          return gallery.length ? { gallery } : {}
+        })(),
       },
     })
     createdProducts++
@@ -279,7 +299,7 @@ export async function buildSiteFromDraft(input: {
         data: {
           tenant: tenant.id,
           product: created.id,
-          localeCode: 'zh',
+          localeCode: defaultLocale,
           title: `${prod.title} · 选型参数`,
           items: prod.specs,
         },
@@ -303,7 +323,7 @@ export async function buildSiteFromDraft(input: {
     } else {
       const cc = await payload.create({
         collection: 'case-categories',
-        locale: 'zh',
+        locale: defaultLocale,
         overrideAccess: true,
         data: {
           tenant: tenant.id,
@@ -321,7 +341,7 @@ export async function buildSiteFromDraft(input: {
           collection: 'cases',
           depth: 0,
           limit: 1,
-          locale: 'zh',
+          locale: defaultLocale,
           overrideAccess: true,
           where: { and: [{ tenant: { equals: tenant.id } }, { title: { equals: item.title } }] },
         })
@@ -331,7 +351,7 @@ export async function buildSiteFromDraft(input: {
         }
         await payload.create({
           collection: 'cases',
-          locale: 'zh',
+          locale: defaultLocale,
           overrideAccess: true,
           data: {
             tenant: tenant.id,
@@ -362,7 +382,7 @@ export async function buildSiteFromDraft(input: {
         collection: 'faqs',
         depth: 0,
         limit: 1,
-        locale: 'zh',
+        locale: defaultLocale,
         overrideAccess: true,
         where: { and: [{ tenant: { equals: tenant.id } }, { question: { equals: item.question } }] },
       })
@@ -372,7 +392,7 @@ export async function buildSiteFromDraft(input: {
       }
       await payload.create({
         collection: 'faqs',
-        locale: 'zh',
+        locale: defaultLocale,
         overrideAccess: true,
         data: {
           tenant: tenant.id,
@@ -391,6 +411,7 @@ export async function buildSiteFromDraft(input: {
 
   // 5. 自动触发全站多语言翻译
   let translationSubmitted = 0
+  const translationWarnings: string[] = []
   if (input.autoTranslate !== false && enabledLocales.length > 1) {
     const freshTenant = await payload.findByID({
       collection: 'tenants',
@@ -408,7 +429,7 @@ export async function buildSiteFromDraft(input: {
       if (res.ok) {
         const d = (await res.json().catch(() => ({}))) as { accepted?: unknown[] }
         translationSubmitted += Array.isArray(d.accepted) ? d.accepted.length : 0
-      }
+      } else translationWarnings.push('产品翻译任务未能提交，请到产品翻译任务页面检查后重试。')
     }
 
     const resources: TranslationResource[] = [
@@ -444,9 +465,9 @@ export async function buildSiteFromDraft(input: {
         if (res.ok) {
           const d = (await res.json().catch(() => ({}))) as { accepted?: unknown[] }
           translationSubmitted += Array.isArray(d.accepted) ? d.accepted.length : 0
-        }
+        } else translationWarnings.push(`${resource} 翻译任务未能提交，请在对应内容页核对。`)
       } catch {
-        // 单个模块异常不阻断建站结果
+        translationWarnings.push(`${resource} 翻译任务提交异常，请在对应内容页核对。`)
       }
     }
   }
@@ -464,6 +485,13 @@ export async function buildSiteFromDraft(input: {
       faqs: createdFaqs,
     },
     translationSubmitted,
-    warnings,
+    warnings: [
+      ...warnings,
+      ...(draft.companyName.includes('pending') || draft.companyName.includes('待补充') ? ['企业名称缺失，请先补充真实企业名称再交付。'] : []),
+      ...(productsMissingImages ? [`${productsMissingImages} 款产品没有已确认的客户图片，已保留为空图；请运营人员补配或确认后再交付。`] : []),
+      ...(productsMissingFacts ? [`${productsMissingFacts} 款产品缺少型号和规格数据，请对照客户原始资料补充或标记待确认。`] : []),
+      ...(enabledLocales.length > 1 && input.autoTranslate === false ? ['已启用多个公开语言，但未提交翻译任务；正式交付前请完成非默认语言翻译并逐页复核。'] : []),
+      ...translationWarnings,
+    ],
   }
 }

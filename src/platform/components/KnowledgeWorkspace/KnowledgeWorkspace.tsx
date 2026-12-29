@@ -55,6 +55,10 @@ export function KnowledgeWorkspace({
     textModal = useRef<HTMLDialogElement>(null),
     uploadInput = useRef<HTMLInputElement>(null),
     alive = useRef(true)
+  function resetSearch() {
+    setHits([])
+    setSearched(false)
+  }
   const load = useCallback(async () => {
     const result = await readJSON(
       `${endpoint}?q=${encodeURIComponent(query)}&archived=${archived ? 1 : 0}`,
@@ -121,7 +125,11 @@ export function KnowledgeWorkspace({
       if (alive.current) setBusy(false)
     }
   }
-  async function detail(doc: KnowledgeDocument) {
+  async function reloadAfterMutation() {
+    resetSearch()
+    await load()
+  }
+  async function detail(doc: Pick<KnowledgeDocument, 'id'>) {
     await action(async () => {
       const result = await readJSON(`${endpoint}/${doc.id}`)
       if (!alive.current) return
@@ -166,7 +174,7 @@ export function KnowledgeWorkspace({
       }
     }
     if (alive.current) {
-      await load().catch((e) => showWorkspaceError(e.message))
+      await reloadAfterMutation().catch((e) => showWorkspaceError(e.message))
       setBusy(false)
       setNotice('上传完成')
     }
@@ -278,7 +286,7 @@ export function KnowledgeWorkspace({
                         'PUT',
                       ),
                     )
-                    await load()
+                    await reloadAfterMutation()
                     setNotice('已保存')
                   })
                 }
@@ -430,7 +438,7 @@ export function KnowledgeWorkspace({
                                       `${endpoint}/${doc.id}`,
                                       json({ version: doc.version, archived: false }, 'PATCH'),
                                     )
-                                    await load()
+                                    await reloadAfterMutation()
                                     setNotice('已恢复')
                                   })
                                 }
@@ -458,7 +466,7 @@ export function KnowledgeWorkspace({
                                           `${endpoint}/${doc.id}`,
                                           json({ action: 'retry' }, 'PATCH'),
                                         )
-                                        await load()
+                                        await reloadAfterMutation()
                                       })
                                     }
                                   >
@@ -478,7 +486,7 @@ export function KnowledgeWorkspace({
                                             'PATCH',
                                           ),
                                         )
-                                        await load()
+                                        await reloadAfterMutation()
                                         setNotice('已保存')
                                       })
                                     }
@@ -496,7 +504,12 @@ export function KnowledgeWorkspace({
                                         `${endpoint}/${doc.id}`,
                                         json({ version: doc.version, archived: true }, 'PATCH'),
                                       )
-                                      await load()
+                                      await reloadAfterMutation()
+                                      if (selected?.id === doc.id) {
+                                        setSelected(null)
+                                        setChunks([])
+                                        setText('')
+                                      }
                                       setNotice('已移除，可恢复')
                                     })
                                   }
@@ -591,12 +604,13 @@ export function KnowledgeWorkspace({
                                   'PATCH',
                                 ),
                               )
+                              resetSearch()
                               const result = await readJSON(`${endpoint}/${selected.id}`)
                               setSelected(result.document)
                               setChunks(result.chunks)
                               setText(result.document.text_content)
                               setEditing(false)
-                              await load()
+                              await reloadAfterMutation()
                               setNotice('已保存')
                             })
                           }
@@ -629,6 +643,7 @@ export function KnowledgeWorkspace({
                 onSubmit={(event) => {
                   event.preventDefault()
                   void action(async () => {
+                    resetSearch()
                     const result = await readJSON(
                       endpoint,
                       json({ action: 'search', query: question }),
@@ -642,7 +657,11 @@ export function KnowledgeWorkspace({
                   aria-label="知识库检索问题"
                   placeholder="例如：高强度螺栓的起订量和交货周期是多少？"
                   value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
+                  disabled={busy}
+                  onChange={(e) => {
+                    resetSearch()
+                    setQuestion(e.target.value)
+                  }}
                 />
                 <button type="submit" className="is-primary" disabled={busy || !question.trim()}>
                   {busy ? '检索中…' : '检索'}
@@ -667,10 +686,7 @@ export function KnowledgeWorkspace({
                   <button
                     type="button"
                     className="is-link"
-                    onClick={() => {
-                      const doc = documents.find((d) => d.id === hit.document_id)
-                      if (doc) void detail(doc)
-                    }}
+                    onClick={() => void detail({ id: hit.document_id })}
                   >
                     查看原文 →
                   </button>
@@ -693,7 +709,7 @@ export function KnowledgeWorkspace({
                 ),
               )
               baseModal.current?.close()
-              await load()
+              await reloadAfterMutation()
               setNotice('已保存')
             })
           }}
@@ -741,7 +757,7 @@ export function KnowledgeWorkspace({
             void action(async () => {
               await readJSON(endpoint, json({ action: 'text', title: textTitle, text: newText }))
               textModal.current?.close()
-              await load()
+              await reloadAfterMutation()
               setNotice('已入库')
             })
           }}

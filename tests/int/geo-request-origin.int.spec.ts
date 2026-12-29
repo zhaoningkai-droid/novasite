@@ -29,3 +29,25 @@ describe('GEO origin validation behind the production proxy', () => {
     }))).not.toThrow()
   })
 })
+
+describe('runtime admin authority for GEO and knowledge', () => {
+  it('uses the configured platform host even when the build URL points elsewhere', () => {
+    vi.stubEnv('PLATFORM_DOMAINS_ENABLED', 'true')
+    vi.stubEnv('PLATFORM_ROOT_DOMAIN', 'o669.com')
+    vi.stubEnv('PLATFORM_ADMIN_HOST', 'admin.o669.com')
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'http://localhost:3100')
+    expect(() => assertGeoRequestOrigin(request('https://admin.o669.com'))).not.toThrow()
+    for (const origin of ['http://localhost:3100', 'http://admin.o669.com', 'https://demo.o669.com', 'https://admin.o669.com:9999']) {
+      expect(() => assertGeoRequestOrigin(request(origin, {host: new URL(origin).host}))).toThrow('请求来源无效')
+    }
+  })
+
+  it('respects a standalone commercial admin URL behind an internal proxy', () => {
+    vi.stubEnv('PLATFORM_DOMAINS_ENABLED', 'false')
+    vi.stubEnv('NOVASITE_COMMERCIAL_V1', 'true')
+    vi.stubEnv('COMMERCIAL_ADMIN_URL', 'https://admin.example.com/')
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'http://localhost:3100')
+    expect(() => assertGeoRequestOrigin(request('https://admin.example.com'))).not.toThrow()
+    expect(() => assertGeoRequestOrigin(request('http://localhost:3100'))).toThrow('请求来源无效')
+  })
+})

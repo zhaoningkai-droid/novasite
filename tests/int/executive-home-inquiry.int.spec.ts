@@ -52,6 +52,7 @@ describe('executive live homepage inquiry matches the selected template', () => 
 
   async function send(templateKey: string, clientTemplate?: string, phoneRequired = true) {
     vi.stubEnv('INQUIRY_PERSISTENCE_ENABLED', 'false')
+    vi.stubEnv('NOVASITE_COMMERCIAL_V1', 'false')
     vi.stubEnv('PLATFORM_ROOT_DOMAIN', '')
     vi.stubEnv('PLATFORM_DOMAINS_ENABLED', 'false')
     const create = vi.fn().mockResolvedValue({ id: 1 })

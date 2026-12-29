@@ -424,12 +424,10 @@ function ProductWorkspaceForm({
         notice('上一件产品已保存，可以继续添加。')
         router.push(`/workspace/${companySlug}/website/content/new`)
         router.refresh()
-      } else if (!id && result.id)
-        window.history.replaceState(
-          {},
-          '',
-          `/workspace/${companySlug}/website/content/${result.id}/edit`,
-        )
+      } else if (!id && result.id) {
+        allowWorkspaceNavigation()
+        router.replace(`/workspace/${companySlug}/website/content/${result.id}/edit`)
+      }
     } catch (error) {
       notice(workspaceErrorMessage(error), true)
     } finally {
@@ -475,7 +473,7 @@ function ProductWorkspaceForm({
           <h1>{savedID ? '编辑产品' : '新增产品'}</h1>
           <p>
             当前编辑语言：{sourceLocaleLabel}
-            （站点默认语言）。保存草稿不会更新客户网站；发布后立即生效。带 <em>*</em> 的内容为必填。
+            。保存草稿不会更新客户网站；发布后立即生效。带 <em>*</em> 的内容为必填。
           </p>
         </div>
         <div className="ws-entry-editor__actions product-editor__actions">

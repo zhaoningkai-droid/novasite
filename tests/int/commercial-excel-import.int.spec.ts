@@ -9,7 +9,8 @@ describe('commercial excel workbook import parser', () => {
     const parsed = await parseClientWorkbook(buffer)
     expect(parsed.products).toEqual([])
     expect(parsed.faqs).toEqual([])
-    expect(parsed.warnings).toEqual([])
+    expect(parsed.companyInfo).toEqual([])
+    expect(parsed.warnings).toContain('没有识别到有效产品行。请确认产品名称、分类列和示例行位置。')
   })
 
   it('builds safe slugs and lexical rich text blocks', () => {

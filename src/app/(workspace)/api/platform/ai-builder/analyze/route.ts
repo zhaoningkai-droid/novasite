@@ -1,6 +1,7 @@
 import { analyzeRawMaterials } from '@/platform/ai-builder/analyze'
 import { createAiBuildSession, getAiBuildSession, updateAiBuildSession } from '@/platform/ai-builder/store'
 import type { UploadedImageAsset } from '@/platform/ai-builder/schema'
+import { sanitizeSessionImages } from '@/platform/ai-builder/rules'
 import { commercialAdmin, commercialResponse, CommercialError } from '@/platform/commercial/server'
 import { requireSameOrigin } from '@/platform/commercial/validation'
 
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
     }
 
     let session = body.sessionId ? await getAiBuildSession(body.sessionId) : null
+    if (body.sessionId && !session) throw new CommercialError('当前建站任务不存在，请刷新任务列表后重试。', 404)
     if (!session) {
       session = await createAiBuildSession({
         rawText,
@@ -48,14 +50,13 @@ export async function POST(request: Request) {
       throw new CommercialError('当前没有已发布的可用模板，请先在后台发布模板')
     }
 
-    const uploadedImages = Array.isArray(body.uploadedImages)
-      ? body.uploadedImages
-      : session.uploadedImages
+    const uploadedImages = sanitizeSessionImages(session.uploadedImages, session.uploadedImages)
 
     const { draft, recommendedTemplates } = await analyzeRawMaterials({
       rawText,
       uploadedImages,
       templates,
+      defaultLocale: body.defaultLocale || session.defaultLocale || 'en',
     })
 
     const selectedTemplateKey =

@@ -1,3 +1,5 @@
+import { productImagePreviews } from '@/platform/productImages'
+import { siteFallbackLocale } from '@/platform/site-locales'
 import type { Where } from 'payload'
 import { templatePayload as getPayload } from '@/platform/commercial/demo-data'
 import { notFound } from 'next/navigation'
@@ -36,7 +38,7 @@ export async function loadIndustryTenantPage(options: Options): Promise<Industry
   const { site, locale, base, preview, user, search = {}, path = [] } = options
   const payload = await getPayload({ config })
   const t = templateCopy(locale)
-  const access = { overrideAccess: !user, user, locale, depth: 1 }
+  const access = { overrideAccess: !user, user, locale, fallbackLocale: siteFallbackLocale(site.defaultLocale), depth: 1 }
   const tenant: Where = { tenant: { equals: site.id } }
   const published: Where = { _status: { equals: 'published' } }
   const href = (path: string) => templateHref(base, path) || base
@@ -319,6 +321,7 @@ export async function loadIndustryTenantPage(options: Options): Promise<Industry
         model: product.model,
         productId: product.id,
         images: productImageURLs(product),
+        imagePreviews: productImagePreviews(product),
         parameters: parameters
           .filter((row) => row.label)
           .map((row) => ({

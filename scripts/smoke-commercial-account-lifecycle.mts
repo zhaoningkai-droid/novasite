@@ -26,7 +26,7 @@ try {
   const suffix = randomUUID().slice(0, 12)
   const email = 'account-' + suffix + '@example.test'
   const request = { action: 'provision', requestId: randomUUID(), name: 'Account audit',
-    slug: 'account-audit-' + suffix, email, templateId, plan: 'basic', dealFen: 19900, locales: ['zh'] }
+    slug: 'account-audit-' + suffix, email, templateId, plan: 'basic', tier:'activity', dealFen: 49900, locales: ['zh'] }
   const created = await post('/api/platform/commercial', request, admin)
   assert.equal(created.status, 200)
   const replay = await post('/api/platform/commercial', request, admin)

@@ -67,7 +67,7 @@ function Inquiry({
     }
   }
   return (
-    <form className="an-form" onSubmit={submit}>
+    <form method="post" className="an-form" onSubmit={submit}>
       <input type="hidden" name="product" value={topic} />
       {!model && <p className="an-notice">Local template demo — no external message is sent.</p>}
       <div className="an-grid">
@@ -1462,7 +1462,7 @@ export function AllyTemplate({
               <h2>Stay Updated</h2>
               <p>News and ideas in precision technology.</p>
             </div>
-            <form
+            <form method="post"
               className="an-subscribe"
               onSubmit={(e) => {
                 e.preventDefault()

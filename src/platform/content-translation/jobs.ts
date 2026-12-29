@@ -4,7 +4,7 @@ import { APIError, type Payload, type PayloadRequest } from 'payload'
 import { NextResponse } from 'next/server'
 import { userHasRole } from '@/access/roles'
 import type { Tenant, User } from '@/payload-types'
-import { companyTranslationTargets, isSiteLocale, type SiteLocale } from '../site-locales'
+import { companyTranslationSourceLocale, isSiteLocale, type SiteLocale } from '../site-locales'
 import type { LanguageTranslationState, ProductTranslationView } from '../product-translation/job-view'
 import { translateProductContent } from '../product-translation/provider'
 import { buildContentSnapshot, contentFingerprint, objectValue, setValueAt, tenantTranslationWrite, translatedContentPatch, type ContentSnapshot } from './content'
@@ -47,8 +47,7 @@ export async function contentQueueAvailable(payload: Payload) {
 }
 
 export const contentSourceLocale = (resource: TranslationResource, company: Tenant): SiteLocale => {
-  if (resource === 'navigation-items') return 'zh'
-  return Array.isArray(company.enabledLocales) && company.enabledLocales.includes('zh') ? 'zh' : company.defaultLocale
+  return companyTranslationSourceLocale(company)
 }
 export const contentTargetLocales = (resource: TranslationResource, company: Tenant): SiteLocale[] => {
   const source = contentSourceLocale(resource, company)
@@ -63,8 +62,9 @@ export async function readContentSource(payload: Payload, company: Tenant, user:
     if (id !== company.id) throw new APIError('内容不属于当前公司。', 403)
     document = await payload.findByID({ collection: 'tenants', id, depth: 0, locale: sourceLocale, fallbackLocale: false, overrideAccess: false, user, req, context: { skipContentTranslationOverlay: true } }) as unknown as Record<string, unknown>
   } else if (resource === 'navigation-items') {
+    const sourceLocale = contentSourceLocale(resource, company)
     const result = await payload.find({ collection: 'site-navigation', depth: 0, limit: 1, overrideAccess: false, user, req,
-      where: { and: [{ tenant: { equals: company.id } }, { localeCode: { equals: 'zh' } }] } })
+      where: { and: [{ tenant: { equals: company.id } }, { localeCode: { equals: sourceLocale } }] } })
     const matches = (result.docs[0]?.items || []).filter((item) => item.translationKey === id)
     if (matches.length !== 1) throw new APIError('未找到当前公司的导航栏目，请先保存。', 404)
     document = matches[0] as unknown as Record<string, unknown>
@@ -208,13 +208,13 @@ async function saveNavigation(payload: Payload, company: Tenant, user: User, loc
   else await payload.create({ collection: 'site-navigation', data: clean, context, overrideAccess: false, user, req })
 }
 
-async function saveNavigationItem(payload: Payload, company: Tenant, user: User, locale: SiteLocale, id: number,
+async function saveNavigationItem(payload: Payload, company: Tenant, user: User, sourceLocale: SiteLocale, locale: SiteLocale, id: number,
   write: Record<string, unknown>, req: PayloadRequest, context: Record<string, unknown>) {
   const result = await payload.find({ collection: 'site-navigation', depth: 0, pagination: false,
     overrideAccess: false, user, req, where: { tenant: { equals: company.id } } })
-  const source = result.docs.find((doc) => doc.localeCode === 'zh')
+  const source = result.docs.find((doc) => doc.localeCode === sourceLocale)
   const target = result.docs.find((doc) => doc.localeCode === locale)
-  if (!source) throw new APIError('中文导航已不存在，未覆盖译文。', 409)
+  if (!source) throw new APIError('来源语言导航已不存在，未覆盖译文。', 409)
   const synced = syncNavigationItems(source.items || [], target?.items || [])
   const index = synced.findIndex((item) => Number(item.translationKey) === id)
   if (index < 0) throw new APIError('导航栏目已不存在，未覆盖译文。', 409)
@@ -291,7 +291,7 @@ export async function runContentTranslationJob(payload: Payload, job: ContentJob
           if (fresh.fingerprint !== job.source_hash) throw new APIError('源内容已修改，本次没有覆盖译文。', 409)
           const patch = translatedContentPatch(job.source, translated)
           const context = { disableRevalidate: true, workspaceContentTranslationJobID: job.id, workspaceContentTranslationLease: owner, skipContentTranslationOverlay: true }
-          if (resource === 'navigation-items') await saveNavigationItem(payload, currentCompany, actor, locale, job.source.documentID, patch.write, req, context)
+          if (resource === 'navigation-items') await saveNavigationItem(payload, currentCompany, actor, job.source_locale, locale, job.source.documentID, patch.write, req, context)
           else if (resource === 'navigation') await saveNavigation(payload, currentCompany, actor, locale, patch.write, req, context)
           else if (resource === 'homepage' || resource === 'about' || resource === 'settings') {
             const target = await payload.findByID({ collection: 'tenants', id: company.id, locale, fallbackLocale: false, depth: 0, overrideAccess: false, user: actor, req, context })

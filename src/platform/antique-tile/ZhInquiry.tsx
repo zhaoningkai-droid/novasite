@@ -14,7 +14,7 @@ export function ZhInquiry({
   const submit = useInquirySubmission()
   const [status, set] = useState('')
   const form = (
-    <form
+    <form method="post"
       onSubmit={async (e) => {
         e.preventDefault()
         const form = e.currentTarget

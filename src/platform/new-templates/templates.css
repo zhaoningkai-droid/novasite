@@ -936,3 +936,8 @@
 .nt-trinasolar .home-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .nt-trinasolar .home-product img{width:100%;height:100%;object-fit:cover}
 @media(max-width:900px){.nt-trinasolar .nt-hero{min-height:480px;height:75svh}.nt-trinasolar .nt-header-inner{min-height:72px}.nt-trinasolar .nt-footer-grid{gap:30px}.nt-trinasolar .home-product-grid,.nt-trinasolar .trina-case-grid{grid-template-columns:1fr}.nt-trinasolar .nt-hero-copy{max-width:90%}}
+
+/* Keep technical tables inside the viewport on narrow screens. */
+.nt-specs-scroll { max-width: 100%; overflow-x: auto; }
+.nt-specs-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.nt-specs-scroll :is(th, td), .it-table-wrap :is(th, td) { overflow-wrap: anywhere; }

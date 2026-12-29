@@ -84,10 +84,11 @@ export function AiBuilderClient({
     activeSession?.selectedTemplateKey || templates[0]?.key || '',
   )
   const [targetLocales, setTargetLocales] = useState<string[]>(
-    activeSession?.targetLocales || ['zh', 'en'],
+    activeSession?.targetLocales || ['en'],
   )
   const [defaultLocale, setDefaultLocale] = useState(activeSession?.defaultLocale || 'en')
   const [existingTenantId, setExistingTenantId] = useState<string>('')
+  const [submitTranslation, setSubmitTranslation] = useState(false)
   const [draftTab, setDraftTab] = useState<'company' | 'products' | 'cases' | 'contact'>('company')
 
   const [busy, setBusy] = useState('')
@@ -108,7 +109,7 @@ export function AiBuilderClient({
     setUploadedImages(s.uploadedImages || [])
     setDraft(s.aiDraft || null)
     setSelectedTemplateKey(s.selectedTemplateKey || templates[0]?.key || '')
-    setTargetLocales(s.targetLocales?.length ? s.targetLocales : ['zh', 'en'])
+    setTargetLocales(s.targetLocales?.length ? s.targetLocales : ['en'])
     setDefaultLocale(s.defaultLocale || 'en')
     setExistingTenantId(s.tenantId ? String(s.tenantId) : '')
     if (s.status === 'delivered') setStep(5)
@@ -166,7 +167,7 @@ export function AiBuilderClient({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           title: '新建 AI 建站任务',
-          targetLocales: ['zh', 'en'],
+          targetLocales: ['en'],
           defaultLocale: 'en',
         }),
       })
@@ -214,6 +215,8 @@ export function AiBuilderClient({
     setBusy(`upload-${kind}`)
     try {
       const form = new FormData()
+      if (!activeId) throw new Error('请先点击“新建填站任务”，再上传企业资料或图片。')
+      form.append('sessionId', activeId)
       form.append('kind', kind)
       Array.from(files).forEach((f) => form.append('files', f))
       const res = await fetch('/api/platform/ai-builder/upload', { method: 'POST', body: form })
@@ -221,11 +224,11 @@ export function AiBuilderClient({
       if (!res.ok) throw new Error(data.message || '上传失败')
       if (Array.isArray(data.images) && data.images.length) {
         setUploadedImages((prev) => [...prev, ...data.images])
-        setNotice(`已上传 ${data.images.length} 张图片，AI 分析时将自动按文件名匹配产品。`)
+        setNotice(`已上传 ${data.images.length} 张图片并保存到当前任务。AI 会尝试按文件名匹配，匹配不明确时请在产品审核页手工指定。`)
       }
       if (data.extractedText) {
         setRawText((prev) => (prev ? `${prev}\n\n${data.extractedText}` : data.extractedText))
-        setNotice('已自动解析文档内容并合并到下方资料框。')
+        setNotice(data.warnings?.length ? `文档内容已提取。请检查提示：${data.warnings.join('；')}` : '文档内容已提取并合并到资料框，请核对后再提交分析。')
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : '文件解析失败')
@@ -236,16 +239,18 @@ export function AiBuilderClient({
   }
 
   const applyLocalePreset = (preset: 'bilingual' | '4lang' | '8lang') => {
-    if (preset === 'bilingual') setTargetLocales(['zh', 'en'])
-    else if (preset === '4lang') setTargetLocales(['zh', 'en', 'es', 'de'])
-    else setTargetLocales(['zh', 'en', 'es', 'de', 'fr', 'ru', 'ar', 'id'])
+    const next = preset === 'bilingual' ? ['zh', 'en'] : preset === '4lang' ? ['zh', 'en', 'es', 'de'] : ['zh', 'en', 'es', 'de', 'fr', 'ru', 'ar', 'id']
+    setTargetLocales(next)
+    if (!next.includes(defaultLocale)) setDefaultLocale(next[0])
   }
 
   const toggleLocale = (code: string) => {
-    if (code === 'zh') return
-    setTargetLocales((prev) =>
-      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code],
-    )
+    setTargetLocales((prev) => {
+      const next = prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
+      if (!next.length) return prev
+      if (!next.includes(defaultLocale)) setDefaultLocale(next[0])
+      return next
+    })
   }
 
   const handleAnalyze = async () => {
@@ -269,7 +274,7 @@ export function AiBuilderClient({
       upsertSession(data.session)
       syncFromSession(data.session)
       setStep(2)
-      setNotice('AI 已完成行业分析、产品提取、行业占位图补齐与模板推荐，请核对后继续。')
+      setNotice('AI 初稿已生成。请逐项核对企业资料、产品参数和配图，未匹配图片不会自动替代。')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'AI 分析失败')
     } finally {
@@ -307,6 +312,35 @@ export function AiBuilderClient({
     }
   }
 
+  const handleSaveMaterials = async () => {
+    if (!activeSession) return
+    setBusy('save-materials')
+    setError('')
+    setNotice('')
+    try {
+      const res = await fetch('/api/platform/ai-builder/sessions', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: activeSession.id,
+          title: activeSession.title || '资料收集草稿',
+          rawText,
+          selectedTemplateKey,
+          targetLocales,
+          defaultLocale,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.message || '保存失败')
+      upsertSession(data.session)
+      setNotice('企业资料和公开语言已保存，可稍后返回继续。')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '保存失败')
+    } finally {
+      setBusy('')
+    }
+  }
+
   const handleBuild = async () => {
     if (!activeSession || !draft) return
     setError('')
@@ -323,7 +357,7 @@ export function AiBuilderClient({
           targetLocales,
           defaultLocale,
           existingTenantId: existingTenantId ? Number(existingTenantId) : null,
-          autoTranslate: true,
+          autoTranslate: submitTranslation,
         }),
       })
       const data = await res.json()
@@ -331,7 +365,7 @@ export function AiBuilderClient({
       upsertSession(data.session)
       syncFromSession(data.session)
       setStep(4)
-      setNotice('整站数据已落库并启动多语言全站翻译，现在即可打开预览！')
+      setNotice(data.summary?.translationSubmitted ? '网站草稿已生成，翻译任务已提交。提交成功不代表翻译完成，请查看任务状态并审核译文。' : '网站草稿已生成。当前未启动模型翻译任务，请核对内容并按需安排翻译。')
     } catch (err) {
       setError(err instanceof Error ? err.message : '建站生成失败')
     } finally {
@@ -529,10 +563,11 @@ export function AiBuilderClient({
                 <div className="ai-builder__field">
                   <label>前台默认兜底语言（海外访客识别不到国家 IP 时展示）</label>
                   <select
+                    aria-label="网站默认公开语言"
                     value={defaultLocale}
                     onChange={(e) => setDefaultLocale(e.target.value)}
                   >
-                    {LOCALE_OPTIONS.map((l) => (
+                    {LOCALE_OPTIONS.filter((l) => targetLocales.includes(l.code)).map((l) => (
                       <option key={l.code} value={l.code}>
                         {l.label} ({l.code})
                       </option>
@@ -543,7 +578,7 @@ export function AiBuilderClient({
 
               <div className="ai-builder__field">
                 <div className="ai-builder__label-row">
-                  <label>开通语言版本（后台始终中文编辑，全站一键翻译成以下语种）</label>
+                  <label>网站公开语言（可不公开中文；后台操作界面仍为中文）</label>
                   <div className="ai-builder__presets">
                     <button onClick={() => applyLocalePreset('bilingual')} type="button">
                       中英双语
@@ -561,7 +596,6 @@ export function AiBuilderClient({
                     <label className="ai-builder__chip" key={l.code}>
                       <input
                         checked={targetLocales.includes(l.code)}
-                        disabled={l.code === 'zh'}
                         onChange={() => toggleLocale(l.code)}
                         type="checkbox"
                       />
@@ -571,6 +605,7 @@ export function AiBuilderClient({
                 </div>
               </div>
 
+              {!activeId && <p className="ai-builder__tip">请先点“新建填站任务”，每个任务的图片会隔离保存，避免串到其他客户。</p>}
               <div className="ai-builder__upload-row">
                 <label className="ai-builder__upload-box">
                   <Upload size={18} />
@@ -626,6 +661,15 @@ export function AiBuilderClient({
               </div>
 
               <div className="ai-builder__actions">
+                <button
+                  className="ai-builder__btn"
+                  disabled={Boolean(busy) || !activeSession}
+                  onClick={() => void handleSaveMaterials()}
+                  type="button"
+                >
+                  <FileText size={16} />
+                  保存收料草稿
+                </button>
                 <button
                   className="ai-builder__btn ai-builder__btn--primary"
                   disabled={Boolean(busy) || rawText.trim().length < 15}
@@ -729,39 +773,28 @@ export function AiBuilderClient({
                 <div className="ai-builder__product-list">
                   {draft.products.map((p, idx) => (
                     <div className="ai-builder__product-card" key={`${p.title}-${idx}`}>
-                      <img alt={p.title} src={p.imageUrl || '/images/showcase-external/default.webp'} />
+                      {p.imageUrl ? <img alt={p.title} src={p.imageUrl} /> : <div className="ai-builder__image-missing">暂无已匹配客户图片</div>}
                       <div className="ai-builder__product-body">
                         <div className="ai-builder__grid-2">
-                          <input
-                            onChange={(e) => {
-                              const next = [...draft.products]
-                              next[idx] = { ...next[idx], title: e.target.value }
-                              setDraft({ ...draft, products: next })
-                            }}
-                            value={p.title}
-                          />
-                          <input
-                            onChange={(e) => {
-                              const next = [...draft.products]
-                              next[idx] = { ...next[idx], category: e.target.value }
-                              setDraft({ ...draft, products: next })
-                            }}
-                            value={p.category}
-                          />
+                          <label>产品名称<input aria-label={`产品名称 ${idx + 1}`} onChange={(e) => { const next = [...draft.products]; next[idx] = { ...next[idx], title: e.target.value }; setDraft({ ...draft, products: next }) }} value={p.title} /></label>
+                          <label>产品分类<input aria-label={`产品分类 ${idx + 1}`} onChange={(e) => { const next = [...draft.products]; next[idx] = { ...next[idx], category: e.target.value }; setDraft({ ...draft, products: next }) }} value={p.category} /></label>
+                          <label>产品型号<input aria-label={`产品型号 ${idx + 1}`} onChange={(e) => { const next = [...draft.products]; next[idx] = { ...next[idx], model: e.target.value }; setDraft({ ...draft, products: next }) }} value={p.model || ''} /></label>
                         </div>
-                        <textarea
-                          onChange={(e) => {
-                            const next = [...draft.products]
-                            next[idx] = { ...next[idx], summary: e.target.value }
-                            setDraft({ ...draft, products: next })
-                          }}
-                          rows={2}
-                          value={p.summary}
-                        />
+                        <label>产品摘要<textarea onChange={(e) => { const next = [...draft.products]; next[idx] = { ...next[idx], summary: e.target.value }; setDraft({ ...draft, products: next }) }} rows={2} value={p.summary} /></label>
+                        <label>产品详情<textarea aria-label={`产品详情 ${idx + 1}`} onChange={(e) => { const next = [...draft.products]; next[idx] = { ...next[idx], detailHtml: e.target.value }; setDraft({ ...draft, products: next }) }} rows={4} value={(p.detailHtml || '').replace(/<[^>]*>/g, ' ').trim()} /></label>
+                        <fieldset className="ai-builder__image-match"><legend>为此产品指定图片，可多选，最多 5 张</legend>
+                          {uploadedImages.length ? uploadedImages.map((image) => <label key={image.id}><input checked={(p.imageMediaIds || (p.imageMediaId ? [p.imageMediaId] : [])).includes(image.id)} disabled={!(p.imageMediaIds || (p.imageMediaId ? [p.imageMediaId] : [])).includes(image.id) && (p.imageMediaIds || (p.imageMediaId ? [p.imageMediaId] : [])).length >= 5} onChange={(e) => { const next=[...draft.products]; const selected=next[idx].imageMediaIds || (next[idx].imageMediaId ? [next[idx].imageMediaId] : []); const ids=e.target.checked ? [...selected,image.id] : selected.filter((id) => id !== image.id); next[idx]={...next[idx],imageMediaIds:ids,imageMediaId:ids[0],imageUrl:uploadedImages.find((item)=>item.id===ids[0])?.url || ''}; setDraft({...draft,products:next}) }} type="checkbox" />{image.filename}</label>) : <p>本任务尚未上传图片</p>}
+                        </fieldset>
+                        <div className="ai-builder__spec-review">
+                          <strong>产品参数（保留原单位与数值，逐项核对）</strong>
+                          {p.specs.map((spec, specIndex) => <div className="ai-builder__grid-2" key={specIndex}><input aria-label={`产品 ${idx + 1} 参数名称 ${specIndex + 1}`} onChange={(e) => {const products=[...draft.products];const specs=[...products[idx].specs];specs[specIndex]={...specs[specIndex],label:e.target.value};products[idx]={...products[idx],specs};setDraft({...draft,products})}} value={spec.label}/><input aria-label={`产品 ${idx + 1} 参数值 ${specIndex + 1}`} onChange={(e) => {const products=[...draft.products];const specs=[...products[idx].specs];specs[specIndex]={...specs[specIndex],value:e.target.value};products[idx]={...products[idx],specs};setDraft({...draft,products})}} value={spec.value}/><button onClick={() => {const products=[...draft.products];products[idx]={...products[idx],specs:products[idx].specs.filter((_,i)=>i!==specIndex)};setDraft({...draft,products})}} type="button">删除参数</button></div>)}
+                          <button onClick={() => {const products=[...draft.products];products[idx]={...products[idx],specs:[...products[idx].specs,{group:'Technical data',label:'',value:''}]};setDraft({...draft,products})}} type="button">新增参数</button>
+                        </div>
                         <small>
-                          {p.imageMediaId ? '已匹配上传实拍图' : '未传图 · 已自动分配行业占位图'} ·{' '}
-                          {p.specs.length} 项规格参数
+                          {p.imageMediaIds?.length || p.imageMediaId ? `已匹配 ${p.imageMediaIds?.length || 1} 张当前任务图片` : '没有匹配客户图片 · 需人工上传或指定，不会套用其他企业素材'} ·{' '}
+                          {p.specs.length} 项已提取规格参数
                         </small>
+                        <button className="ai-builder__btn" onClick={() => setDraft({...draft,products:draft.products.filter((_, productIndex)=>productIndex!==idx)})} type="button">移除这款产品</button>
                       </div>
                     </div>
                   ))}
@@ -906,6 +939,19 @@ export function AiBuilderClient({
                 ))}
               </div>
 
+              <label className="ai-builder__translation-opt-in">
+                <input checked={submitTranslation} onChange={(event) => setSubmitTranslation(event.target.checked)} type="checkbox" />
+                提交 AI 多语言翻译任务（可能产生模型用量；提交后仍需人工核对完成状态与译文）
+              </label>
+              {targetLocales.length > 1 && (
+                <p className="ai-builder__translation-hint">
+                  翻译来源为网站默认语言（{LOCALE_OPTIONS.find((item) => item.code === defaultLocale)?.label || defaultLocale}），目标语言为{' '}
+                  {targetLocales.filter((locale) => locale !== defaultLocale).map((locale) => LOCALE_OPTIONS.find((item) => item.code === locale)?.label || locale).join('、') || '无'}。
+                  {submitTranslation
+                    ? '已勾选，建站后会提交全站和产品翻译任务。提交成功不等于翻译完成。'
+                    : '当前未勾选，预览站只保证默认语言内容。正式交付前须完成其他语言翻译并核对。'}
+                </p>
+              )}
               <div className="ai-builder__actions">
                 <button className="ai-builder__btn" onClick={() => setStep(2)} type="button">
                   返回修改资料
@@ -919,12 +965,12 @@ export function AiBuilderClient({
                   {busy === 'build' ? (
                     <>
                       <Loader2 className="spin" size={16} />
-                      正在自动创建公司、导入产品并启动多语翻译...
+                      正在创建隔离的预览草稿...
                     </>
                   ) : (
                     <>
                       <Rocket size={16} />
-                      一键生成网站并翻译多语言
+                      生成网站预览草稿
                     </>
                   )}
                 </button>
@@ -954,38 +1000,47 @@ export function AiBuilderClient({
                   >
                     打开默认预览站 <ExternalLink size={15} />
                   </a>
-                  <a
+                  {targetLocales.includes('zh') && <a
                     className="ai-builder__btn"
                     href={activeSession.buildSummary.zhPreviewUrl}
                     rel="noreferrer"
                     target="_blank"
                   >
                     打开中文站 <ExternalLink size={15} />
-                  </a>
+                  </a>}
                 </div>
               </div>
 
-              {progress && progress.total > 0 && (
+              {activeSession.buildSummary.warnings?.length > 0 && (
+                <ul className="ai-builder__translation-hint" aria-label="建站和翻译提示">
+                  {activeSession.buildSummary.warnings.map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}
+                </ul>
+              )}
+
+              {targetLocales.length > 1 && (
                 <div className="ai-builder__progress">
                   <div className="ai-builder__progress-head">
                     <span>
-                      多语言全站翻译进度：已完成 {progress.completed} / {progress.total} 项
-                      {progress.running > 0 || progress.queued > 0
-                        ? `（运行中 ${progress.running}，排队 ${progress.queued}）`
-                        : '（全部完成）'}
+                      {!progress || progress.total === 0
+                        ? activeSession.buildSummary.translationSubmitted > 0
+                          ? `已提交 ${activeSession.buildSummary.translationSubmitted} 项整站翻译任务，等待任务状态写入。`
+                          : '尚未提交整站翻译任务。'
+                        : `整站翻译任务：已完成 ${progress.completed} / ${progress.total} 项，失败 ${progress.failed}${progress.running > 0 || progress.queued > 0
+                          ? `（运行中 ${progress.running}，排队 ${progress.queued}）`
+                          : progress.failed > 0 ? '（部分失败，需人工检查或重试）' : '（全部完成）'}`}
                     </span>
                     <RefreshCw
-                      className={progress.running > 0 || progress.queued > 0 ? 'spin' : ''}
+                      className={progress && (progress.running > 0 || progress.queued > 0) ? 'spin' : ''}
                       size={14}
                     />
                   </div>
-                  <div className="ai-builder__progress-bar">
+                  {progress && progress.total > 0 && <div className="ai-builder__progress-bar">
                     <div
                       style={{
                         width: `${Math.round((progress.completed / Math.max(progress.total, 1)) * 100)}%`,
                       }}
                     />
-                  </div>
+                  </div>}
                 </div>
               )}
 

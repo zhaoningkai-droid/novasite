@@ -25,7 +25,7 @@ export default async function NewNewsPage({ params }: { params: Promise<{ compan
   return (
     <NewsWorkspaceEditor
       categories={categories.docs.map((item) => ({ id: item.id, name: item.name || '未命名分类' }))}
-      companySlug={slug}
+      companySlug={slug} sourceLocale={company.defaultLocale}
     />
   )
 }

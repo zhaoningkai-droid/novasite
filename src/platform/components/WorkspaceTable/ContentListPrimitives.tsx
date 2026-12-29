@@ -55,10 +55,12 @@ export const contentUpdatedAt = (value: string) => {
 export function ContentListItem({
   description,
   imageURL,
+  languageLabel,
   title,
 }: {
   description?: string | null
   imageURL: string
+  languageLabel?: string
   title: string
 }) {
   return (
@@ -79,6 +81,7 @@ export function ContentListItem({
       )}
       <span className="workspace-content-foundation__identity-copy">
         <strong title={title}>{title}</strong>
+        {languageLabel && <small>{languageLabel}</small>}
         <small title={description || '尚未填写摘要'}>{description || '尚未填写摘要'}</small>
       </span>
     </div>

@@ -49,3 +49,30 @@ it('can disable a loaded knowledge base without returning server-owned tenant fi
   )
   expect(writes).toEqual([{ name: 'Fixture knowledge', intro: '', version: 1, enabled: false }])
 })
+
+it('clears old excerpts when the knowledge base is disabled or the query changes', async () => {
+  let enabled = true
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method === 'PUT') enabled = false
+    if (init?.method === 'POST') return Response.json({
+      hits: [{ id: '1', filename: 'test.txt', ordinal: 0, content: 'existing excerpt' }],
+    })
+    return Response.json({
+      base: { name: 'Fixture', intro: '', enabled, version: 1, documents: 1, chunks: 1, bytes: 30 },
+      documents: [],
+    })
+  }))
+  render(createElement(KnowledgeWorkspace, {
+    company: { id: 101, name: 'Fixture', slug: 'fixture' } as WorkspaceCompany,
+  }))
+  fireEvent.click(await screen.findByText('检索测试'))
+  for (const q of ['first', 'second']) {
+    fireEvent.change(screen.getByLabelText('知识库检索问题'), { target: { value: q } })
+    expect(screen.queryByText('existing excerpt')).toBeNull()
+    fireEvent.click(screen.getByText('检索'))
+    await screen.findByText('existing excerpt')
+  }
+  fireEvent.click(screen.getByRole('checkbox', { name: '已开启' }))
+  await screen.findByRole('checkbox', { name: '已停用' })
+  expect(screen.queryByText('existing excerpt')).toBeNull()
+})

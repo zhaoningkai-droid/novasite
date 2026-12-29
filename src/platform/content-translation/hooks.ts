@@ -17,14 +17,14 @@ const guardChange: CollectionBeforeChangeHook = async ({ data, originalDoc, coll
   const active = (await activeContentJobs(req.payload, tenantID, req)).filter((job) => resourcesFor(collection.slug).includes(job.source.resource) && !allowWorker(job, context))
   for (const job of active) {
     if (collection.slug === 'site-navigation' && job.source.resource === 'navigation-items') {
-      if ((data.localeCode || originalDoc?.localeCode) !== 'zh') continue
+      if ((data.localeCode || originalDoc?.localeCode) !== job.source_locale) continue
       const old = (Array.isArray(originalDoc?.items) ? originalDoc.items : []).map(objectValue)
         .find((item: Record<string, unknown>) => Number(item.translationKey) === job.source.documentID)
       if (!old) continue
       const next = (Array.isArray(data.items) ? data.items : originalDoc.items).map(objectValue)
         .find((item: Record<string, unknown>) => item.id === old.id)
       const before = buildContentSnapshot('navigation-items', job.source.documentID, old, collection.fields)
-      if (next && contentFingerprint(before, 'zh') === contentFingerprint(buildContentSnapshot('navigation-items', job.source.documentID, next, collection.fields), 'zh')) continue
+      if (next && contentFingerprint(before, job.source_locale) === contentFingerprint(buildContentSnapshot('navigation-items', job.source.documentID, next, collection.fields), job.source_locale)) continue
       throw new APIError('这个栏目正在翻译中，请完成后再修改。其他栏目不受影响。', 409)
     }
     if (collection.slug === 'site-navigation') throw new APIError('导航正在翻译中，请完成后再保存。其他页面不受影响。', 409)

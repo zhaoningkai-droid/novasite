@@ -15,6 +15,7 @@ import { copy } from '@/platform/site'
 
 import { ExecutiveTenantQuoteTrigger } from './ExecutiveTenantQuoteDialog'
 import { ExecutiveTenantContactForm } from './ExecutiveTenantContactForm'
+import { ProductWhatsApp } from '@/platform/inquiry/ProductWhatsApp'
 import { ExecutiveTenantProductGallery } from './ExecutiveTenantProductGallery'
 import { ContactQRCodes } from '@/platform/components/ContactQRCodes/ContactQRCodes'
 
@@ -703,6 +704,7 @@ export function ExecutiveTenantProductDetail({
   datasheet,
   phone,
   email,
+  whatsapp,
 }: {
   siteSlug: string
   locale: SiteLocale
@@ -720,6 +722,7 @@ export function ExecutiveTenantProductDetail({
   datasheet?: string | null
   phone?: string | null
   email?: string | null
+  whatsapp?: string | null
 }) {
   const t = pageLabels[locale]
   const category = categories.find((entry) => entry.id === item.categoryId)
@@ -752,6 +755,7 @@ export function ExecutiveTenantProductDetail({
               {t.inquire}
               <ArrowRight aria-hidden="true" size={16} />
             </ExecutiveTenantQuoteTrigger>
+            <ProductWhatsApp phone={whatsapp} product={item.title} locale={locale} className="ed-button ed-button--document" />
             {datasheet ? (
               <a className="ed-button ed-button--document" download href={datasheet}>
                 <Download aria-hidden="true" size={16} />

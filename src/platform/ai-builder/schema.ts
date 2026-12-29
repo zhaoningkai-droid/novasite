@@ -75,6 +75,7 @@ export interface AiSiteDraft {
   }>
   products: Array<{
     title: string
+    model?: string
     category: string
     summary: string
     detailHtml: string
@@ -82,6 +83,7 @@ export interface AiSiteDraft {
     tags: string[]
     featured: boolean
     imageMediaId?: number
+    imageMediaIds?: number[]
     imageUrl?: string
     specs: Array<{
       group: string
@@ -134,45 +136,4 @@ export interface AiBuilderSession {
   createdBy: number | null
   createdAt: string
   updatedAt: string
-}
-
-const INDUSTRY_PLACEHOLDERS: Array<{ keywords: RegExp; urls: string[] }> = [
-  {
-    keywords: /建筑|建材|瓦|砖|古建|石材|门窗|装修|陶瓷|瓷砖/,
-    urls: [
-      '/sites/sinotile/products/glazed-roof-tiles.webp',
-      '/sites/sinotile/products/grey-clay-roof-tiles.webp',
-      '/sites/sinotile/products/traditional-chinese-grey-bricks.webp',
-      '/sites/sinotile/products/chinese-brick-carving.webp',
-      '/sites/sinotile/products/chinese-screen-walls.webp',
-      '/sites/sinotile/products/clay-lattice-windows.webp',
-      '/sites/sinotile/products/roof-ridge-ornaments-and-beasts.webp',
-      '/sites/sinotile/products/courtyard-roof.webp',
-    ],
-  },
-  {
-    keywords: /能源|光伏|储能|电气|电力|电源|锂电|环保|节能|水处理|机械|工业|装备|五金|紧固件|阀门|泵|模具|自动化|数控|农业|科技/,
-    urls: [
-      '/sites/allynav/product-gnss.png',
-      '/sites/allynav/product-steer.png',
-      '/sites/allynav/Precision-Agriculture-Solutions.png',
-      '/sites/allynav/Geospatial-Solutions-c.png',
-      '/sites/allynav/Orchard-Robots-2.png',
-      '/sites/allynav/Agricultural-Robotics-1.png',
-    ],
-  },
-]
-
-const DEFAULT_PLACEHOLDERS = [
-  '/sites/sinotile/products/courtyard-roof.webp',
-  '/sites/allynav/Geospatial-Solutions-c.png',
-  '/sites/sinotile/products/thin-grey-brick-veneer.webp',
-  '/sites/allynav/Precision-Agriculture-Solutions.png',
-]
-
-/** 根据行业关键词挑选真实高清产品/场景占位图，绝不使用网页截图。 */
-export function pickIndustryPlaceholder(industry: string, index = 0): string {
-  const matched = INDUSTRY_PLACEHOLDERS.find((item) => item.keywords.test(industry || ''))
-  const pool = matched?.urls || DEFAULT_PLACEHOLDERS
-  return pool[Math.abs(index) % pool.length]
 }

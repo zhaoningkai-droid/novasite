@@ -104,13 +104,14 @@ export function GeoCreation({
   readOnly?: boolean
   saved?: boolean
 }) {
+  const publishLocale = company.siteDefaultLocale || company.defaultLocale
   const router = useRouter(),
     base = `/workspace/${encodeURIComponent(company.slug)}/geo/creation`,
     articlesBase = `/workspace/${encodeURIComponent(company.slug)}/geo/articles`
   const endpoint = `/api/workspace/${encodeURIComponent(company.slug)}/geo`
   const taskLanguages = localeOptions.filter(
     (language) =>
-      language.code === 'zh' || language.code === 'en' || language.code === company.defaultLocale,
+      language.code === 'zh' || language.code === 'en' || language.code === publishLocale,
   )
   const [draft, setDraft] = useState<Draft | null>(null),
     [baseline, setBaseline] = useState('')
@@ -230,9 +231,9 @@ export function GeoCreation({
               name: '',
               optimizationID: '',
               optimizationVersion: 0,
-              locale: company.defaultLocale || 'zh',
+              locale: publishLocale || 'zh',
               questions: [],
-              questionSource: company.defaultLocale === 'zh' ? 'original' : 'translated',
+              questionSource: publishLocale === 'zh' ? 'original' : 'translated',
               materialGroupID: '',
               materialGroupVersion: 0,
               imagesPerArticle: 1,
@@ -324,7 +325,7 @@ export function GeoCreation({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [company.defaultLocale, endpoint, page, pageSize, query, recordId, reload, typeFilter])
+  }, [publishLocale, endpoint, page, pageSize, query, recordId, reload, typeFilter])
   useEffect(() => {
     if (!draftID || typeof IntersectionObserver === 'undefined') return
     const sections = creationSteps.flatMap(([id], index) => {
@@ -1027,11 +1028,11 @@ export function GeoCreation({
                         </button>
                       ))}
                     </div>
-                    {draft.locale !== company.defaultLocale && (
+                    {draft.locale !== publishLocale && (
                       <p className="geo-workspace__hint">
                         本站发布使用默认语言“
-                        {localeOptions.find((language) => language.code === company.defaultLocale)
-                          ?.label || company.defaultLocale}
+                        {localeOptions.find((language) => language.code === publishLocale)
+                          ?.label || publishLocale}
                         ”；当前语言文章可保存和编辑。
                       </p>
                     )}

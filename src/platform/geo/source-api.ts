@@ -33,6 +33,7 @@ export async function handleGeoSources(request: Request, companySlug: string, id
         throw new GeoError('VERSION_CONFLICT', '优化词配置已更新，请读取最新配置后重试。', 409)
       const candidates: GeoSourceCandidate[] = []
       const company = scoped.company
+      const siteLocale = company.siteDefaultLocale || company.defaultLocale
       if (company.status === 'published' && company.primaryDomain) {
         const primary = /^https?:\/\//iu.test(company.primaryDomain)
           ? company.primaryDomain
@@ -49,7 +50,7 @@ export async function handleGeoSources(request: Request, companySlug: string, id
             depth: 0,
             draft: false,
             limit: 30,
-            locale: company.defaultLocale,
+            locale: siteLocale,
             fallbackLocale: false,
             overrideAccess: false,
             user: scoped.user,
@@ -60,7 +61,7 @@ export async function handleGeoSources(request: Request, companySlug: string, id
           })
           for (const doc of found.docs) {
             if (!doc.slug) continue
-            const url = `${origin}/${company.defaultLocale}/${path}/${encodeURIComponent(doc.slug)}`
+            const url = `${origin}/${siteLocale}/${path}/${encodeURIComponent(doc.slug)}`
             if (
               isSourceInScope(url, config.website, true) ||
               (config.blog && isSourceInScope(url, config.blog, true))

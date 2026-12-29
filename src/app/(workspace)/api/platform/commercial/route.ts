@@ -1,3 +1,4 @@
+import { quoteOffer } from '@/platform/commercial/offer-store'
 import { demoLocales } from '@/platform/commercial/demo-capabilities'
 import { submitGoogle, activeProperty } from '@/platform/commercial/search-console'
 import { provisionClient } from '@/platform/commercial/provision'
@@ -160,6 +161,13 @@ export async function POST(request: Request) {
         typeof b.adminSourceLocale === 'string' && isSiteLocale(b.adminSourceLocale)
           ? b.adminSourceLocale
           : null
+      const offer = (await pool.query('SELECT offer_snapshot FROM platform_commercial.clients WHERE tenant_id=$1',[tenantId])).rows[0]?.offer_snapshot
+      if (offer) {
+        if (typeof b.maxLocales === 'number' && b.maxLocales > offer.delivery.languages)
+          throw new CommercialError('语言数量超过成交约定')
+        if (Array.isArray(b.enabledLocales) && b.enabledLocales.length > offer.delivery.languages)
+          throw new CommercialError('语言数量超过成交约定')
+      }
       const entitlement = await upsertTenantEntitlement(pool, tenantId, {
         enableGeo: b.enableGeo === true,
         enableVideo: b.enableVideo === true,
@@ -188,52 +196,7 @@ export async function POST(request: Request) {
     if (b.action === 'set-client-account') {
       const tenantId = Number(b.tenantId)
       if (!Number.isSafeInteger(tenantId) || tenantId < 1) throw new CommercialError('公司参数无效')
-      const accountName = requiredText(b.accountName, 60)
-      if (accountName.length < 2) throw new CommercialError('账号名至少 2 个字符')
-      const password = typeof b.password === 'string' ? b.password : ''
-      if (password.length < 6) throw new CommercialError('密码至少需要 6 位')
-      const rawEmail = optionalText(b.email, 254).toLowerCase()
-      const email = rawEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)
-        ? rawEmail
-        : `${accountName.toLowerCase().replace(/[^a-z0-9._-]/g, '') || `client${tenantId}`}@o669.com`
-      const existing = await payload.find({
-        collection: 'users',
-        where: { or: [{ name: { equals: accountName } }, { email: { equals: email } }] },
-        limit: 5,
-        depth: 0,
-        overrideAccess: true,
-      })
-      const hit = existing.docs[0]
-      if (hit) {
-        if ((hit.roles || []).some((r) => r !== 'customer')) {
-          throw new CommercialError('该账号名或邮箱属于平台管理员，请换一个', 409)
-        }
-        const updated = await payload.update({
-          collection: 'users',
-          id: hit.id,
-          data: {
-            name: accountName,
-            email,
-            password,
-            roles: ['customer'],
-            tenants: [{ tenant: tenantId }],
-          },
-          overrideAccess: true,
-        })
-        return Response.json({ ok: true, account: { id: updated.id, name: updated.name, email: updated.email } })
-      }
-      const created = await payload.create({
-        collection: 'users',
-        data: {
-          name: accountName,
-          email,
-          password,
-          roles: ['customer'],
-          tenants: [{ tenant: tenantId }],
-        },
-        overrideAccess: true,
-      })
-      return Response.json({ ok: true, account: { id: created.id, name: created.name, email: created.email } })
+      return Response.json(await setCustomerCredentials(tenantId,b.accountName,b.password))
     }
     if (b.action === 'client') {
       const tenant = Number(b.tenantId)
@@ -241,15 +204,32 @@ export async function POST(request: Request) {
       const start = dateValue(b.startOn), end = dateValue(b.endOn), delivered = dateValue(b.deliveredOn)
       if (start && end && end < start) throw new CommercialError('到期日早于开通日')
       const stage = ['preparing','building','review','delivered'].includes(b.stage)?b.stage:'preparing'
-      const result = await pool.query(`INSERT INTO platform_commercial.clients(tenant_id,contact_name,contact_method,source,plan,deal_fen,project_stage,internal_note,start_on,end_on,delivered_on,lifecycle_enabled)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-        ON CONFLICT(tenant_id) DO UPDATE SET contact_name=excluded.contact_name,contact_method=excluded.contact_method,source=excluded.source,
-        plan=excluded.plan,deal_fen=excluded.deal_fen,project_stage=excluded.project_stage,internal_note=excluded.internal_note,
-        start_on=excluded.start_on,end_on=excluded.end_on,delivered_on=excluded.delivered_on,lifecycle_enabled=excluded.lifecycle_enabled,
-        revision=platform_commercial.clients.revision+1 WHERE platform_commercial.clients.revision=$13 RETURNING *`,
-        [tenant,optionalText(b.contactName),optionalText(b.contactMethod),optionalText(b.source),b.plan,money(b.dealFen),stage,optionalText(b.note,4000),start,end,delivered,Boolean(b.lifecycleEnabled && end),Number.isSafeInteger(b.revision)?b.revision:0])
-      if (!result.rowCount) throw new CommercialError('客户档案已变化，请刷新后重新编辑，未覆盖现有资料',409)
-      return Response.json(result.rows[0])
+      const conn = await pool.connect()
+      try {
+        await conn.query('BEGIN')
+        const old = (await conn.query('SELECT * FROM platform_commercial.clients WHERE tenant_id=$1 FOR UPDATE',[tenant])).rows[0]
+        if (old && old.revision !== b.revision) throw new CommercialError('客户档案已变化，请刷新后重新编辑',409)
+        if (!old && !b.tier) throw new CommercialError('新客户建档需确认套餐报价')
+        let snapshot = old?.offer_snapshot || null
+        if (snapshot && (old.plan !== b.plan || old.deal_fen !== money(b.dealFen)))
+          throw new CommercialError('已登记成交权益不可直接覆盖，请保留原订单并单独登记加项',409)
+        if (!snapshot && b.tier) snapshot = await quoteOffer(conn,b.plan,b.tier,tenant,money(b.dealFen),b.renewalFen)
+        const result = await conn.query(`INSERT INTO platform_commercial.clients(tenant_id,contact_name,contact_method,source,plan,deal_fen,project_stage,internal_note,start_on,end_on,delivered_on,lifecycle_enabled,offer_snapshot)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb)
+          ON CONFLICT(tenant_id) DO UPDATE SET contact_name=excluded.contact_name,contact_method=excluded.contact_method,source=excluded.source,
+          plan=excluded.plan,deal_fen=excluded.deal_fen,project_stage=excluded.project_stage,internal_note=excluded.internal_note,
+          start_on=excluded.start_on,end_on=excluded.end_on,delivered_on=excluded.delivered_on,lifecycle_enabled=excluded.lifecycle_enabled,
+          offer_snapshot=excluded.offer_snapshot,revision=platform_commercial.clients.revision+1 RETURNING *`,
+          [tenant,optionalText(b.contactName),optionalText(b.contactMethod),optionalText(b.source),b.plan,money(b.dealFen),stage,optionalText(b.note,4000),start,end,delivered,Boolean(b.lifecycleEnabled && end),snapshot ? JSON.stringify(snapshot) : null])
+        if (!old && snapshot) {
+          await conn.query('UPDATE platform_commercial.clients SET modules=$2::jsonb WHERE tenant_id=$1',[tenant,JSON.stringify(snapshot.modules)])
+        }
+        if (!old?.offer_snapshot && snapshot) {
+          await upsertTenantEntitlement(conn,tenant,{maxLocales:snapshot.delivery.languages})
+        }
+        await conn.query('COMMIT')
+        return Response.json(result.rows[0])
+      } catch (e) { await conn.query('ROLLBACK'); throw e } finally { conn.release() }
     }
     if (b.action === 'receipt') {
       if (!uuid(b.requestId) || !isReceiptKind(b.kind) || !dateValue(b.paidAt) || money(b.amountFen)<1) throw new CommercialError('收款信息无效')

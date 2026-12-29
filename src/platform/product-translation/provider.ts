@@ -41,6 +41,16 @@ export function protectTranslationText(text: string) {
           'PROTECTED_TOKEN_MISMATCH',
           true,
         )
+      const residue = translated.replace(/__PROTECTED_\d+__/g, '')
+      protectedPattern.lastIndex = 0
+      const introducedProtectedValue = protectedPattern.test(residue)
+      protectedPattern.lastIndex = 0
+      if (introducedProtectedValue)
+        throw new TranslationProviderError(
+          '译文新增了来源资料中没有的型号、数字或链接。',
+          'UNEXPECTED_PROTECTED_VALUE',
+          true,
+        )
       return (
         prefix +
         translated.replace(/__PROTECTED_(\d+)__/g, (_, index) => values[Number(index)]).trim() +

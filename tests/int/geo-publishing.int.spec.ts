@@ -301,7 +301,7 @@ describe('GEO CMS and publication ledger transaction boundary', () => {
   })
 })
 
-it('attaches the configured website and Blog without reading their content', () => {
+it('does not append the configured website and Blog without reading their content', () => {
   const linked = {
     ...article,
     html: '<p>配电柜选型说明。</p>',
@@ -317,7 +317,7 @@ it('attaches the configured website and Blog without reading their content', () 
     },
   }
   const content = JSON.stringify(geoArticleToLexical(linked))
-  expect(content).toContain('https://fixture.example/')
-  expect(content).toContain('https://blog.fixture.example/')
-  expect(content).toContain('官方网站')
+  expect(content).not.toContain('https://fixture.example/')
+  expect(content).not.toContain('https://blog.fixture.example/')
+  expect(content).not.toContain('官方网站')
 })

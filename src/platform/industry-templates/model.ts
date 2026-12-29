@@ -1,3 +1,4 @@
+import type { ProductImagePreview } from '@/platform/productImages'
 import type { ReactNode } from 'react'
 import type { SiteLocale } from '@/platform/site-locales'
 import type { Banner } from '@/platform/new-templates/Carousel'
@@ -53,6 +54,7 @@ export type IndustryPageModel = {
   faqs?: { id: string | number; question: string; answer: ReactNode; answerText?: string }[]
   content?: ReactNode
   images?: string[]
+  imagePreviews?: Record<string, ProductImagePreview>
   tags?: string[]
   publishedAt?: string | null
   previous?: IndustryLink

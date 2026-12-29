@@ -1,0 +1,16 @@
+.workspace-image-library {
+  display: grid;
+  gap: 16px;
+  color: #24334a;
+  h1, p { margin: 0; }
+  form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; background: #fff; border: 1px solid #dce4ee; border-radius: 12px; padding: 16px; }
+  label { display: grid; gap: 6px; font-size: 14px; }
+  input, button { min-height: 38px; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 10px; background: white; color: inherit; }
+  button:not(:disabled) { cursor: pointer; }
+  button:disabled { opacity: .5; }
+  small { color: #52647b; }
+  &__grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(160px,1fr)); gap: 14px; }
+  article { background: white; border: 1px solid #dce4ee; border-radius: 10px; padding: 10px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+  article img { width: 100%; height: 150px; object-fit: contain; background: #f4f6f9; border-radius: 6px; }
+  &__pages { display: flex; align-items: center; gap: 10px; }
+}

@@ -36,7 +36,7 @@ export function Inquiry({
     const form = event.currentTarget
     setState('sending')
     try {
-      if (await submitInquiry(form, site)) setState('sent')
+      if (await submitInquiry(form, site, locale)) setState('sent')
     } catch {
       setState('error')
     }
@@ -58,8 +58,11 @@ export function Inquiry({
     id: 'Alamat Anda',
   }
   return (
-    <form className="nt-inquiry" onSubmit={submit}>
-      {fields.map((field) => (
+    <form method="post" className="nt-inquiry" onSubmit={submit}>
+      {productId && product ? (
+        <p className="nt-inquiry-message"><strong>{t.product}</strong> · {product}</p>
+      ) : null}
+      {fields.filter(field => field !== 'product' || !productId).map((field) => (
         <label key={field}>
           {t[field]}
           {required[field] ? ' *' : ''}

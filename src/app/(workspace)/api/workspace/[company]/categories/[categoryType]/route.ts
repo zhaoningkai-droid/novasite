@@ -14,7 +14,7 @@ export async function GET(_request: Request, { params }: Context) {
   try {
     const { categoryType, company: slug } = await params
     if (!isWorkspaceCategoryKind(categoryType)) throw new SettingsInputError('分类类型无效。')
-    const scoped = await workspaceSettingsScope(slug)
+    const scoped = await workspaceSettingsScope(slug, [...settingsEditorRoles, 'customer'])
     if ('error' in scoped) return scoped.error
     const mapping = workspaceCategoryConfig[categoryType]
     const result = await scoped.payload.find({

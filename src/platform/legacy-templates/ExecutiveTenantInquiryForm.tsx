@@ -44,14 +44,14 @@ export function ExecutiveTenantInquiryForm({
     const form = event.currentTarget
     setStatus('sending')
     try {
-      if (await submitInquiry(form, site)) setStatus('sent')
+      if (await submitInquiry(form, site, locale)) setStatus('sent')
     } catch {
       setStatus('error')
     }
   }
 
   return (
-    <form className="ed-inquiry-form" onSubmit={submit}>
+    <form method="post" className="ed-inquiry-form" onSubmit={submit}>
       <div className="ed-inquiry-form__row">
         <label>
           {fields.name}

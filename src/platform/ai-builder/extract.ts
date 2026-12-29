@@ -23,13 +23,20 @@ export async function extractDocumentText(filename: string, buffer: Buffer): Pro
         )
       })
     }
+    if (parsed.companyInfo.length) {
+      lines.push('企业基本信息（以下为客户填写内容，请核对后使用）：')
+      for (const item of parsed.companyInfo) lines.push(item.label + '：' + item.value)
+    }
     if (parsed.faqs.length) {
-      lines.push(`共识别常见问题 ${parsed.faqs.length} 条：`)
+      lines.push('共识别常见问题 ' + parsed.faqs.length + ' 条（仅包含客户填写的问答）：')
       parsed.faqs.forEach((f, idx) => {
         lines.push(`${idx + 1}. Q: ${f.question} / A: ${f.answer}`)
       })
     }
-    return { text: lines.join('\n').slice(0, MAX_EXTRACTED_CHARS), warnings }
+    const text = lines.join('\n')
+    if (text.length > MAX_EXTRACTED_CHARS)
+      throw new Error(`Excel 产品资料共 ${text.length} 字符，超过单文件 ${MAX_EXTRACTED_CHARS} 字符上限。请按产品分成多个表格批次，避免末尾产品资料被截断。`)
+    return { text, warnings }
   }
 
   if (lower.endsWith('.docx')) {
@@ -39,7 +46,7 @@ export async function extractDocumentText(filename: string, buffer: Buffer): Pro
     }
     const cleaned = (result.value || '').replace(/\n{3,}/g, '\n\n').trim()
     return {
-      text: `【Word 文档：${filename}】\n${cleaned}`.slice(0, MAX_EXTRACTED_CHARS),
+      text: limitExtractedText(`【Word 文档：${filename}】\n${cleaned}`, filename, warnings),
       warnings,
     }
   }
@@ -47,10 +54,16 @@ export async function extractDocumentText(filename: string, buffer: Buffer): Pro
   if (/\.(txt|md|csv|json)$/.test(lower)) {
     const decoded = buffer.toString('utf8').replace(/\r\n/g, '\n').trim()
     return {
-      text: `【文本文件：${filename}】\n${decoded}`.slice(0, MAX_EXTRACTED_CHARS),
+      text: limitExtractedText(`【文本文件：${filename}】\n${decoded}`, filename, warnings),
       warnings,
     }
   }
 
   throw new Error('暂仅支持 .xlsx、.docx、.txt、.md、.csv 文档格式')
+}
+
+function limitExtractedText(text: string, filename: string, warnings: string[]): string {
+  if (text.length <= MAX_EXTRACTED_CHARS) return text
+  warnings.push(`${filename} 超过 ${MAX_EXTRACTED_CHARS} 字符，已截取前段内容；请拆分文件后重新上传以免遗漏后续资料。`)
+  return text.slice(0, MAX_EXTRACTED_CHARS)
 }
